@@ -2966,10 +2966,17 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   text-overflow: ellipsis;
 }
 
+.ui-color-target-label.multi {
+  color: var(--cyan);
+}
+
 .ui-color-target-var {
   font-family: var(--mono);
   font-size: 10.5px;
   color: var(--cyan);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ui-color-target-btns {
@@ -3315,6 +3322,38 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   border: 1px solid rgba(128, 128, 128, 0.45);
 }
 
+.ui-color-sel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.ui-color-sel-status {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-color-sel-status.multi {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.ui-color-sel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .ui-color-tokens-scroll {
   flex: 1 1 auto;
   min-height: 110px;
@@ -3331,12 +3370,41 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   gap: 3px;
 }
 
+.ui-color-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 1px 2px;
+}
+
 .ui-color-group-title {
   font-size: 10px;
   font-weight: 700;
   color: var(--text-dim);
   letter-spacing: 0.04em;
-  padding: 1px 2px;
+}
+
+.ui-color-group-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ui-color-group-btn:hover {
+  border-color: var(--border);
+  background: var(--bg-elev);
+  color: var(--cyan);
+}
+
+.ui-color-group-btn.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--cyan);
 }
 
 .ui-color-row {
@@ -3355,9 +3423,22 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   background: var(--bg-elev);
 }
 
-.ui-color-row.active {
+.ui-color-row.selected {
   background: var(--accent-soft);
   border-color: var(--accent-border);
+}
+
+.ui-color-row.active {
+  box-shadow: inset 3px 0 0 var(--cyan);
+}
+
+.ui-color-row-check {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
 }
 
 .ui-color-row-left {
@@ -4177,7 +4258,15 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
       <button type="button" id="uiColorHarmonyBtn" class="btn btn-mini" title="現在の色を基準にアクセント系5色を自動調和">アクセント連動</button>
     </div>
 
-    <div id="uiColorTokenList" class="ui-color-tokens-scroll" role="listbox" aria-label="UIカラー要素一覧"></div>
+    <div class="ui-color-sel-bar">
+      <span id="uiColorSelStatus" class="ui-color-sel-status">チェック / Ctrl・Shiftで複数選択</span>
+      <div class="ui-color-sel-actions">
+        <button type="button" id="uiColorApplySameBtn" class="btn btn-mini" disabled title="選択中の全項目へ現在のピッカー色を同時に適用">同色を適用</button>
+        <button type="button" id="uiColorClearMultiBtn" class="btn btn-mini btn-ghost" disabled title="複数選択を解除して1項目選択に戻す">選択解除</button>
+      </div>
+    </div>
+
+    <div id="uiColorTokenList" class="ui-color-tokens-scroll" role="listbox" aria-multiselectable="true" aria-label="UIカラー要素一覧"></div>
 
     <div id="uiColorImportBox" class="ui-color-import-box">
       <textarea id="uiColorImportTextarea" spellcheck="false" placeholder='例: {"--cyan":"#ff4d94","--bg-surface":"#14111c"}'></textarea>
@@ -5520,6 +5609,9 @@ int main() {
     uiCpAlphaInput: document.getElementById("uiCpAlphaInput"),
     uiColorPresetsWrap: document.getElementById("uiColorPresetsWrap"),
     uiColorHarmonyBtn: document.getElementById("uiColorHarmonyBtn"),
+    uiColorSelStatus: document.getElementById("uiColorSelStatus"),
+    uiColorApplySameBtn: document.getElementById("uiColorApplySameBtn"),
+    uiColorClearMultiBtn: document.getElementById("uiColorClearMultiBtn"),
     uiColorTokenList: document.getElementById("uiColorTokenList"),
     uiColorImportBox: document.getElementById("uiColorImportBox"),
     uiColorImportTextarea: document.getElementById("uiColorImportTextarea"),
@@ -11008,12 +11100,86 @@ int main() {
     };
   }
 
+  function toggleUiColorSelection(selectedSet, activeVar, targetVar) {
+    const next = new Set(selectedSet instanceof Set ? selectedSet : (activeVar ? [activeVar] : []));
+    let nextActive = activeVar;
+    if (next.has(targetVar)) {
+      if (next.size > 1) {
+        next.delete(targetVar);
+        if (nextActive === targetVar || !next.has(nextActive)) {
+          const arr = Array.from(next);
+          nextActive = arr[arr.length - 1];
+        }
+      }
+    } else {
+      next.add(targetVar);
+      if (!nextActive || !next.has(nextActive)) {
+        nextActive = targetVar;
+      }
+    }
+    return { selected: next, active: nextActive };
+  }
+
+  function computeRangeUiColorSelection(tokens, anchorVar, targetVar) {
+    const list = Array.isArray(tokens) ? tokens : [];
+    const anchorIdx = list.findIndex(t => t.varName === anchorVar);
+    const targetIdx = list.findIndex(t => t.varName === targetVar);
+    if (anchorIdx === -1 && targetIdx === -1) return new Set();
+    if (anchorIdx === -1) return new Set([targetVar]);
+    if (targetIdx === -1) return new Set([anchorVar]);
+    const from = Math.min(anchorIdx, targetIdx);
+    const to = Math.max(anchorIdx, targetIdx);
+    const next = new Set();
+    for (let i = from; i <= to; i++) {
+      next.add(list[i].varName);
+    }
+    return next;
+  }
+
+  function applyColorToSelectionMap(overridesMap, selectedVars, cssColor) {
+    const out = overridesMap && typeof overridesMap === "object" ? overridesMap : {};
+    if (!selectedVars || !cssColor) return out;
+    for (const varName of selectedVars) {
+      out[varName] = cssColor;
+    }
+    return out;
+  }
+
   let uiColorOverrides = { dark: {}, light: {} };
   let uiColorActiveVar = "--cyan";
+  let uiColorSelectedVars = new Set(["--cyan"]);
+  let uiColorAnchorVar = "--cyan";
   let uiCpMode = "hex";
   let uiCpState = { h: 160, s: 99, v: 99, a: 1 };
   let uiCpDrag = null;
   let uiPanelDrag = null;
+
+  function ensureValidUiSelection() {
+    if (!(uiColorSelectedVars instanceof Set)) {
+      uiColorSelectedVars = new Set();
+    }
+    for (const v of Array.from(uiColorSelectedVars)) {
+      if (!UI_COLOR_TOKEN_MAP.has(v)) uiColorSelectedVars.delete(v);
+    }
+    if (!UI_COLOR_TOKEN_MAP.has(uiColorActiveVar)) {
+      uiColorActiveVar = "--cyan";
+    }
+    if (uiColorSelectedVars.size === 0) {
+      uiColorSelectedVars.add(uiColorActiveVar);
+    } else if (!uiColorSelectedVars.has(uiColorActiveVar)) {
+      uiColorActiveVar = Array.from(uiColorSelectedVars)[0];
+    }
+    if (!UI_COLOR_TOKEN_MAP.has(uiColorAnchorVar)) {
+      uiColorAnchorVar = uiColorActiveVar;
+    }
+  }
+
+  function getOrderedSelectedUiVars() {
+    ensureValidUiSelection();
+    return UI_COLOR_TOKENS
+      .filter(t => uiColorSelectedVars.has(t.varName))
+      .map(t => t.varName);
+  }
 
   function getCurrentPageTheme() {
     return document.body.getAttribute("data-page-theme") === "light" ? "light" : "dark";
@@ -11127,8 +11293,10 @@ int main() {
 
   function renderColorPicker(skipFocusedInput = false) {
     const pt = getCurrentPageTheme();
+    const selList = getOrderedSelectedUiVars();
+    const isMulti = selList.length >= 2;
     const meta = UI_COLOR_TOKEN_MAP.get(uiColorActiveVar) || UI_COLOR_TOKENS[0];
-    const modified = isTokenModified(meta.varName, pt);
+    const anyModified = selList.some(v => isTokenModified(v, pt));
     const defaultStr = getDefaultTokenColor(meta.varName, pt);
     const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
     const opaqueHex = rgbaToHex(rgba.r, rgba.g, rgba.b, 1, false);
@@ -11136,13 +11304,29 @@ int main() {
     const hueHex = `hsl(${Math.round(uiCpState.h)}, 100%, 50%)`;
     const huePct = (clampNum(uiCpState.h, 0, 360) / 360) * 100;
     const alphaPct = clampNum(uiCpState.a, 0, 1) * 100;
+    const varListStr = selList.join(", ");
 
     if (el.uiColorThemeToggleBtn) {
       el.uiColorThemeToggleBtn.textContent = pt === "light" ? "ライト編集中" : "ダーク編集中";
     }
-    if (el.uiColorTargetLabel) el.uiColorTargetLabel.textContent = meta.label;
-    if (el.uiColorTargetVar) el.uiColorTargetVar.textContent = meta.varName;
-    if (el.uiColorTargetResetBtn) el.uiColorTargetResetBtn.disabled = !modified;
+    if (el.uiColorTargetLabel) {
+      el.uiColorTargetLabel.textContent = isMulti ? `${selList.length} 項目を同時編集中` : meta.label;
+      el.uiColorTargetLabel.classList.toggle("multi", isMulti);
+    }
+    if (el.uiColorTargetVar) {
+      el.uiColorTargetVar.textContent = isMulti ? varListStr : meta.varName;
+      el.uiColorTargetVar.title = varListStr;
+    }
+    if (el.uiColorTargetResetBtn) {
+      el.uiColorTargetResetBtn.disabled = !anyModified;
+      el.uiColorTargetResetBtn.title = isMulti ? "選択中の項目をすべて初期値に戻す" : "この色のみ初期値に戻す";
+    }
+    if (el.uiColorSelStatus) {
+      el.uiColorSelStatus.textContent = isMulti ? `${selList.length} 件選択中（同じ色で同時反映）` : "チェック / Ctrl・Shiftで複数選択";
+      el.uiColorSelStatus.classList.toggle("multi", isMulti);
+    }
+    if (el.uiColorApplySameBtn) el.uiColorApplySameBtn.disabled = !isMulti;
+    if (el.uiColorClearMultiBtn) el.uiColorClearMultiBtn.disabled = !isMulti;
 
     if (el.uiCpSvPad) {
       el.uiCpSvPad.style.backgroundColor = hueHex;
@@ -11246,22 +11430,97 @@ int main() {
     }
   }
 
-  function syncActiveTokenRowInList() {
+  function syncSelectedTokenRowsInList() {
     if (!el.uiColorTokenList) return;
     const pt = getCurrentPageTheme();
-    const row = el.uiColorTokenList.querySelector(`.ui-color-row[data-ui-var="${uiColorActiveVar}"]`);
-    if (!row) return;
-    const valStr = getEffectiveTokenColor(uiColorActiveVar, pt);
-    const modified = isTokenModified(uiColorActiveVar, pt);
-    row.classList.toggle("modified", modified);
-    const fill = row.querySelector(".ui-color-row-swatch-fill");
-    if (fill) fill.style.background = valStr;
-    const valEl = row.querySelector(".ui-color-row-val");
-    if (valEl) valEl.textContent = valStr;
+    for (const varName of getOrderedSelectedUiVars()) {
+      const row = el.uiColorTokenList.querySelector(`.ui-color-row[data-ui-var="${varName}"]`);
+      if (!row) continue;
+      const valStr = getEffectiveTokenColor(varName, pt);
+      const modified = isTokenModified(varName, pt);
+      row.classList.toggle("modified", modified);
+      const fill = row.querySelector(".ui-color-row-swatch-fill");
+      if (fill) fill.style.background = valStr;
+      const valEl = row.querySelector(".ui-color-row-val");
+      if (valEl) valEl.textContent = valStr;
+    }
+  }
+
+  function selectUiColorGroup(tokens, e) {
+    if (!Array.isArray(tokens) || tokens.length === 0) return;
+    const pt = getCurrentPageTheme();
+    const allInGroupSelected = tokens.every(t => uiColorSelectedVars.has(t.varName));
+    const exactGroupSelected = allInGroupSelected && uiColorSelectedVars.size === tokens.length;
+
+    if (e && (e.ctrlKey || e.metaKey)) {
+      if (allInGroupSelected && uiColorSelectedVars.size > tokens.length) {
+        for (const t of tokens) uiColorSelectedVars.delete(t.varName);
+        ensureValidUiSelection();
+        const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
+        if (parsed) setPickerFromRgba(parsed, false);
+      } else {
+        for (const t of tokens) uiColorSelectedVars.add(t.varName);
+        ensureValidUiSelection();
+      }
+    } else if (exactGroupSelected) {
+      uiColorActiveVar = tokens[0].varName;
+      uiColorAnchorVar = tokens[0].varName;
+      uiColorSelectedVars = new Set([tokens[0].varName]);
+      const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
+      if (parsed) setPickerFromRgba(parsed, false);
+    } else {
+      uiColorActiveVar = tokens[0].varName;
+      uiColorAnchorVar = tokens[0].varName;
+      uiColorSelectedVars = new Set(tokens.map(t => t.varName));
+      const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
+      if (parsed) setPickerFromRgba(parsed, false);
+    }
+    renderColorPicker(false);
+    renderUiColorTokenList();
+  }
+
+  function toggleSelectUiColorToken(varName) {
+    if (!UI_COLOR_TOKEN_MAP.has(varName)) return;
+    const prevActive = uiColorActiveVar;
+    const res = toggleUiColorSelection(uiColorSelectedVars, uiColorActiveVar, varName);
+    uiColorSelectedVars = res.selected;
+    uiColorActiveVar = res.active;
+    uiColorAnchorVar = varName;
+    if (uiColorActiveVar !== prevActive) {
+      const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, getCurrentPageTheme()));
+      if (parsed) setPickerFromRgba(parsed, false);
+    }
+    renderColorPicker(false);
+    renderUiColorTokenList();
+  }
+
+  function handleUiColorRowClick(varName, e) {
+    if (!UI_COLOR_TOKEN_MAP.has(varName)) return;
+    if (e && e.shiftKey) {
+      const rangeSet = computeRangeUiColorSelection(UI_COLOR_TOKENS, uiColorAnchorVar, varName);
+      if (e.ctrlKey || e.metaKey) {
+        for (const v of rangeSet) uiColorSelectedVars.add(v);
+      } else {
+        uiColorSelectedVars = rangeSet;
+      }
+      uiColorActiveVar = varName;
+      const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, getCurrentPageTheme()));
+      if (parsed) setPickerFromRgba(parsed, false);
+      renderColorPicker(false);
+      renderUiColorTokenList();
+      return;
+    }
+    if (e && (e.ctrlKey || e.metaKey)) {
+      toggleSelectUiColorToken(varName);
+      return;
+    }
+    selectUiColorToken(varName);
   }
 
   function renderUiColorTokenList() {
     if (!el.uiColorTokenList) return;
+    ensureValidUiSelection();
+    const prevScroll = el.uiColorTokenList.scrollTop;
     const pt = getCurrentPageTheme();
     el.uiColorTokenList.innerHTML = "";
 
@@ -11274,25 +11533,51 @@ int main() {
     for (const [groupName, tokens] of groups.entries()) {
       const grp = document.createElement("div");
       grp.className = "ui-color-group";
+
+      const grpHead = document.createElement("div");
+      grpHead.className = "ui-color-group-head";
       const title = document.createElement("div");
       title.className = "ui-color-group-title";
       title.textContent = groupName;
-      grp.appendChild(title);
+
+      const exactGroup = tokens.every(t => uiColorSelectedVars.has(t.varName)) && uiColorSelectedVars.size === tokens.length;
+      const grpBtn = document.createElement("button");
+      grpBtn.type = "button";
+      grpBtn.className = "ui-color-group-btn" + (exactGroup ? " active" : "");
+      grpBtn.dataset.uiGroup = groupName;
+      grpBtn.textContent = exactGroup ? `選択中 (${tokens.length})` : "グループ選択";
+      grpBtn.title = "クリックでグループ全選択（Ctrl+クリックで追加/解除）";
+      grpBtn.addEventListener("click", (e) => selectUiColorGroup(tokens, e));
+
+      grpHead.appendChild(title);
+      grpHead.appendChild(grpBtn);
+      grp.appendChild(grpHead);
 
       for (const token of tokens) {
         const effective = getEffectiveTokenColor(token.varName, pt);
         const modified = isTokenModified(token.varName, pt);
+        const selected = uiColorSelectedVars.has(token.varName);
         const active = token.varName === uiColorActiveVar;
 
         const row = document.createElement("div");
-        row.className = "ui-color-row" + (active ? " active" : "") + (modified ? " modified" : "");
+        row.className = "ui-color-row" + (selected ? " selected" : "") + (active ? " active" : "") + (modified ? " modified" : "");
         row.dataset.uiVar = token.varName;
         row.setAttribute("role", "option");
-        row.setAttribute("aria-selected", active ? "true" : "false");
+        row.setAttribute("aria-selected", selected ? "true" : "false");
         row.tabIndex = 0;
 
         const left = document.createElement("div");
         left.className = "ui-color-row-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "ui-color-row-check";
+        checkbox.checked = selected;
+        checkbox.setAttribute("aria-label", `${token.label} を複数選択`);
+        checkbox.title = "チェックして複数項目を同じ色で同時編集";
+        checkbox.addEventListener("click", (e) => e.stopPropagation());
+        checkbox.addEventListener("change", () => toggleSelectUiColorToken(token.varName));
+
         const swatch = document.createElement("span");
         swatch.className = "ui-color-row-swatch ui-cp-checker";
         const swatchFill = document.createElement("span");
@@ -11311,6 +11596,7 @@ int main() {
         textWrap.appendChild(nameEl);
         textWrap.appendChild(varEl);
 
+        left.appendChild(checkbox);
         left.appendChild(swatch);
         left.appendChild(textWrap);
 
@@ -11334,17 +11620,18 @@ int main() {
         row.appendChild(left);
         row.appendChild(right);
 
-        row.addEventListener("click", () => selectUiColorToken(token.varName));
+        row.addEventListener("click", (e) => handleUiColorRowClick(token.varName, e));
         row.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            selectUiColorToken(token.varName);
+            handleUiColorRowClick(token.varName, e);
           }
         });
         grp.appendChild(row);
       }
       el.uiColorTokenList.appendChild(grp);
     }
+    el.uiColorTokenList.scrollTop = prevScroll;
   }
 
   function renderUiColorPresets() {
@@ -11370,6 +11657,8 @@ int main() {
   function selectUiColorToken(varName) {
     if (!UI_COLOR_TOKEN_MAP.has(varName)) return;
     uiColorActiveVar = varName;
+    uiColorAnchorVar = varName;
+    uiColorSelectedVars = new Set([varName]);
     const str = getEffectiveTokenColor(varName, getCurrentPageTheme());
     const parsed = parseCssColor(str);
     if (parsed) setPickerFromRgba(parsed, false);
@@ -11378,15 +11667,23 @@ int main() {
   }
 
   function commitPickerColor(skipFocusedInput = false) {
+    ensureValidUiSelection();
     const pt = getCurrentPageTheme();
     const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
     const formatted = formatCssColor(rgba);
     if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
-    uiColorOverrides[pt][uiColorActiveVar] = formatted;
+    applyColorToSelectionMap(uiColorOverrides[pt], uiColorSelectedVars, formatted);
     saveUiColorOverrides();
     applyUiColorOverrides();
     renderColorPicker(skipFocusedInput);
-    syncActiveTokenRowInList();
+    syncSelectedTokenRowsInList();
+  }
+
+  function applySameColorToSelected() {
+    ensureValidUiSelection();
+    commitPickerColor(false);
+    const css = formatCssColor(hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a));
+    showToast(`${uiColorSelectedVars.size} 件の項目に同じ色 (${css}) を適用しました`);
   }
 
   function resetSingleUiColor(varName) {
@@ -11400,8 +11697,30 @@ int main() {
       const parsed = parseCssColor(getEffectiveTokenColor(varName, pt));
       if (parsed) setPickerFromRgba(parsed, false);
       renderColorPicker(false);
+    } else {
+      renderColorPicker(false);
     }
     renderUiColorTokenList();
+  }
+
+  function resetSelectedUiColors() {
+    ensureValidUiSelection();
+    const pt = getCurrentPageTheme();
+    const targets = getOrderedSelectedUiVars();
+    if (uiColorOverrides[pt]) {
+      for (const v of targets) {
+        delete uiColorOverrides[pt][v];
+      }
+    }
+    saveUiColorOverrides();
+    applyUiColorOverrides();
+    const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
+    if (parsed) setPickerFromRgba(parsed, false);
+    renderColorPicker(false);
+    renderUiColorTokenList();
+    if (targets.length >= 2) {
+      showToast(`${targets.length} 件の選択項目を初期値に戻しました`);
+    }
   }
 
   function resetAllUiColorsForCurrentTheme() {
@@ -11656,10 +11975,19 @@ int main() {
     });
   }
   if (el.uiColorTargetResetBtn) {
-    el.uiColorTargetResetBtn.addEventListener("click", () => resetSingleUiColor(uiColorActiveVar));
+    el.uiColorTargetResetBtn.addEventListener("click", resetSelectedUiColors);
   }
   if (el.uiCpSwatchDefault) {
-    el.uiCpSwatchDefault.addEventListener("click", () => resetSingleUiColor(uiColorActiveVar));
+    el.uiCpSwatchDefault.addEventListener("click", resetSelectedUiColors);
+  }
+  if (el.uiColorApplySameBtn) {
+    el.uiColorApplySameBtn.addEventListener("click", applySameColorToSelected);
+  }
+  if (el.uiColorClearMultiBtn) {
+    el.uiColorClearMultiBtn.addEventListener("click", () => {
+      ensureValidUiSelection();
+      selectUiColorToken(uiColorActiveVar);
+    });
   }
   if (el.uiCpCopyBtn) {
     el.uiCpCopyBtn.addEventListener("click", () => {
