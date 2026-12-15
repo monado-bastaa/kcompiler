@@ -2825,6 +2825,685 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
 @media (max-width: 520px) {
   .side-drawer { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; box-shadow: 6px 0 24px rgba(0,0,0,0.6); }
 }
+
+/* UI Color Customizer & Tweakpane-Inspired Custom Color Picker */
+#openUiColorBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+}
+
+.ui-color-active-dot {
+  display: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+#openUiColorBtn.customized .ui-color-active-dot {
+  display: inline-block;
+}
+
+.settings-color-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.settings-color-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.settings-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.48);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.ui-color-panel {
+  position: fixed;
+  top: 56px;
+  right: 14px;
+  width: 348px;
+  max-width: calc((100vw - 20px) / var(--page-zoom, 1));
+  max-height: calc((100vh - 68px) / var(--page-zoom, 1));
+  zoom: var(--page-zoom, 1);
+  z-index: 80;
+  background: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 0 0 1px rgba(128, 128, 128, 0.28),
+    0 18px 44px rgba(0, 0, 0, 0.52);
+  border-radius: 10px;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.ui-color-panel.open {
+  display: flex;
+}
+
+.ui-color-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  cursor: move;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.ui-color-panel-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.ui-color-panel-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ui-color-theme-pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.ui-color-theme-pill:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.ui-color-target-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px 6px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ui-color-target-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.ui-color-target-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-color-target-var {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--cyan);
+}
+
+.ui-color-target-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ui-cp-section {
+  padding: 9px 11px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.ui-cp-checker {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+    linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+    linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+.ui-cp-sv-pad {
+  position: relative;
+  width: 100%;
+  height: 126px;
+  border-radius: 6px;
+  background-color: #ff0000;
+  background-image:
+    linear-gradient(to top, #000000, rgba(0, 0, 0, 0)),
+    linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.36);
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+  user-select: none;
+}
+
+.ui-cp-sv-pad:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+    0 0 0 2px var(--cyan);
+}
+
+.ui-cp-sv-knob {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: #03fca9;
+}
+
+.ui-cp-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ui-cp-slider {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+  user-select: none;
+}
+
+.ui-cp-slider:focus-visible .ui-cp-track {
+  box-shadow: 0 0 0 2px var(--cyan);
+}
+
+.ui-cp-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.38);
+}
+
+.ui-cp-hue-track {
+  background: linear-gradient(
+    to right,
+    #ff0000 0%,
+    #ffff00 16.6667%,
+    #00ff00 33.3333%,
+    #00ffff 50%,
+    #0000ff 66.6667%,
+    #ff00ff 83.3333%,
+    #ff0000 100%
+  );
+}
+
+.ui-cp-alpha-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.ui-cp-slider-knob {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.56),
+    0 2px 5px rgba(0, 0, 0, 0.52);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ui-cp-alpha-knob-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.ui-cp-controls-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ui-cp-swatch-pair {
+  display: inline-flex;
+  align-items: center;
+  width: 58px;
+  height: 24px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.42);
+  flex-shrink: 0;
+}
+
+.ui-cp-swatch-half {
+  position: relative;
+  width: 50%;
+  height: 100%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ui-cp-swatch-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.ui-cp-swatch-half + .ui-cp-swatch-half {
+  border-left: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.ui-cp-mode-group {
+  display: inline-flex;
+  background: var(--bg-canvas);
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 5px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.ui-cp-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ui-cp-mode-btn:hover {
+  color: var(--text);
+}
+
+.ui-cp-mode-btn.active {
+  background: var(--accent-soft);
+  color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.ui-cp-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.ui-cp-hex-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-canvas);
+  border: 1px solid rgba(128, 128, 128, 0.34);
+  border-radius: 5px;
+  padding: 0 7px;
+  height: 28px;
+}
+
+.ui-cp-hex-wrap:focus-within,
+.ui-cp-field:focus-within {
+  border-color: var(--cyan);
+}
+
+.ui-cp-hex-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.ui-cp-hex-input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  outline: none;
+}
+
+.ui-cp-channels-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ui-cp-field {
+  display: flex;
+  align-items: center;
+  background: var(--bg-canvas);
+  border: 1px solid rgba(128, 128, 128, 0.34);
+  border-radius: 5px;
+  height: 28px;
+  padding: 0 4px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ui-cp-field-alpha {
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.ui-cp-ch-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dim);
+  cursor: ew-resize;
+  user-select: none;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.ui-cp-ch-input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-align: right;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.ui-cp-ch-input::-webkit-inner-spin-button,
+.ui-cp-ch-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ui-color-presets-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.ui-color-presets-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ui-color-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.ui-color-preset-btn:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.ui-color-preset-chip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+}
+
+.ui-color-tokens-scroll {
+  flex: 1 1 auto;
+  min-height: 110px;
+  overflow-y: auto;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ui-color-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ui-color-group-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+  padding: 1px 2px;
+}
+
+.ui-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-color-row:hover {
+  background: var(--bg-elev);
+}
+
+.ui-color-row.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.ui-color-row-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ui-color-row-swatch {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.48);
+  flex-shrink: 0;
+}
+
+.ui-color-row-swatch-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.ui-color-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.ui-color-row-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-color-row-var {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--text-dim);
+}
+
+.ui-color-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ui-color-row-val {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-color-row.modified .ui-color-row-val {
+  color: var(--cyan);
+}
+
+.ui-color-row-reset {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ui-color-row.modified .ui-color-row-reset {
+  display: inline-flex;
+}
+
+.ui-color-row-reset:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.ui-color-import-box {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 11px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.ui-color-import-box.open {
+  display: flex;
+}
+
+.ui-color-import-box textarea {
+  width: 100%;
+  height: 70px;
+  background: var(--bg-canvas);
+  color: var(--text);
+  border: 1px solid rgba(128, 128, 128, 0.34);
+  border-radius: 5px;
+  padding: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  resize: vertical;
+  outline: none;
+}
+
+.ui-color-import-box textarea:focus {
+  border-color: var(--cyan);
+}
+
+.ui-color-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ui-color-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 11px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.ui-color-panel-foot-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
   </style>
 </head>
 <body>
@@ -2882,6 +3561,18 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
         <span class="sep">|</span>
         <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
       </div>
+
+      <button type="button" id="openUiColorBtn" class="btn btn-ghost" title="UIカラーを細かく調整（ドラッグ・数値指定）" aria-label="UIカラー設定" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+          <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+          <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+          <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+        </svg>
+        <span>UIカラー</span>
+        <span id="uiColorActiveDot" class="ui-color-active-dot" aria-hidden="true"></span>
+      </button>
 
       <button id="openSettingsBtn" class="btn btn-ghost" title="ページ全体の設定（テーマ・拡大倍率など）" aria-label="設定" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3262,6 +3953,17 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
 
           <div class="setting-row">
             <div class="setting-info">
+              <span class="setting-name">UIカラーの細かい設定</span>
+              <span class="setting-desc">背景・文字・アクセント・透明度を 4軸ピッカーで個別調整します</span>
+            </div>
+            <div class="settings-color-actions">
+              <div id="settingsColorPreviewDots" class="settings-color-dots" aria-hidden="true"></div>
+              <button type="button" id="openUiColorFromSettingsBtn" class="btn btn-mini">カラーパレットを開く</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <label class="setting-name" for="pageZoomSelect">ページの拡大倍率</label>
               <span class="setting-desc">UI 全体の表示サイズを 70%〜150% で調整します</span>
             </div>
@@ -3374,6 +4076,125 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
       </div>
     </div>
   </div>
+
+  <aside id="uiColorPanel" class="ui-color-panel" role="dialog" aria-label="UIカラーカスタマイズ" aria-hidden="true">
+    <div id="uiColorPanelHead" class="ui-color-panel-head" title="ドラッグして移動">
+      <div class="ui-color-panel-title-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+          <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+          <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+          <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+        </svg>
+        <span>UI カラー設定</span>
+      </div>
+      <div class="ui-color-panel-head-actions">
+        <button type="button" id="uiColorThemeToggleBtn" class="ui-color-theme-pill" title="クリックしてダーク/ライト切替">ダーク編集中</button>
+        <button type="button" id="closeUiColorPanelBtn" class="drawer-close" title="閉じる (Esc)" aria-label="閉じる">✕</button>
+      </div>
+    </div>
+
+    <div class="ui-color-target-bar">
+      <div class="ui-color-target-meta">
+        <span id="uiColorTargetLabel" class="ui-color-target-label">メインアクセント</span>
+        <span id="uiColorTargetVar" class="ui-color-target-var">--cyan</span>
+      </div>
+      <div class="ui-color-target-btns">
+        <button type="button" id="uiColorTargetResetBtn" class="btn btn-mini btn-ghost" title="この色のみ初期値に戻す">↺ リセット</button>
+        <button type="button" id="uiCpCopyBtn" class="btn btn-mini" title="現在のカラーコードをコピー">コピー</button>
+      </div>
+    </div>
+
+    <div class="ui-cp-section">
+      <div id="uiCpSvPad" class="ui-cp-sv-pad" role="slider" tabindex="0" aria-label="彩度と明度" aria-valuetext="Saturation and Value">
+        <div id="uiCpSvKnob" class="ui-cp-sv-knob"></div>
+      </div>
+
+      <div class="ui-cp-sliders">
+        <div id="uiCpHueSlider" class="ui-cp-slider" role="slider" tabindex="0" aria-label="色相 (Hue)" aria-valuemin="0" aria-valuemax="360" aria-valuenow="160">
+          <div class="ui-cp-track ui-cp-hue-track"></div>
+          <div id="uiCpHueKnob" class="ui-cp-slider-knob"></div>
+        </div>
+        <div id="uiCpAlphaSlider" class="ui-cp-slider" role="slider" tabindex="0" aria-label="不透明度 (Alpha)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div class="ui-cp-track ui-cp-checker">
+            <div id="uiCpAlphaTrackFill" class="ui-cp-alpha-fill"></div>
+          </div>
+          <div id="uiCpAlphaKnob" class="ui-cp-slider-knob ui-cp-checker">
+            <div id="uiCpAlphaKnobFill" class="ui-cp-alpha-knob-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-cp-controls-top">
+        <div class="ui-cp-swatch-pair" title="左: 初期色 (クリックでリセット) / 右: 現在の色">
+          <button type="button" id="uiCpSwatchDefault" class="ui-cp-swatch-half ui-cp-checker" title="クリックしてこの色の初期値に戻す" aria-label="初期色に戻す">
+            <span id="uiCpSwatchDefaultFill" class="ui-cp-swatch-fill"></span>
+          </button>
+          <div class="ui-cp-swatch-half ui-cp-checker" title="現在の設定色">
+            <span id="uiCpSwatchCurrentFill" class="ui-cp-swatch-fill"></span>
+          </div>
+        </div>
+
+        <div class="ui-cp-mode-group" role="tablist" aria-label="カラー数値形式">
+          <button type="button" class="ui-cp-mode-btn active" data-cp-mode="hex" role="tab" aria-selected="true">HEX</button>
+          <button type="button" class="ui-cp-mode-btn" data-cp-mode="rgb" role="tab" aria-selected="false">RGB</button>
+          <button type="button" class="ui-cp-mode-btn" data-cp-mode="hsv" role="tab" aria-selected="false">HSV</button>
+          <button type="button" class="ui-cp-mode-btn" data-cp-mode="hsl" role="tab" aria-selected="false">HSL</button>
+        </div>
+      </div>
+
+      <div class="ui-cp-input-row">
+        <div id="uiCpHexWrap" class="ui-cp-hex-wrap">
+          <span class="ui-cp-hex-label">HEX</span>
+          <input type="text" id="uiCpHexInput" class="ui-cp-hex-input" autocomplete="off" spellcheck="false" aria-label="HEXまたはCSSカラー値">
+        </div>
+
+        <div id="uiCpChannelsWrap" class="ui-cp-channels-wrap">
+          <label class="ui-cp-field">
+            <span id="uiCpCh1Label" class="ui-cp-ch-label" data-cp-scrub="1" title="左右ドラッグで数値調整">R</span>
+            <input type="number" id="uiCpCh1Input" class="ui-cp-ch-input" step="1" aria-label="チャンネル1">
+          </label>
+          <label class="ui-cp-field">
+            <span id="uiCpCh2Label" class="ui-cp-ch-label" data-cp-scrub="2" title="左右ドラッグで数値調整">G</span>
+            <input type="number" id="uiCpCh2Input" class="ui-cp-ch-input" step="1" aria-label="チャンネル2">
+          </label>
+          <label class="ui-cp-field">
+            <span id="uiCpCh3Label" class="ui-cp-ch-label" data-cp-scrub="3" title="左右ドラッグで数値調整">B</span>
+            <input type="number" id="uiCpCh3Input" class="ui-cp-ch-input" step="1" aria-label="チャンネル3">
+          </label>
+        </div>
+
+        <label class="ui-cp-field ui-cp-field-alpha">
+          <span id="uiCpAlphaLabel" class="ui-cp-ch-label" data-cp-scrub="alpha" title="左右ドラッグで不透明度調整">A</span>
+          <input type="number" id="uiCpAlphaInput" class="ui-cp-ch-input" min="0" max="1" step="0.01" aria-label="不透明度 (0〜1)">
+        </label>
+      </div>
+    </div>
+
+    <div class="ui-color-presets-bar">
+      <div id="uiColorPresetsWrap" class="ui-color-presets-wrap" aria-label="カラープリセット"></div>
+      <button type="button" id="uiColorHarmonyBtn" class="btn btn-mini" title="現在の色を基準にアクセント系5色を自動調和">アクセント連動</button>
+    </div>
+
+    <div id="uiColorTokenList" class="ui-color-tokens-scroll" role="listbox" aria-label="UIカラー要素一覧"></div>
+
+    <div id="uiColorImportBox" class="ui-color-import-box">
+      <textarea id="uiColorImportTextarea" spellcheck="false" placeholder='例: {"--cyan":"#ff4d94","--bg-surface":"#14111c"}'></textarea>
+      <div class="ui-color-import-actions">
+        <button type="button" id="uiColorImportCancelBtn" class="btn btn-mini btn-ghost">閉じる</button>
+        <button type="button" id="uiColorImportApplyBtn" class="btn btn-mini btn-run">JSON を反映</button>
+      </div>
+    </div>
+
+    <div class="ui-color-panel-foot">
+      <div class="ui-color-panel-foot-left">
+        <button type="button" id="uiColorExportBtn" class="btn btn-mini" title="現在のテーマのカラー設定JSONをコピー">JSONコピー</button>
+        <button type="button" id="uiColorImportBtn" class="btn btn-mini" title="JSONテキストからカラー設定を読込">JSON読込</button>
+      </div>
+      <button type="button" id="uiColorResetAllBtn" class="btn btn-mini btn-ghost" title="現在編集中のテーマ色をすべて初期値に戻す">初期値に戻す</button>
+    </div>
+  </aside>
 
   <div id="tabContextMenu" role="menu" aria-label="プログラムタブメニュー" aria-hidden="true">
     <div class="tab-ctx-head">
@@ -4662,7 +5483,51 @@ int main() {
     htmlConsoleInput: document.getElementById("htmlConsoleInput"),
     htmlLintSummary: document.getElementById("htmlLintSummary"),
     htmlRunLintBtn: document.getElementById("htmlRunLintBtn"),
-    htmlLintList: document.getElementById("htmlLintList")
+    htmlLintList: document.getElementById("htmlLintList"),
+    openUiColorBtn: document.getElementById("openUiColorBtn"),
+    uiColorActiveDot: document.getElementById("uiColorActiveDot"),
+    settingsColorPreviewDots: document.getElementById("settingsColorPreviewDots"),
+    openUiColorFromSettingsBtn: document.getElementById("openUiColorFromSettingsBtn"),
+    uiColorPanel: document.getElementById("uiColorPanel"),
+    uiColorPanelHead: document.getElementById("uiColorPanelHead"),
+    uiColorThemeToggleBtn: document.getElementById("uiColorThemeToggleBtn"),
+    closeUiColorPanelBtn: document.getElementById("closeUiColorPanelBtn"),
+    uiColorTargetLabel: document.getElementById("uiColorTargetLabel"),
+    uiColorTargetVar: document.getElementById("uiColorTargetVar"),
+    uiColorTargetResetBtn: document.getElementById("uiColorTargetResetBtn"),
+    uiCpCopyBtn: document.getElementById("uiCpCopyBtn"),
+    uiCpSvPad: document.getElementById("uiCpSvPad"),
+    uiCpSvKnob: document.getElementById("uiCpSvKnob"),
+    uiCpHueSlider: document.getElementById("uiCpHueSlider"),
+    uiCpHueKnob: document.getElementById("uiCpHueKnob"),
+    uiCpAlphaSlider: document.getElementById("uiCpAlphaSlider"),
+    uiCpAlphaTrackFill: document.getElementById("uiCpAlphaTrackFill"),
+    uiCpAlphaKnob: document.getElementById("uiCpAlphaKnob"),
+    uiCpAlphaKnobFill: document.getElementById("uiCpAlphaKnobFill"),
+    uiCpSwatchDefault: document.getElementById("uiCpSwatchDefault"),
+    uiCpSwatchDefaultFill: document.getElementById("uiCpSwatchDefaultFill"),
+    uiCpSwatchCurrentFill: document.getElementById("uiCpSwatchCurrentFill"),
+    uiCpHexWrap: document.getElementById("uiCpHexWrap"),
+    uiCpHexInput: document.getElementById("uiCpHexInput"),
+    uiCpChannelsWrap: document.getElementById("uiCpChannelsWrap"),
+    uiCpCh1Label: document.getElementById("uiCpCh1Label"),
+    uiCpCh1Input: document.getElementById("uiCpCh1Input"),
+    uiCpCh2Label: document.getElementById("uiCpCh2Label"),
+    uiCpCh2Input: document.getElementById("uiCpCh2Input"),
+    uiCpCh3Label: document.getElementById("uiCpCh3Label"),
+    uiCpCh3Input: document.getElementById("uiCpCh3Input"),
+    uiCpAlphaLabel: document.getElementById("uiCpAlphaLabel"),
+    uiCpAlphaInput: document.getElementById("uiCpAlphaInput"),
+    uiColorPresetsWrap: document.getElementById("uiColorPresetsWrap"),
+    uiColorHarmonyBtn: document.getElementById("uiColorHarmonyBtn"),
+    uiColorTokenList: document.getElementById("uiColorTokenList"),
+    uiColorImportBox: document.getElementById("uiColorImportBox"),
+    uiColorImportTextarea: document.getElementById("uiColorImportTextarea"),
+    uiColorImportApplyBtn: document.getElementById("uiColorImportApplyBtn"),
+    uiColorImportCancelBtn: document.getElementById("uiColorImportCancelBtn"),
+    uiColorExportBtn: document.getElementById("uiColorExportBtn"),
+    uiColorImportBtn: document.getElementById("uiColorImportBtn"),
+    uiColorResetAllBtn: document.getElementById("uiColorResetAllBtn")
   };
 
   const OPT_STORAGE_KEY = "kcompiler_opt_level";
@@ -4683,6 +5548,7 @@ int main() {
   const STRESS_GEN_CPP_KEY = "kcompiler_stress_gen_cpp";
   const STRESS_GEN_JS_KEY = "kcompiler_stress_gen_js";
   const STRESS_NAIVE_KEY = "kcompiler_stress_naive";
+  const UI_COLORS_STORAGE_KEY = "kcompiler_ui_colors_v1";
 
   const auditLogs = [];
   let isRunning = false;
@@ -9560,6 +10426,1291 @@ int main() {
     if (savedW) el.sideDrawer.style.width = savedW;
   } catch {}
 
+  // UI Color Customizer & Tweakpane-Inspired 4-Axis Color Picker
+  const UI_THEME_DEFAULTS = {
+    dark: {
+      "--bg-canvas": "#000000",
+      "--bg-surface": "#040907",
+      "--bg-elev": "#0a1610",
+      "--bg-tabbar": "#030806",
+      "--bg-card": "#060f0b",
+      "--border": "#133627",
+      "--text": "#ecfff6",
+      "--text-dim": "#70f0ba",
+      "--cyan": "#03fca9",
+      "--accent-soft": "rgba(3, 252, 169, 0.16)",
+      "--accent-border": "#03fca9",
+      "--brand-bg": "#05ad73",
+      "--btn-run-bg": "#049c68",
+      "--blue": "#06b6d4",
+      "--green": "#10b981",
+      "--amber": "#f59e0b",
+      "--purple": "#a855f7",
+      "--red": "#ef4444"
+    },
+    light: {
+      "--bg-canvas": "#f8fafc",
+      "--bg-surface": "#ffffff",
+      "--bg-elev": "#f1f5f9",
+      "--bg-tabbar": "#f1f5f9",
+      "--bg-card": "#f8fafc",
+      "--border": "#cbd5e1",
+      "--text": "#0f172a",
+      "--text-dim": "#64748b",
+      "--cyan": "#0284c7",
+      "--accent-soft": "rgba(2, 132, 199, 0.12)",
+      "--accent-border": "#0284c7",
+      "--brand-bg": "#0284c7",
+      "--btn-run-bg": "#0284c7",
+      "--blue": "#06b6d4",
+      "--green": "#10b981",
+      "--amber": "#f59e0b",
+      "--purple": "#a855f7",
+      "--red": "#ef4444"
+    }
+  };
+
+  const UI_EDITOR_FALLBACK_DEFAULTS = {
+    dark: {
+      "--bg-editor": "#1f1f1f",
+      "--bg-gutter": "#1f1f1f",
+      "--gutter-border": "#2b2b2b",
+      "--text-editor": "#d4d4d4",
+      "--text-gutter": "#6e7681",
+      "--editor-sel": "rgba(38, 120, 210, 0.36)"
+    },
+    light: {
+      "--bg-editor": "#ffffff",
+      "--bg-gutter": "#ffffff",
+      "--gutter-border": "#e5e5e5",
+      "--text-editor": "#000000",
+      "--text-gutter": "#6e7681",
+      "--editor-sel": "rgba(173, 214, 255, 0.65)"
+    }
+  };
+
+  const UI_COLOR_TOKENS = [
+    { varName: "--bg-canvas", label: "キャンバス背景", group: "背景・サーフェス", target: "body" },
+    { varName: "--bg-surface", label: "パネル・ヘッダー背景", group: "背景・サーフェス", target: "body" },
+    { varName: "--bg-card", label: "カード・ツールバー背景", group: "背景・サーフェス", target: "body" },
+    { varName: "--bg-elev", label: "浮き上がり・ホバー背景", group: "背景・サーフェス", target: "body" },
+    { varName: "--bg-tabbar", label: "タブバー背景", group: "背景・サーフェス", target: "body" },
+    { varName: "--text", label: "基本文字色", group: "文字・境界線", target: "body" },
+    { varName: "--text-dim", label: "補助・薄文字色", group: "文字・境界線", target: "body" },
+    { varName: "--border", label: "枠線・区切り線", group: "文字・境界線", target: "body" },
+    { varName: "--cyan", label: "メインアクセント", group: "アクセント・ボタン", target: "body" },
+    { varName: "--accent-border", label: "アクセント枠線", group: "アクセント・ボタン", target: "body" },
+    { varName: "--accent-soft", label: "アクセント薄塗 (透過対応)", group: "アクセント・ボタン", target: "body" },
+    { varName: "--brand-bg", label: "ブランドバッジ背景", group: "アクセント・ボタン", target: "body" },
+    { varName: "--btn-run-bg", label: "実行・決定ボタン背景", group: "アクセント・ボタン", target: "body" },
+    { varName: "--green", label: "成功 / AC カラー", group: "ステータス・判定色", target: "body" },
+    { varName: "--amber", label: "警告 / WA 注意色", group: "ステータス・判定色", target: "body" },
+    { varName: "--red", label: "エラー / RE カラー", group: "ステータス・判定色", target: "body" },
+    { varName: "--blue", label: "情報 / Blue カラー", group: "ステータス・判定色", target: "body" },
+    { varName: "--purple", label: "TLE / Purple カラー", group: "ステータス・判定色", target: "body" },
+    { varName: "--bg-editor", label: "エディタ背景", group: "エディタ上書き（任意）", target: "editor" },
+    { varName: "--bg-gutter", label: "行番号ガター背景", group: "エディタ上書き（任意）", target: "editor" },
+    { varName: "--gutter-border", label: "行番号ガター境界", group: "エディタ上書き（任意）", target: "editor" },
+    { varName: "--text-editor", label: "エディタ標準文字", group: "エディタ上書き（任意）", target: "editor" },
+    { varName: "--text-gutter", label: "行番号文字色", group: "エディタ上書き（任意）", target: "editor" },
+    { varName: "--editor-sel", label: "選択範囲ハイライト", group: "エディタ上書き（任意）", target: "editor" }
+  ];
+
+  const UI_COLOR_TOKEN_MAP = new Map(UI_COLOR_TOKENS.map(t => [t.varName, t]));
+
+  const UI_COLOR_PRESETS = [
+    { id: "default-dark", name: "初期ダーク", chip: "#03fca9", pageTheme: "dark", colors: {} },
+    { id: "default-light", name: "初期ライト", chip: "#0284c7", pageTheme: "light", colors: {} },
+    {
+      id: "midnight-blue",
+      name: "ミッドナイト",
+      chip: "#38bdf8",
+      pageTheme: "dark",
+      colors: {
+        "--bg-canvas": "#060b16",
+        "--bg-surface": "#0b1220",
+        "--bg-card": "#101a2e",
+        "--bg-elev": "#16233b",
+        "--bg-tabbar": "#09101c",
+        "--border": "#233554",
+        "--text": "#eef6ff",
+        "--text-dim": "#8fb3d9",
+        "--cyan": "#38bdf8",
+        "--accent-border": "#38bdf8",
+        "--accent-soft": "rgba(56, 189, 248, 0.16)",
+        "--brand-bg": "#0284c7",
+        "--btn-run-bg": "#0284c7"
+      }
+    },
+    {
+      id: "violet-dusk",
+      name: "バイオレット",
+      chip: "#c084fc",
+      pageTheme: "dark",
+      colors: {
+        "--bg-canvas": "#0c0814",
+        "--bg-surface": "#130e1f",
+        "--bg-card": "#191229",
+        "--bg-elev": "#221938",
+        "--bg-tabbar": "#0f0a19",
+        "--border": "#352754",
+        "--text": "#f5efff",
+        "--text-dim": "#b9a2e8",
+        "--cyan": "#c084fc",
+        "--accent-border": "#c084fc",
+        "--accent-soft": "rgba(192, 132, 252, 0.17)",
+        "--brand-bg": "#9333ea",
+        "--btn-run-bg": "#7e22ce"
+      }
+    },
+    {
+      id: "warm-amber",
+      name: "アンバー",
+      chip: "#fbbf24",
+      pageTheme: "dark",
+      colors: {
+        "--bg-canvas": "#0c0a07",
+        "--bg-surface": "#14100b",
+        "--bg-card": "#1b1610",
+        "--bg-elev": "#251e15",
+        "--bg-tabbar": "#100d09",
+        "--border": "#3f311d",
+        "--text": "#fef7e8",
+        "--text-dim": "#e2c07d",
+        "--cyan": "#fbbf24",
+        "--accent-border": "#fbbf24",
+        "--accent-soft": "rgba(251, 191, 36, 0.16)",
+        "--brand-bg": "#d97706",
+        "--btn-run-bg": "#b45309"
+      }
+    },
+    {
+      id: "sakura-light",
+      name: "サクラ",
+      chip: "#db2777",
+      pageTheme: "light",
+      colors: {
+        "--bg-canvas": "#fff5f8",
+        "--bg-surface": "#ffffff",
+        "--bg-card": "#fff0f5",
+        "--bg-elev": "#fce7f3",
+        "--bg-tabbar": "#fde8ef",
+        "--border": "#f3c5d8",
+        "--text": "#2a111c",
+        "--text-dim": "#8c4c67",
+        "--cyan": "#db2777",
+        "--accent-border": "#db2777",
+        "--accent-soft": "rgba(219, 39, 119, 0.13)",
+        "--brand-bg": "#db2777",
+        "--btn-run-bg": "#be185d"
+      }
+    }
+  ];
+
+  function clampNum(val, min, max) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return min;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function parseCssColor(input) {
+    if (typeof input !== "string") return null;
+    const raw = input.trim();
+    if (!raw || raw.length > 80 || /[;{}()\\]|url|expression/i.test(raw.replace(/^(rgba?|hsla?)\(([^()]*)\)$/i, "$2"))) {
+      return null;
+    }
+
+    const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(raw);
+    if (hexMatch) {
+      const hex = hexMatch[1];
+      if (hex.length === 3 || hex.length === 4) {
+        const r = parseInt(hex[0] + hex[0], 16);
+        const g = parseInt(hex[1] + hex[1], 16);
+        const b = parseInt(hex[2] + hex[2], 16);
+        const a = hex.length === 4 ? Math.round((parseInt(hex[3] + hex[3], 16) / 255) * 1000) / 1000 : 1;
+        return { r, g, b, a };
+      }
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      const a = hex.length === 8 ? Math.round((parseInt(hex.slice(6, 8), 16) / 255) * 1000) / 1000 : 1;
+      return { r, g, b, a };
+    }
+
+    const fnMatch = /^(rgba?|hsla?)\(\s*([^()]+)\s*\)$/i.exec(raw);
+    if (!fnMatch) return null;
+    const fnName = fnMatch[1].toLowerCase();
+    const inner = fnMatch[2].trim();
+
+    let channels = [];
+    let alphaPart = null;
+    if (inner.includes(",")) {
+      const parts = inner.split(",").map(s => s.trim());
+      if (parts.length !== 3 && parts.length !== 4) return null;
+      channels = parts.slice(0, 3);
+      if (parts.length === 4) alphaPart = parts[3];
+    } else {
+      const slashParts = inner.split("/").map(s => s.trim());
+      if (slashParts.length > 2) return null;
+      channels = slashParts[0].split(/\s+/).filter(Boolean);
+      if (channels.length !== 3) return null;
+      if (slashParts.length === 2) alphaPart = slashParts[1];
+    }
+
+    let alpha = 1;
+    if (alphaPart !== null) {
+      if (alphaPart.endsWith("%")) {
+        const pct = Number(alphaPart.slice(0, -1));
+        if (!Number.isFinite(pct)) return null;
+        alpha = clampNum(pct / 100, 0, 1);
+      } else {
+        const aVal = Number(alphaPart);
+        if (!Number.isFinite(aVal)) return null;
+        alpha = clampNum(aVal, 0, 1);
+      }
+    }
+
+    if (fnName === "rgb" || fnName === "rgba") {
+      const rgbVals = channels.map(ch => {
+        if (ch.endsWith("%")) {
+          const pct = Number(ch.slice(0, -1));
+          if (!Number.isFinite(pct)) return NaN;
+          return Math.round((clampNum(pct, 0, 100) / 100) * 255);
+        }
+        const n = Number(ch);
+        if (!Number.isFinite(n)) return NaN;
+        return Math.round(clampNum(n, 0, 255));
+      });
+      if (rgbVals.some(n => !Number.isFinite(n))) return null;
+      return { r: rgbVals[0], g: rgbVals[1], b: rgbVals[2], a: alpha };
+    }
+
+    const hRaw = channels[0].toLowerCase();
+    let hue = NaN;
+    if (hRaw.endsWith("deg")) hue = Number(hRaw.slice(0, -3));
+    else if (hRaw.endsWith("turn")) hue = Number(hRaw.slice(0, -4)) * 360;
+    else if (hRaw.endsWith("rad")) hue = (Number(hRaw.slice(0, -3)) * 180) / Math.PI;
+    else hue = Number(hRaw);
+    if (!Number.isFinite(hue)) return null;
+
+    if (!channels[1].endsWith("%") || !channels[2].endsWith("%")) return null;
+    const s = Number(channels[1].slice(0, -1));
+    const l = Number(channels[2].slice(0, -1));
+    if (!Number.isFinite(s) || !Number.isFinite(l)) return null;
+    return hslaToRgba(hue, clampNum(s, 0, 100), clampNum(l, 0, 100), alpha);
+  }
+
+  function rgbaToHsva(r, g, b, a = 1, fallbackH = 0) {
+    const r1 = clampNum(r, 0, 255) / 255;
+    const g1 = clampNum(g, 0, 255) / 255;
+    const b1 = clampNum(b, 0, 255) / 255;
+    const max = Math.max(r1, g1, b1);
+    const min = Math.min(r1, g1, b1);
+    const d = max - min;
+
+    let h = Number.isFinite(fallbackH) ? fallbackH : 0;
+    if (d > 1e-9) {
+      if (max === r1) h = ((g1 - b1) / d) % 6;
+      else if (max === g1) h = (b1 - r1) / d + 2;
+      else h = (r1 - g1) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    } else {
+      h = ((h % 360) + 360) % 360;
+    }
+
+    const s = max === 0 ? 0 : (d / max) * 100;
+    const v = max * 100;
+    return {
+      h,
+      s,
+      v,
+      a: clampNum(a, 0, 1)
+    };
+  }
+
+  function hsvaToRgba(h, s, v, a = 1) {
+    const hNorm = ((Number.isFinite(Number(h)) ? Number(h) : 0) % 360 + 360) % 360;
+    const sNorm = clampNum(s, 0, 100) / 100;
+    const vNorm = clampNum(v, 0, 100) / 100;
+    const c = vNorm * sNorm;
+    const x = c * (1 - Math.abs(((hNorm / 60) % 2) - 1));
+    const m = vNorm - c;
+
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (hNorm < 60) { r1 = c; g1 = x; b1 = 0; }
+    else if (hNorm < 120) { r1 = x; g1 = c; b1 = 0; }
+    else if (hNorm < 180) { r1 = 0; g1 = c; b1 = x; }
+    else if (hNorm < 240) { r1 = 0; g1 = x; b1 = c; }
+    else if (hNorm < 300) { r1 = x; g1 = 0; b1 = c; }
+    else { r1 = c; g1 = 0; b1 = x; }
+
+    return {
+      r: Math.round((r1 + m) * 255),
+      g: Math.round((g1 + m) * 255),
+      b: Math.round((b1 + m) * 255),
+      a: clampNum(a, 0, 1)
+    };
+  }
+
+  function rgbaToHsla(r, g, b, a = 1, fallbackH = 0) {
+    const r1 = clampNum(r, 0, 255) / 255;
+    const g1 = clampNum(g, 0, 255) / 255;
+    const b1 = clampNum(b, 0, 255) / 255;
+    const max = Math.max(r1, g1, b1);
+    const min = Math.min(r1, g1, b1);
+    const d = max - min;
+    const l = (max + min) / 2;
+
+    let h = Number.isFinite(fallbackH) ? fallbackH : 0;
+    if (d > 1e-9) {
+      if (max === r1) h = ((g1 - b1) / d) % 6;
+      else if (max === g1) h = (b1 - r1) / d + 2;
+      else h = (r1 - g1) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    } else {
+      h = ((h % 360) + 360) % 360;
+    }
+
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    return {
+      h: Math.round(h),
+      s: Math.round(clampNum(s * 100, 0, 100)),
+      l: Math.round(clampNum(l * 100, 0, 100)),
+      a: clampNum(a, 0, 1)
+    };
+  }
+
+  function hslaToRgba(h, s, l, a = 1) {
+    const hNorm = ((Number.isFinite(Number(h)) ? Number(h) : 0) % 360 + 360) % 360;
+    const sNorm = clampNum(s, 0, 100) / 100;
+    const lNorm = clampNum(l, 0, 100) / 100;
+    const c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
+    const x = c * (1 - Math.abs(((hNorm / 60) % 2) - 1));
+    const m = lNorm - c / 2;
+
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (hNorm < 60) { r1 = c; g1 = x; b1 = 0; }
+    else if (hNorm < 120) { r1 = x; g1 = c; b1 = 0; }
+    else if (hNorm < 180) { r1 = 0; g1 = c; b1 = x; }
+    else if (hNorm < 240) { r1 = 0; g1 = x; b1 = c; }
+    else if (hNorm < 300) { r1 = x; g1 = 0; b1 = c; }
+    else { r1 = c; g1 = 0; b1 = x; }
+
+    return {
+      r: Math.round((r1 + m) * 255),
+      g: Math.round((g1 + m) * 255),
+      b: Math.round((b1 + m) * 255),
+      a: clampNum(a, 0, 1)
+    };
+  }
+
+  function rgbaToHex(r, g, b, a = 1, includeAlpha = false) {
+    const toHex = (n) => Math.round(clampNum(n, 0, 255)).toString(16).padStart(2, "0");
+    const base = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    const alphaRounded = Math.round(clampNum(a, 0, 1) * 100) / 100;
+    if (includeAlpha && alphaRounded < 1) {
+      const aByte = Math.round(alphaRounded * 255).toString(16).padStart(2, "0");
+      return `${base}${aByte}`;
+    }
+    return base;
+  }
+
+  function formatCssColor(rgba) {
+    const r = Math.round(clampNum(rgba.r, 0, 255));
+    const g = Math.round(clampNum(rgba.g, 0, 255));
+    const b = Math.round(clampNum(rgba.b, 0, 255));
+    const a = Math.round(clampNum(rgba.a ?? 1, 0, 1) * 100) / 100;
+    if (a >= 1) return rgbaToHex(r, g, b, 1, false);
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+  }
+
+  function deriveAccentPalette(rgba, pageTheme = "dark") {
+    const r = Math.round(clampNum(rgba.r, 0, 255));
+    const g = Math.round(clampNum(rgba.g, 0, 255));
+    const b = Math.round(clampNum(rgba.b, 0, 255));
+    const accentHex = rgbaToHex(r, g, b, 1, false);
+    const hsv = rgbaToHsva(r, g, b, 1);
+    const solidV = pageTheme === "light" ? clampNum(hsv.v, 28, 76) : clampNum(hsv.v, 36, 72);
+    const solidRgba = hsvaToRgba(hsv.h, hsv.s, solidV, 1);
+    const solidHex = rgbaToHex(solidRgba.r, solidRgba.g, solidRgba.b, 1, false);
+    const softAlpha = pageTheme === "light" ? 0.14 : 0.16;
+    return {
+      "--cyan": accentHex,
+      "--accent-border": accentHex,
+      "--accent-soft": `rgba(${r}, ${g}, ${b}, ${softAlpha})`,
+      "--brand-bg": solidHex,
+      "--btn-run-bg": solidHex
+    };
+  }
+
+  let uiColorOverrides = { dark: {}, light: {} };
+  let uiColorActiveVar = "--cyan";
+  let uiCpMode = "hex";
+  let uiCpState = { h: 160, s: 99, v: 99, a: 1 };
+  let uiCpDrag = null;
+  let uiPanelDrag = null;
+
+  function getCurrentPageTheme() {
+    return document.body.getAttribute("data-page-theme") === "light" ? "light" : "dark";
+  }
+
+  function sanitizeColorOverrideMap(rawMap) {
+    const out = {};
+    if (!rawMap || typeof rawMap !== "object") return out;
+    for (const [k, v] of Object.entries(rawMap)) {
+      if (!UI_COLOR_TOKEN_MAP.has(k) || typeof v !== "string") continue;
+      const parsed = parseCssColor(v);
+      if (parsed) out[k] = formatCssColor(parsed);
+    }
+    return out;
+  }
+
+  function loadUiColorOverrides() {
+    try {
+      const raw = localStorage.getItem(UI_COLORS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        uiColorOverrides = {
+          dark: sanitizeColorOverrideMap(parsed.dark),
+          light: sanitizeColorOverrideMap(parsed.light)
+        };
+      }
+    } catch {
+      uiColorOverrides = { dark: {}, light: {} };
+    }
+  }
+
+  function saveUiColorOverrides() {
+    try {
+      localStorage.setItem(UI_COLORS_STORAGE_KEY, JSON.stringify(uiColorOverrides));
+    } catch {}
+  }
+
+  function getDefaultTokenColor(varName, pageTheme = getCurrentPageTheme()) {
+    const pt = pageTheme === "light" ? "light" : "dark";
+    const meta = UI_COLOR_TOKEN_MAP.get(varName);
+    if (!meta) return "#000000";
+    if (meta.target === "body") {
+      return UI_THEME_DEFAULTS[pt][varName] || "#000000";
+    }
+    if (el.editorWrap && pt === getCurrentPageTheme()) {
+      const hadInline = el.editorWrap.style.getPropertyValue(varName);
+      if (hadInline) el.editorWrap.style.removeProperty(varName);
+      const computed = getComputedStyle(el.editorWrap).getPropertyValue(varName).trim();
+      if (hadInline) el.editorWrap.style.setProperty(varName, hadInline);
+      if (computed) return computed;
+    }
+    return UI_EDITOR_FALLBACK_DEFAULTS[pt][varName] || "#1f1f1f";
+  }
+
+  function getEffectiveTokenColor(varName, pageTheme = getCurrentPageTheme()) {
+    const pt = pageTheme === "light" ? "light" : "dark";
+    const overrides = uiColorOverrides[pt] || {};
+    if (Object.prototype.hasOwnProperty.call(overrides, varName)) {
+      return overrides[varName];
+    }
+    return getDefaultTokenColor(varName, pt);
+  }
+
+  function isTokenModified(varName, pageTheme = getCurrentPageTheme()) {
+    const pt = pageTheme === "light" ? "light" : "dark";
+    return Object.prototype.hasOwnProperty.call(uiColorOverrides[pt] || {}, varName);
+  }
+
+  function applyUiColorOverrides() {
+    const pt = getCurrentPageTheme();
+    const overrides = uiColorOverrides[pt] || {};
+    for (const token of UI_COLOR_TOKENS) {
+      const targetEl = token.target === "editor" ? el.editorWrap : document.body;
+      if (!targetEl) continue;
+      if (Object.prototype.hasOwnProperty.call(overrides, token.varName)) {
+        targetEl.style.setProperty(token.varName, overrides[token.varName]);
+      } else {
+        targetEl.style.removeProperty(token.varName);
+      }
+    }
+    const modCount = Object.keys(overrides).length;
+    if (el.openUiColorBtn) {
+      el.openUiColorBtn.classList.toggle("customized", modCount > 0);
+    }
+    renderSettingsColorPreviewDots();
+  }
+
+  function renderSettingsColorPreviewDots() {
+    if (!el.settingsColorPreviewDots) return;
+    const pt = getCurrentPageTheme();
+    const sampleVars = ["--bg-canvas", "--bg-surface", "--text", "--cyan", "--green"];
+    el.settingsColorPreviewDots.innerHTML = "";
+    for (const varName of sampleVars) {
+      const dot = document.createElement("span");
+      dot.className = "settings-color-dot";
+      dot.style.background = getEffectiveTokenColor(varName, pt);
+      el.settingsColorPreviewDots.appendChild(dot);
+    }
+  }
+
+  function setPickerFromRgba(rgba, preserveHue = false) {
+    if (!rgba) return;
+    const prevHue = uiCpState.h;
+    const next = rgbaToHsva(rgba.r, rgba.g, rgba.b, rgba.a ?? 1, prevHue);
+    if (preserveHue && (next.s < 0.001 || next.v < 0.001)) {
+      next.h = prevHue;
+    }
+    uiCpState = next;
+  }
+
+  function renderColorPicker(skipFocusedInput = false) {
+    const pt = getCurrentPageTheme();
+    const meta = UI_COLOR_TOKEN_MAP.get(uiColorActiveVar) || UI_COLOR_TOKENS[0];
+    const modified = isTokenModified(meta.varName, pt);
+    const defaultStr = getDefaultTokenColor(meta.varName, pt);
+    const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
+    const opaqueHex = rgbaToHex(rgba.r, rgba.g, rgba.b, 1, false);
+    const cssColor = formatCssColor(rgba);
+    const hueHex = `hsl(${Math.round(uiCpState.h)}, 100%, 50%)`;
+    const huePct = (clampNum(uiCpState.h, 0, 360) / 360) * 100;
+    const alphaPct = clampNum(uiCpState.a, 0, 1) * 100;
+
+    if (el.uiColorThemeToggleBtn) {
+      el.uiColorThemeToggleBtn.textContent = pt === "light" ? "ライト編集中" : "ダーク編集中";
+    }
+    if (el.uiColorTargetLabel) el.uiColorTargetLabel.textContent = meta.label;
+    if (el.uiColorTargetVar) el.uiColorTargetVar.textContent = meta.varName;
+    if (el.uiColorTargetResetBtn) el.uiColorTargetResetBtn.disabled = !modified;
+
+    if (el.uiCpSvPad) {
+      el.uiCpSvPad.style.backgroundColor = hueHex;
+      el.uiCpSvPad.setAttribute("aria-valuetext", `彩度 ${Math.round(uiCpState.s)}%, 明度 ${Math.round(uiCpState.v)}%`);
+    }
+    if (el.uiCpSvKnob) {
+      el.uiCpSvKnob.style.left = `${clampNum(uiCpState.s, 0, 100)}%`;
+      el.uiCpSvKnob.style.top = `${100 - clampNum(uiCpState.v, 0, 100)}%`;
+      el.uiCpSvKnob.style.background = opaqueHex;
+    }
+
+    if (el.uiCpHueSlider) {
+      el.uiCpHueSlider.setAttribute("aria-valuenow", String(Math.round(uiCpState.h)));
+    }
+    if (el.uiCpHueKnob) {
+      el.uiCpHueKnob.style.left = `${huePct}%`;
+      el.uiCpHueKnob.style.background = hueHex;
+    }
+
+    if (el.uiCpAlphaSlider) {
+      el.uiCpAlphaSlider.setAttribute("aria-valuenow", String(Math.round(alphaPct)));
+    }
+    if (el.uiCpAlphaTrackFill) {
+      el.uiCpAlphaTrackFill.style.background =
+        `linear-gradient(to right, rgba(${rgba.r}, ${rgba.g}, ${rgba.b}, 0), rgba(${rgba.r}, ${rgba.g}, ${rgba.b}, 1))`;
+    }
+    if (el.uiCpAlphaKnob) {
+      el.uiCpAlphaKnob.style.left = `${alphaPct}%`;
+    }
+    if (el.uiCpAlphaKnobFill) {
+      el.uiCpAlphaKnobFill.style.background = cssColor;
+    }
+
+    if (el.uiCpSwatchDefaultFill) {
+      el.uiCpSwatchDefaultFill.style.background = defaultStr;
+    }
+    if (el.uiCpSwatchCurrentFill) {
+      el.uiCpSwatchCurrentFill.style.background = cssColor;
+    }
+
+    document.querySelectorAll(".ui-cp-mode-btn").forEach(btn => {
+      const active = btn.dataset.cpMode === uiCpMode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    if (el.uiCpHexWrap && el.uiCpChannelsWrap) {
+      const isHex = uiCpMode === "hex";
+      el.uiCpHexWrap.style.display = isHex ? "flex" : "none";
+      el.uiCpChannelsWrap.style.display = isHex ? "none" : "grid";
+    }
+
+    if (el.uiCpHexInput && (!skipFocusedInput || document.activeElement !== el.uiCpHexInput)) {
+      el.uiCpHexInput.value = rgbaToHex(rgba.r, rgba.g, rgba.b, rgba.a, true);
+    }
+
+    if (uiCpMode === "rgb") {
+      if (el.uiCpCh1Label) el.uiCpCh1Label.textContent = "R";
+      if (el.uiCpCh2Label) el.uiCpCh2Label.textContent = "G";
+      if (el.uiCpCh3Label) el.uiCpCh3Label.textContent = "B";
+      if (el.uiCpCh1Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh1Input)) {
+        el.uiCpCh1Input.min = "0"; el.uiCpCh1Input.max = "255"; el.uiCpCh1Input.value = String(rgba.r);
+      }
+      if (el.uiCpCh2Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh2Input)) {
+        el.uiCpCh2Input.min = "0"; el.uiCpCh2Input.max = "255"; el.uiCpCh2Input.value = String(rgba.g);
+      }
+      if (el.uiCpCh3Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh3Input)) {
+        el.uiCpCh3Input.min = "0"; el.uiCpCh3Input.max = "255"; el.uiCpCh3Input.value = String(rgba.b);
+      }
+    } else if (uiCpMode === "hsv") {
+      if (el.uiCpCh1Label) el.uiCpCh1Label.textContent = "H";
+      if (el.uiCpCh2Label) el.uiCpCh2Label.textContent = "S";
+      if (el.uiCpCh3Label) el.uiCpCh3Label.textContent = "V";
+      if (el.uiCpCh1Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh1Input)) {
+        el.uiCpCh1Input.min = "0"; el.uiCpCh1Input.max = "360"; el.uiCpCh1Input.value = String(Math.round(uiCpState.h));
+      }
+      if (el.uiCpCh2Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh2Input)) {
+        el.uiCpCh2Input.min = "0"; el.uiCpCh2Input.max = "100"; el.uiCpCh2Input.value = String(Math.round(uiCpState.s));
+      }
+      if (el.uiCpCh3Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh3Input)) {
+        el.uiCpCh3Input.min = "0"; el.uiCpCh3Input.max = "100"; el.uiCpCh3Input.value = String(Math.round(uiCpState.v));
+      }
+    } else if (uiCpMode === "hsl") {
+      const hsla = rgbaToHsla(rgba.r, rgba.g, rgba.b, rgba.a, uiCpState.h);
+      if (el.uiCpCh1Label) el.uiCpCh1Label.textContent = "H";
+      if (el.uiCpCh2Label) el.uiCpCh2Label.textContent = "S";
+      if (el.uiCpCh3Label) el.uiCpCh3Label.textContent = "L";
+      if (el.uiCpCh1Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh1Input)) {
+        el.uiCpCh1Input.min = "0"; el.uiCpCh1Input.max = "360"; el.uiCpCh1Input.value = String(hsla.h);
+      }
+      if (el.uiCpCh2Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh2Input)) {
+        el.uiCpCh2Input.min = "0"; el.uiCpCh2Input.max = "100"; el.uiCpCh2Input.value = String(hsla.s);
+      }
+      if (el.uiCpCh3Input && (!skipFocusedInput || document.activeElement !== el.uiCpCh3Input)) {
+        el.uiCpCh3Input.min = "0"; el.uiCpCh3Input.max = "100"; el.uiCpCh3Input.value = String(hsla.l);
+      }
+    }
+
+    if (el.uiCpAlphaInput && (!skipFocusedInput || document.activeElement !== el.uiCpAlphaInput)) {
+      el.uiCpAlphaInput.value = (Math.round(uiCpState.a * 100) / 100).toFixed(2);
+    }
+  }
+
+  function syncActiveTokenRowInList() {
+    if (!el.uiColorTokenList) return;
+    const pt = getCurrentPageTheme();
+    const row = el.uiColorTokenList.querySelector(`.ui-color-row[data-ui-var="${uiColorActiveVar}"]`);
+    if (!row) return;
+    const valStr = getEffectiveTokenColor(uiColorActiveVar, pt);
+    const modified = isTokenModified(uiColorActiveVar, pt);
+    row.classList.toggle("modified", modified);
+    const fill = row.querySelector(".ui-color-row-swatch-fill");
+    if (fill) fill.style.background = valStr;
+    const valEl = row.querySelector(".ui-color-row-val");
+    if (valEl) valEl.textContent = valStr;
+  }
+
+  function renderUiColorTokenList() {
+    if (!el.uiColorTokenList) return;
+    const pt = getCurrentPageTheme();
+    el.uiColorTokenList.innerHTML = "";
+
+    const groups = new Map();
+    for (const token of UI_COLOR_TOKENS) {
+      if (!groups.has(token.group)) groups.set(token.group, []);
+      groups.get(token.group).push(token);
+    }
+
+    for (const [groupName, tokens] of groups.entries()) {
+      const grp = document.createElement("div");
+      grp.className = "ui-color-group";
+      const title = document.createElement("div");
+      title.className = "ui-color-group-title";
+      title.textContent = groupName;
+      grp.appendChild(title);
+
+      for (const token of tokens) {
+        const effective = getEffectiveTokenColor(token.varName, pt);
+        const modified = isTokenModified(token.varName, pt);
+        const active = token.varName === uiColorActiveVar;
+
+        const row = document.createElement("div");
+        row.className = "ui-color-row" + (active ? " active" : "") + (modified ? " modified" : "");
+        row.dataset.uiVar = token.varName;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", active ? "true" : "false");
+        row.tabIndex = 0;
+
+        const left = document.createElement("div");
+        left.className = "ui-color-row-left";
+        const swatch = document.createElement("span");
+        swatch.className = "ui-color-row-swatch ui-cp-checker";
+        const swatchFill = document.createElement("span");
+        swatchFill.className = "ui-color-row-swatch-fill";
+        swatchFill.style.background = effective;
+        swatch.appendChild(swatchFill);
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "ui-color-row-text";
+        const nameEl = document.createElement("span");
+        nameEl.className = "ui-color-row-name";
+        nameEl.textContent = token.label;
+        const varEl = document.createElement("span");
+        varEl.className = "ui-color-row-var";
+        varEl.textContent = token.varName;
+        textWrap.appendChild(nameEl);
+        textWrap.appendChild(varEl);
+
+        left.appendChild(swatch);
+        left.appendChild(textWrap);
+
+        const right = document.createElement("div");
+        right.className = "ui-color-row-right";
+        const valEl = document.createElement("span");
+        valEl.className = "ui-color-row-val";
+        valEl.textContent = effective;
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "ui-color-row-reset";
+        resetBtn.textContent = "↺";
+        resetBtn.title = `${token.label} を初期値に戻す`;
+        resetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          resetSingleUiColor(token.varName);
+        });
+
+        right.appendChild(valEl);
+        right.appendChild(resetBtn);
+        row.appendChild(left);
+        row.appendChild(right);
+
+        row.addEventListener("click", () => selectUiColorToken(token.varName));
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectUiColorToken(token.varName);
+          }
+        });
+        grp.appendChild(row);
+      }
+      el.uiColorTokenList.appendChild(grp);
+    }
+  }
+
+  function renderUiColorPresets() {
+    if (!el.uiColorPresetsWrap) return;
+    el.uiColorPresetsWrap.innerHTML = "";
+    for (const preset of UI_COLOR_PRESETS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ui-color-preset-btn";
+      btn.dataset.uiPreset = preset.id;
+      const chip = document.createElement("span");
+      chip.className = "ui-color-preset-chip";
+      chip.style.background = preset.chip;
+      const txt = document.createElement("span");
+      txt.textContent = preset.name;
+      btn.appendChild(chip);
+      btn.appendChild(txt);
+      btn.addEventListener("click", () => applyUiColorPreset(preset.id));
+      el.uiColorPresetsWrap.appendChild(btn);
+    }
+  }
+
+  function selectUiColorToken(varName) {
+    if (!UI_COLOR_TOKEN_MAP.has(varName)) return;
+    uiColorActiveVar = varName;
+    const str = getEffectiveTokenColor(varName, getCurrentPageTheme());
+    const parsed = parseCssColor(str);
+    if (parsed) setPickerFromRgba(parsed, false);
+    renderColorPicker(false);
+    renderUiColorTokenList();
+  }
+
+  function commitPickerColor(skipFocusedInput = false) {
+    const pt = getCurrentPageTheme();
+    const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
+    const formatted = formatCssColor(rgba);
+    if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
+    uiColorOverrides[pt][uiColorActiveVar] = formatted;
+    saveUiColorOverrides();
+    applyUiColorOverrides();
+    renderColorPicker(skipFocusedInput);
+    syncActiveTokenRowInList();
+  }
+
+  function resetSingleUiColor(varName) {
+    const pt = getCurrentPageTheme();
+    if (uiColorOverrides[pt]) {
+      delete uiColorOverrides[pt][varName];
+    }
+    saveUiColorOverrides();
+    applyUiColorOverrides();
+    if (varName === uiColorActiveVar) {
+      const parsed = parseCssColor(getEffectiveTokenColor(varName, pt));
+      if (parsed) setPickerFromRgba(parsed, false);
+      renderColorPicker(false);
+    }
+    renderUiColorTokenList();
+  }
+
+  function resetAllUiColorsForCurrentTheme() {
+    const pt = getCurrentPageTheme();
+    uiColorOverrides[pt] = {};
+    saveUiColorOverrides();
+    applyUiColorOverrides();
+    const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
+    if (parsed) setPickerFromRgba(parsed, false);
+    renderColorPicker(false);
+    renderUiColorTokenList();
+    showToast(`${pt === "light" ? "ライト" : "ダーク"}テーマのUIカラーを初期化しました`);
+  }
+
+  function applyUiColorPreset(presetId) {
+    const preset = UI_COLOR_PRESETS.find(p => p.id === presetId);
+    if (!preset) return;
+    const pt = preset.pageTheme === "light" ? "light" : "dark";
+    uiColorOverrides[pt] = sanitizeColorOverrideMap(preset.colors || {});
+    saveUiColorOverrides();
+    if (getCurrentPageTheme() !== pt) {
+      applyPageTheme(pt, true);
+    } else {
+      applyUiColorOverrides();
+      refreshUiColorPanel();
+    }
+    showToast(`プリセット「${preset.name}」を適用しました`);
+  }
+
+  function applyAccentHarmonyFromPicker() {
+    const pt = getCurrentPageTheme();
+    const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, 1);
+    const harmony = deriveAccentPalette(rgba, pt);
+    if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
+    Object.assign(uiColorOverrides[pt], harmony);
+    saveUiColorOverrides();
+    applyUiColorOverrides();
+    refreshUiColorPanel();
+    showToast("現在の色を基準にアクセント系5色を統一しました");
+  }
+
+  function refreshUiColorPanel() {
+    const str = getEffectiveTokenColor(uiColorActiveVar, getCurrentPageTheme());
+    const parsed = parseCssColor(str);
+    if (parsed) setPickerFromRgba(parsed, false);
+    renderColorPicker(false);
+    renderUiColorTokenList();
+  }
+
+  function clampUiColorPanelPosition() {
+    if (!el.uiColorPanel || !el.uiColorPanel.style.left) return;
+    const z = pageZoom || 1;
+    const rect = el.uiColorPanel.getBoundingClientRect();
+    const maxLeft = Math.max(4 / z, (window.innerWidth - rect.width - 4) / z);
+    const maxTop = Math.max(4 / z, (window.innerHeight - Math.min(rect.height, 140) - 4) / z);
+    const leftVal = parseFloat(el.uiColorPanel.style.left) || 14;
+    const topVal = parseFloat(el.uiColorPanel.style.top) || 56;
+    el.uiColorPanel.style.left = `${clampNum(leftVal, 4 / z, maxLeft)}px`;
+    el.uiColorPanel.style.top = `${clampNum(topVal, 4 / z, maxTop)}px`;
+  }
+
+  function openUiColorPanel() {
+    if (!el.uiColorPanel) return;
+    hideSuggest();
+    renderUiColorPresets();
+    refreshUiColorPanel();
+    el.uiColorPanel.classList.add("open");
+    el.uiColorPanel.setAttribute("aria-hidden", "false");
+    if (el.openUiColorBtn) {
+      el.openUiColorBtn.classList.add("active");
+      el.openUiColorBtn.setAttribute("aria-expanded", "true");
+    }
+    clampUiColorPanelPosition();
+  }
+
+  function closeUiColorPanel(restoreFocus = false) {
+    if (!el.uiColorPanel) return;
+    el.uiColorPanel.classList.remove("open");
+    el.uiColorPanel.setAttribute("aria-hidden", "true");
+    if (el.openUiColorBtn) {
+      el.openUiColorBtn.classList.remove("active");
+      el.openUiColorBtn.setAttribute("aria-expanded", "false");
+    }
+    if (restoreFocus && el.codeEditor) el.codeEditor.focus();
+  }
+
+  function toggleUiColorPanel() {
+    if (!el.uiColorPanel) return;
+    if (el.uiColorPanel.classList.contains("open")) {
+      closeUiColorPanel(false);
+    } else {
+      openUiColorPanel();
+    }
+  }
+
+  function exportUiColorsJson() {
+    const pt = getCurrentPageTheme();
+    const overrides = uiColorOverrides[pt] || {};
+    const payload = {};
+    for (const token of UI_COLOR_TOKENS) {
+      if (Object.prototype.hasOwnProperty.call(overrides, token.varName)) {
+        payload[token.varName] = overrides[token.varName];
+      }
+    }
+    const text = JSON.stringify(payload, null, 2);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("UIカラーJSONをクリップボードにコピーしました");
+      }).catch(() => {
+        if (el.uiColorImportBox && el.uiColorImportTextarea) {
+          el.uiColorImportTextarea.value = text;
+          el.uiColorImportBox.classList.add("open");
+          showToast("下の入力欄にJSONを表示しました");
+        }
+      });
+    } else if (el.uiColorImportBox && el.uiColorImportTextarea) {
+      el.uiColorImportTextarea.value = text;
+      el.uiColorImportBox.classList.add("open");
+    }
+  }
+
+  function importUiColorsJson(rawText) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(rawText || "").trim());
+    } catch {
+      showToast("JSONの形式が正しくありません");
+      return false;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      showToast("オブジェクト形式のJSONを指定してください");
+      return false;
+    }
+    const pt = getCurrentPageTheme();
+    const mapSource = (parsed.dark || parsed.light) ? (parsed[pt] || {}) : parsed;
+    const sanitized = sanitizeColorOverrideMap(mapSource);
+    const count = Object.keys(sanitized).length;
+    if (count === 0) {
+      showToast("有効なUIカラー項目が見つかりません");
+      return false;
+    }
+    if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
+    Object.assign(uiColorOverrides[pt], sanitized);
+    saveUiColorOverrides();
+    applyUiColorOverrides();
+    refreshUiColorPanel();
+    if (el.uiColorImportBox) el.uiColorImportBox.classList.remove("open");
+    showToast(`${count} 件のUIカラーを読み込みました`);
+    return true;
+  }
+
+  function updatePickerFromPointer(kind, clientX, clientY) {
+    if (kind === "sv" && el.uiCpSvPad) {
+      const rect = el.uiCpSvPad.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const rx = clampNum((clientX - rect.left) / rect.width, 0, 1);
+      const ry = clampNum((clientY - rect.top) / rect.height, 0, 1);
+      uiCpState.s = rx * 100;
+      uiCpState.v = (1 - ry) * 100;
+      commitPickerColor(true);
+    } else if (kind === "hue" && el.uiCpHueSlider) {
+      const rect = el.uiCpHueSlider.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rx = clampNum((clientX - rect.left) / rect.width, 0, 1);
+      uiCpState.h = rx * 360;
+      commitPickerColor(true);
+    } else if (kind === "alpha" && el.uiCpAlphaSlider) {
+      const rect = el.uiCpAlphaSlider.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rx = clampNum((clientX - rect.left) / rect.width, 0, 1);
+      uiCpState.a = Math.round(rx * 100) / 100;
+      commitPickerColor(true);
+    }
+  }
+
+  function updateChannelFromScrub(scrubDrag, clientX) {
+    const dx = clientX - scrubDrag.startX;
+    if (scrubDrag.target === "alpha") {
+      uiCpState.a = Math.round(clampNum(scrubDrag.startVal + dx * 0.005, 0, 1) * 100) / 100;
+      commitPickerColor(true);
+      return;
+    }
+    const chIdx = Number(scrubDrag.target);
+    const maxVal = uiCpMode === "rgb" ? 255 : (chIdx === 1 ? 360 : 100);
+    const nextVal = Math.round(clampNum(scrubDrag.startVal + dx * (maxVal >= 255 ? 1 : 0.6), 0, maxVal));
+    if (uiCpMode === "rgb") {
+      const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
+      if (chIdx === 1) rgba.r = nextVal;
+      if (chIdx === 2) rgba.g = nextVal;
+      if (chIdx === 3) rgba.b = nextVal;
+      setPickerFromRgba(rgba, true);
+    } else if (uiCpMode === "hsv") {
+      if (chIdx === 1) uiCpState.h = nextVal;
+      if (chIdx === 2) uiCpState.s = nextVal;
+      if (chIdx === 3) uiCpState.v = nextVal;
+    } else if (uiCpMode === "hsl") {
+      const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
+      const hsla = rgbaToHsla(rgba.r, rgba.g, rgba.b, rgba.a, uiCpState.h);
+      if (chIdx === 1) hsla.h = nextVal;
+      if (chIdx === 2) hsla.s = nextVal;
+      if (chIdx === 3) hsla.l = nextVal;
+      const nextRgba = hslaToRgba(hsla.h, hsla.s, hsla.l, uiCpState.a);
+      setPickerFromRgba(nextRgba, true);
+      if (chIdx === 1) uiCpState.h = nextVal;
+    }
+    commitPickerColor(true);
+  }
+
+  function applyDirectChannelInputs(commitBlur = false) {
+    if (!el.uiCpCh1Input || !el.uiCpCh2Input || !el.uiCpCh3Input) return;
+    const v1 = Number(el.uiCpCh1Input.value);
+    const v2 = Number(el.uiCpCh2Input.value);
+    const v3 = Number(el.uiCpCh3Input.value);
+    if (!Number.isFinite(v1) || !Number.isFinite(v2) || !Number.isFinite(v3)) return;
+
+    if (uiCpMode === "rgb") {
+      setPickerFromRgba({
+        r: clampNum(v1, 0, 255),
+        g: clampNum(v2, 0, 255),
+        b: clampNum(v3, 0, 255),
+        a: uiCpState.a
+      }, true);
+    } else if (uiCpMode === "hsv") {
+      uiCpState.h = clampNum(v1, 0, 360);
+      uiCpState.s = clampNum(v2, 0, 100);
+      uiCpState.v = clampNum(v3, 0, 100);
+    } else if (uiCpMode === "hsl") {
+      const hClamped = clampNum(v1, 0, 360);
+      const nextRgba = hslaToRgba(hClamped, clampNum(v2, 0, 100), clampNum(v3, 0, 100), uiCpState.a);
+      setPickerFromRgba(nextRgba, true);
+      uiCpState.h = hClamped;
+    }
+    commitPickerColor(!commitBlur);
+  }
+
+  if (el.openUiColorBtn) {
+    el.openUiColorBtn.addEventListener("click", toggleUiColorPanel);
+  }
+  if (el.openUiColorFromSettingsBtn) {
+    el.openUiColorFromSettingsBtn.addEventListener("click", () => {
+      closeSettingsModal(false);
+      openUiColorPanel();
+    });
+  }
+  if (el.closeUiColorPanelBtn) {
+    el.closeUiColorPanelBtn.addEventListener("click", () => closeUiColorPanel(true));
+  }
+  if (el.uiColorThemeToggleBtn) {
+    el.uiColorThemeToggleBtn.addEventListener("click", () => {
+      const next = getCurrentPageTheme() === "light" ? "dark" : "light";
+      applyPageTheme(next, true);
+    });
+  }
+  if (el.uiColorTargetResetBtn) {
+    el.uiColorTargetResetBtn.addEventListener("click", () => resetSingleUiColor(uiColorActiveVar));
+  }
+  if (el.uiCpSwatchDefault) {
+    el.uiCpSwatchDefault.addEventListener("click", () => resetSingleUiColor(uiColorActiveVar));
+  }
+  if (el.uiCpCopyBtn) {
+    el.uiCpCopyBtn.addEventListener("click", () => {
+      const css = formatCssColor(hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(css).catch(() => {});
+      }
+      showToast(`カラーコード ${css} をコピーしました`);
+    });
+  }
+  if (el.uiColorHarmonyBtn) {
+    el.uiColorHarmonyBtn.addEventListener("click", applyAccentHarmonyFromPicker);
+  }
+  if (el.uiColorExportBtn) {
+    el.uiColorExportBtn.addEventListener("click", exportUiColorsJson);
+  }
+  if (el.uiColorImportBtn && el.uiColorImportBox) {
+    el.uiColorImportBtn.addEventListener("click", () => {
+      const nextOpen = !el.uiColorImportBox.classList.contains("open");
+      el.uiColorImportBox.classList.toggle("open", nextOpen);
+      if (nextOpen && el.uiColorImportTextarea) el.uiColorImportTextarea.focus();
+    });
+  }
+  if (el.uiColorImportCancelBtn && el.uiColorImportBox) {
+    el.uiColorImportCancelBtn.addEventListener("click", () => {
+      el.uiColorImportBox.classList.remove("open");
+    });
+  }
+  if (el.uiColorImportApplyBtn && el.uiColorImportTextarea) {
+    el.uiColorImportApplyBtn.addEventListener("click", () => importUiColorsJson(el.uiColorImportTextarea.value));
+  }
+  if (el.uiColorResetAllBtn) {
+    el.uiColorResetAllBtn.addEventListener("click", resetAllUiColorsForCurrentTheme);
+  }
+
+  document.querySelectorAll(".ui-cp-mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.cpMode;
+      if (m === "hex" || m === "rgb" || m === "hsv" || m === "hsl") {
+        uiCpMode = m;
+        renderColorPicker(false);
+      }
+    });
+  });
+
+  if (el.uiCpHexInput) {
+    el.uiCpHexInput.addEventListener("input", () => {
+      const parsed = parseCssColor(el.uiCpHexInput.value);
+      if (!parsed) return;
+      const raw = el.uiCpHexInput.value.trim();
+      const explicitAlpha = /^#([0-9a-f]{4}|[0-9a-f]{8})$/i.test(raw) || /(rgba|hsla|\d\s*\/)/i.test(raw);
+      if (!explicitAlpha) parsed.a = uiCpState.a;
+      setPickerFromRgba(parsed, true);
+      commitPickerColor(true);
+    });
+    el.uiCpHexInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const parsed = parseCssColor(el.uiCpHexInput.value);
+        if (parsed) {
+          const raw = el.uiCpHexInput.value.trim();
+          const explicitAlpha = /^#([0-9a-f]{4}|[0-9a-f]{8})$/i.test(raw) || /(rgba|hsla|\d\s*\/)/i.test(raw);
+          if (!explicitAlpha) parsed.a = uiCpState.a;
+          setPickerFromRgba(parsed, true);
+          commitPickerColor(false);
+        }
+      }
+    });
+    el.uiCpHexInput.addEventListener("blur", () => renderColorPicker(false));
+  }
+
+  [el.uiCpCh1Input, el.uiCpCh2Input, el.uiCpCh3Input].forEach(inp => {
+    if (!inp) return;
+    inp.addEventListener("input", () => applyDirectChannelInputs(false));
+    inp.addEventListener("change", () => applyDirectChannelInputs(true));
+    inp.addEventListener("blur", () => renderColorPicker(false));
+  });
+
+  if (el.uiCpAlphaInput) {
+    el.uiCpAlphaInput.addEventListener("input", () => {
+      const aVal = Number(el.uiCpAlphaInput.value);
+      if (!Number.isFinite(aVal)) return;
+      uiCpState.a = Math.round(clampNum(aVal, 0, 1) * 100) / 100;
+      commitPickerColor(true);
+    });
+    el.uiCpAlphaInput.addEventListener("change", () => renderColorPicker(false));
+    el.uiCpAlphaInput.addEventListener("blur", () => renderColorPicker(false));
+  }
+
+  [
+    { el: el.uiCpSvPad, kind: "sv" },
+    { el: el.uiCpHueSlider, kind: "hue" },
+    { el: el.uiCpAlphaSlider, kind: "alpha" }
+  ].forEach(item => {
+    if (!item.el) return;
+    item.el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      item.el.focus();
+      uiCpDrag = { kind: item.kind };
+      try { item.el.setPointerCapture(e.pointerId); } catch {}
+      updatePickerFromPointer(item.kind, e.clientX, e.clientY);
+    });
+  });
+
+  if (el.uiCpSvPad) {
+    el.uiCpSvPad.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 5 : 1;
+      if (e.key === "ArrowLeft") { e.preventDefault(); uiCpState.s = clampNum(uiCpState.s - step, 0, 100); commitPickerColor(false); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); uiCpState.s = clampNum(uiCpState.s + step, 0, 100); commitPickerColor(false); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); uiCpState.v = clampNum(uiCpState.v + step, 0, 100); commitPickerColor(false); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); uiCpState.v = clampNum(uiCpState.v - step, 0, 100); commitPickerColor(false); }
+    });
+  }
+  if (el.uiCpHueSlider) {
+    el.uiCpHueSlider.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 15 : 3;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+        e.preventDefault();
+        uiCpState.h = clampNum(uiCpState.h - step, 0, 360);
+        commitPickerColor(false);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+        e.preventDefault();
+        uiCpState.h = clampNum(uiCpState.h + step, 0, 360);
+        commitPickerColor(false);
+      }
+    });
+  }
+  if (el.uiCpAlphaSlider) {
+    el.uiCpAlphaSlider.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 0.1 : 0.02;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+        e.preventDefault();
+        uiCpState.a = Math.round(clampNum(uiCpState.a - step, 0, 1) * 100) / 100;
+        commitPickerColor(false);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+        e.preventDefault();
+        uiCpState.a = Math.round(clampNum(uiCpState.a + step, 0, 1) * 100) / 100;
+        commitPickerColor(false);
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-cp-scrub]").forEach(lbl => {
+    lbl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const target = lbl.dataset.cpScrub;
+      let startVal = 0;
+      if (target === "alpha") startVal = uiCpState.a;
+      else if (target === "1" && el.uiCpCh1Input) startVal = Number(el.uiCpCh1Input.value) || 0;
+      else if (target === "2" && el.uiCpCh2Input) startVal = Number(el.uiCpCh2Input.value) || 0;
+      else if (target === "3" && el.uiCpCh3Input) startVal = Number(el.uiCpCh3Input.value) || 0;
+      uiCpDrag = { kind: "scrub", target, startX: e.clientX, startVal };
+      document.body.style.userSelect = "none";
+    });
+  });
+
+  if (el.uiColorPanelHead && el.uiColorPanel) {
+    el.uiColorPanelHead.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || (e.target && e.target.closest && e.target.closest("button"))) return;
+      e.preventDefault();
+      const z = pageZoom || 1;
+      const rect = el.uiColorPanel.getBoundingClientRect();
+      el.uiColorPanel.style.left = `${rect.left / z}px`;
+      el.uiColorPanel.style.top = `${rect.top / z}px`;
+      el.uiColorPanel.style.right = "auto";
+      uiPanelDrag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origLeft: rect.left / z,
+        origTop: rect.top / z,
+        width: rect.width,
+        height: rect.height
+      };
+      document.body.style.userSelect = "none";
+    });
+  }
+
+  window.addEventListener("pointermove", (e) => {
+    if (uiCpDrag) {
+      if (uiCpDrag.kind === "scrub") {
+        updateChannelFromScrub(uiCpDrag, e.clientX);
+      } else {
+        updatePickerFromPointer(uiCpDrag.kind, e.clientX, e.clientY);
+      }
+    } else if (uiPanelDrag && el.uiColorPanel) {
+      const z = pageZoom || 1;
+      const dx = (e.clientX - uiPanelDrag.startX) / z;
+      const dy = (e.clientY - uiPanelDrag.startY) / z;
+      const maxLeft = Math.max(4 / z, (window.innerWidth - uiPanelDrag.width - 4) / z);
+      const maxTop = Math.max(4 / z, (window.innerHeight - Math.min(uiPanelDrag.height, 140) - 4) / z);
+      el.uiColorPanel.style.left = `${clampNum(uiPanelDrag.origLeft + dx, 4 / z, maxLeft)}px`;
+      el.uiColorPanel.style.top = `${clampNum(uiPanelDrag.origTop + dy, 4 / z, maxTop)}px`;
+    }
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (uiCpDrag) {
+      uiCpDrag = null;
+      document.body.style.userSelect = "";
+    }
+    if (uiPanelDrag) {
+      uiPanelDrag = null;
+      document.body.style.userSelect = "";
+    }
+  });
+
+  window.addEventListener("pointercancel", () => {
+    uiCpDrag = null;
+    uiPanelDrag = null;
+    document.body.style.userSelect = "";
+  });
+
   // Page theme (dark / light) + Source code editor theme (11 themes, always synced)
   const DARK_EDITOR_THEMES = new Set([
     "dark-plus", "twilight", "one-dark", "dracula", "monokai", "nord", "oled-aqua"
@@ -9586,6 +11737,11 @@ int main() {
         applyEditorTheme(lastLightEditor, false);
       }
     }
+
+    applyUiColorOverrides();
+    if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
+      refreshUiColorPanel();
+    }
   }
 
   function applyEditorTheme(theme, syncPage = true) {
@@ -9608,11 +11764,16 @@ int main() {
         applyPageTheme(targetPage, false);
       }
     }
+    applyUiColorOverrides();
+    if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
+      refreshUiColorPanel();
+    }
   }
 
   el.pageThemeSelect.addEventListener("change", () => applyPageTheme(el.pageThemeSelect.value, true));
   el.editorThemeSelect.addEventListener("change", () => applyEditorTheme(el.editorThemeSelect.value, true));
 
+  loadUiColorOverrides();
   try {
     const ld = localStorage.getItem("aegis_last_dark_editor");
     const ll = localStorage.getItem("aegis_last_light_editor");
@@ -9623,6 +11784,7 @@ int main() {
   } catch {
     applyEditorTheme("dark-plus", true);
   }
+  applyUiColorOverrides();
 
   // Event bindings
   el.toggleDrawerBtn.addEventListener("click", () => {
@@ -10155,6 +12317,9 @@ int main() {
       el.pageZoomSelect.value = String(clamped);
     }
     if (suggestState) hideSuggest();
+    if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
+      clampUiColorPanelPosition();
+    }
     try { localStorage.setItem(ZOOM_STORAGE_KEY, String(clamped)); } catch {}
     return clamped;
   }
@@ -10195,6 +12360,7 @@ int main() {
     if (el.autoCloseSetting) el.autoCloseSetting.checked = autoCloseEnabled;
     if (el.wordWrapSetting) el.wordWrapSetting.checked = wordWrapEnabled;
     if (el.epsSettingSelect) el.epsSettingSelect.value = epsMode;
+    renderSettingsColorPreviewDots();
     el.settingsModal.classList.add("open");
     el.settingsModal.setAttribute("aria-hidden", "false");
     if (el.pageThemeSelect) el.pageThemeSelect.focus();
@@ -10208,6 +12374,8 @@ int main() {
   }
 
   function resetAllPageSettings() {
+    uiColorOverrides = { dark: {}, light: {} };
+    try { localStorage.removeItem(UI_COLORS_STORAGE_KEY); } catch {}
     applyPageZoom(100);
     applyPageTheme("dark", true);
     applyAutoSuggest(true);
@@ -10219,6 +12387,9 @@ int main() {
     if (el.htmlPreviewPane) el.htmlPreviewPane.style.width = "";
     try { localStorage.removeItem("aegis_drawer_width"); } catch {}
     try { localStorage.removeItem(HTML_PREVIEW_WIDTH_KEY); } catch {}
+    if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
+      refreshUiColorPanel();
+    }
   }
 
   if (el.openSettingsBtn) {
@@ -10332,6 +12503,11 @@ int main() {
       if (el.settingsModal && el.settingsModal.classList.contains("open")) {
         e.preventDefault();
         closeSettingsModal(true);
+        return;
+      }
+      if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
+        e.preventDefault();
+        closeUiColorPanel(true);
         return;
       }
       if (el.findBar && el.findBar.classList.contains("open")) {
@@ -11602,6 +13778,9 @@ int main() {
   switchDockTab("stdinPane");
   setDrawerOpen(true);
   renderAudit();
+  renderUiColorPresets();
+  renderUiColorTokenList();
+  renderSettingsColorPreviewDots();
 
   const initEngine = getSelectedEngine();
   if (initEngine === "wasm" && !isHtmlLang(getActiveLang())) {
