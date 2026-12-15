@@ -1025,7 +1025,8 @@ select:focus, input[type="number"]:focus {
   position: relative;
   flex: 1;
   display: flex;
-  min-height: 160px;
+  min-width: 220px;
+  min-height: 0;
   background: var(--bg-editor);
   overflow: hidden;
 }
@@ -2288,12 +2289,513 @@ mark.diff-act {
   border-top: 1px solid var(--border);
 }
 
+/* Editor + HTML Preview Split & HTML On-the-Spot Testing UI */
+.editor-stage-split {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 160px;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.preview-resize-handle {
+  display: none;
+  width: 6px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  cursor: col-resize;
+  flex-shrink: 0;
+  position: relative;
+}
+.preview-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px;
+  height: 44px;
+  border-radius: 2px;
+  background: var(--text-gutter);
+}
+.preview-resize-handle:hover {
+  background: var(--accent-soft);
+}
+
+.html-preview-pane {
+  display: none;
+  width: 48%;
+  min-width: 280px;
+  max-width: 75%;
+  flex-direction: column;
+  background: var(--bg-surface);
+  flex-shrink: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body[data-lang-mode="html"] #bottomDock,
+body[data-lang-mode="html"] #resizeHandle {
+  display: none !important;
+}
+
+body[data-lang-mode="html"] #engineSelect,
+body[data-lang-mode="html"] #optSelect,
+body[data-lang-mode="html"] #dlocalToggleBtn,
+body[data-lang-mode="html"] #sanitizeToggleBtn,
+body[data-lang-mode="html"] .limit-pill {
+  display: none !important;
+}
+
+body[data-lang-mode="html"] .preview-resize-handle {
+  display: block;
+}
+
+body[data-lang-mode="html"] .html-preview-pane {
+  display: flex;
+}
+
+body.dragging-split #htmlPreviewFrame {
+  pointer-events: none;
+}
+
+.html-preview-header {
+  height: 36px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.html-preview-header::-webkit-scrollbar { display: none; }
+
+.html-preview-head-left,
+.html-preview-head-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.html-auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.html-auto-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.html-status-pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.html-status-pill.ok {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: var(--green);
+  background: rgba(16, 185, 129, 0.10);
+}
+.html-status-pill.err {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: var(--red);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.html-vp-select {
+  padding: 3px 6px;
+  font-size: 11.5px;
+}
+
+.html-preview-stage {
+  flex: 1;
+  min-height: 120px;
+  background: #1e293b;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
+  position: relative;
+}
+body[data-page-theme="light"] .html-preview-stage {
+  background: #e2e8f0;
+}
+
+.html-preview-frame-wrap {
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  background: #ffffff;
+  position: relative;
+}
+.html-preview-frame-wrap.framed {
+  margin: 8px auto;
+  flex: 1 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  min-height: 220px;
+}
+.html-preview-frame-wrap.framed::after {
+  content: attr(data-vp-label);
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #e2e8f0;
+  pointer-events: none;
+}
+
+#htmlPreviewFrame {
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  border: none;
+  background: #ffffff;
+  display: block;
+}
+
+.html-tools-resize-handle {
+  height: 5px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: row-resize;
+  position: relative;
+  flex-shrink: 0;
+}
+.html-tools-resize-handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text-gutter);
+}
+.html-tools-resize-handle:hover {
+  background: var(--accent-soft);
+}
+
+.html-tools-pane {
+  height: 225px;
+  min-height: 110px;
+  max-height: 60%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.html-tools-pane.collapsed {
+  height: 32px !important;
+  min-height: 32px !important;
+}
+.html-tools-pane.collapsed .html-tools-body {
+  display: none;
+}
+
+.html-tools-header {
+  height: 32px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 4px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.html-tools-tabs {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.html-tools-tabs::-webkit-scrollbar { display: none; }
+
+.html-tool-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-dim);
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.html-tool-tab.active {
+  color: var(--cyan);
+  border-bottom-color: var(--cyan);
+  background: var(--bg-surface);
+}
+
+.html-tool-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.html-tool-badge.pass {
+  color: var(--green);
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+.html-tool-badge.fail {
+  color: var(--red);
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+}
+.html-tool-badge.warn {
+  color: var(--amber);
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.html-tools-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.html-tool-pane {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+  overflow: hidden;
+}
+.html-tool-pane.active {
+  display: flex;
+}
+
+.html-test-toolbar,
+.html-console-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.html-test-toolbar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.html-test-summary,
+.html-console-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-left: auto;
+}
+.html-console-hint { margin-left: 0; }
+
+.html-test-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.html-test-editor {
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  background: var(--bg-canvas);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+}
+.html-test-editor:focus { border-color: var(--cyan); }
+
+.html-test-results,
+.html-console-list,
+.html-lint-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.html-test-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 12px;
+}
+.html-test-row.pass {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.html-test-row.fail {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+}
+.html-test-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.html-test-name {
+  font-weight: 600;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+}
+.html-test-time {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+.html-test-err {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #fda4af;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+body[data-page-theme="light"] .html-test-err { color: #b91c1c; }
+
+.html-console-entry {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border-left: 3px solid var(--border);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.html-console-entry.con-log { border-left-color: var(--text-gutter); color: var(--text); }
+.html-console-entry.con-info { border-left-color: var(--cyan); color: var(--text); }
+.html-console-entry.con-warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.10); color: #fcd34d; }
+.html-console-entry.con-error { border-left-color: var(--red); background: rgba(239, 68, 68, 0.10); color: #fda4af; }
+.html-console-entry.con-cmd { border-left-color: var(--cyan); color: var(--text-dim); }
+.html-console-entry.con-result { border-left-color: var(--green); color: var(--green); }
+body[data-page-theme="light"] .html-console-entry.con-warn { color: #92400e; }
+body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
+
+.html-console-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.html-console-prompt {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--cyan);
+  font-size: 13px;
+}
+.html-console-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-canvas);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+}
+.html-console-input:focus { border-color: var(--cyan); }
+
+.html-lint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 12px;
+}
+.html-lint-msg {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+
 @media (max-width: 1180px) {
   .sandbox-status { display: none; }
+  .html-test-split { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {
   .shortcut-hint { display: none; }
+  body[data-lang-mode="html"] .editor-stage-split { flex-direction: column; }
+  body[data-lang-mode="html"] .html-preview-pane { width: 100% !important; max-width: none; height: 50%; }
+  body[data-lang-mode="html"] .preview-resize-handle { display: none; }
 }
 
 @media (max-width: 520px) {
@@ -2339,6 +2841,7 @@ mark.diff-act {
         <option value="cpp20">C++20 (c++20)</option>
         <option value="cpp17">C++17 (c++17)</option>
         <option value="c17">C17</option>
+        <option value="html">HTML (Web プレビュー)</option>
       </select>
 
       <select id="optSelect" class="lang-select" aria-label="最適化レベル" title="コンパイル最適化レベル">
@@ -2405,7 +2908,7 @@ mark.diff-act {
       <div class="editor-tabs">
         <div id="fileTabsStrip" class="file-tabs-strip"></div>
         <div class="editor-actions">
-          <input type="file" id="openFileInput" accept=".cpp,.cc,.cxx,.c,.h,.hpp,.txt" multiple style="display:none">
+          <input type="file" id="openFileInput" accept=".cpp,.cc,.cxx,.c,.h,.hpp,.html,.htm,.txt" multiple style="display:none">
           <select id="editorThemeSelect" aria-label="ソースコードテーマ切替" title="ソースコードのテーマ切替" style="padding:3px 7px;font-size:11.5px;">
             <optgroup label="ダークテーマ">
               <option value="dark-plus">Dark+ (VS Code)</option>
@@ -2424,7 +2927,7 @@ mark.diff-act {
             </optgroup>
           </select>
           <button type="button" id="openFindBtn" class="btn btn-mini" title="検索と置換 (Ctrl+F)">検索</button>
-          <button type="button" id="openFileBtn" class="btn btn-mini" title="ローカルの .cpp / .c / .txt ファイルを開く（ドラッグ＆ドロップも可）">開く</button>
+          <button type="button" id="openFileBtn" class="btn btn-mini" title="ローカルの .cpp / .c / .html / .txt ファイルを開く（ドラッグ＆ドロップも可）">開く</button>
           <button type="button" id="saveFileBtn" class="btn btn-mini" title="名前をつけて PC に保存 (Ctrl+S)">保存</button>
           <button type="button" id="copySubmitBtn" class="btn btn-mini" title="コメント除去・連続空行圧縮済みの提出用コードをコピー">提出用コピー</button>
           <div class="tpl-group">
@@ -2439,32 +2942,118 @@ mark.diff-act {
         </div>
       </div>
 
-      <div id="editorWrap" class="editor-wrap">
-        <div class="gutter" id="lineNumbers"></div>
-        <div class="editor-surface">
-          <div id="diagBackdrop" aria-hidden="true"><div id="diagBackdropInner"></div></div>
-          <pre id="findHighlight" aria-hidden="true"></pre>
-          <pre id="codeHighlight" aria-hidden="true"></pre>
-          <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-          <span id="caretMirror" aria-hidden="true"></span>
-          <div id="suggestBox" role="listbox" aria-label="コード補完候補"></div>
-          <div id="findBar" role="search" aria-label="エディタ内検索と置換">
-            <div class="find-row">
-              <input type="text" id="findInput" class="find-input" placeholder="検索..." aria-label="検索語句">
-              <button type="button" id="findCaseBtn" class="btn btn-mini find-case-btn" title="大文字・小文字を区別">Aa</button>
-              <span id="findCountLabel" class="find-count">0/0</span>
-              <button type="button" id="findPrevBtn" class="btn btn-mini" title="前へ (Shift+Enter)">↑</button>
-              <button type="button" id="findNextBtn" class="btn btn-mini" title="次へ (Enter)">↓</button>
-              <button type="button" id="closeFindBtn" class="btn btn-mini btn-ghost" title="閉じる (Esc)">✕</button>
-            </div>
-            <div class="find-row">
-              <input type="text" id="replaceInput" class="find-input" placeholder="置換後..." aria-label="置換語句">
-              <button type="button" id="replaceOneBtn" class="btn btn-mini">置換</button>
-              <button type="button" id="replaceAllBtn" class="btn btn-mini">すべて置換</button>
+      <div id="editorStageSplit" class="editor-stage-split">
+        <div id="editorWrap" class="editor-wrap">
+          <div class="gutter" id="lineNumbers"></div>
+          <div class="editor-surface">
+            <div id="diagBackdrop" aria-hidden="true"><div id="diagBackdropInner"></div></div>
+            <pre id="findHighlight" aria-hidden="true"></pre>
+            <pre id="codeHighlight" aria-hidden="true"></pre>
+            <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            <span id="caretMirror" aria-hidden="true"></span>
+            <div id="suggestBox" role="listbox" aria-label="コード補完候補"></div>
+            <div id="findBar" role="search" aria-label="エディタ内検索と置換">
+              <div class="find-row">
+                <input type="text" id="findInput" class="find-input" placeholder="検索..." aria-label="検索語句">
+                <button type="button" id="findCaseBtn" class="btn btn-mini find-case-btn" title="大文字・小文字を区別">Aa</button>
+                <span id="findCountLabel" class="find-count">0/0</span>
+                <button type="button" id="findPrevBtn" class="btn btn-mini" title="前へ (Shift+Enter)">↑</button>
+                <button type="button" id="findNextBtn" class="btn btn-mini" title="次へ (Enter)">↓</button>
+                <button type="button" id="closeFindBtn" class="btn btn-mini btn-ghost" title="閉じる (Esc)">✕</button>
+              </div>
+              <div class="find-row">
+                <input type="text" id="replaceInput" class="find-input" placeholder="置換後..." aria-label="置換語句">
+                <button type="button" id="replaceOneBtn" class="btn btn-mini">置換</button>
+                <button type="button" id="replaceAllBtn" class="btn btn-mini">すべて置換</button>
+              </div>
             </div>
           </div>
+          <div id="dropOverlay" class="drop-overlay" aria-hidden="true">ファイルをドロップして開く (.cpp / .c / .html / .txt)</div>
         </div>
-        <div id="dropOverlay" class="drop-overlay" aria-hidden="true">ファイルをドロップして開く (.cpp / .c / .txt)</div>
+
+        <div id="previewResizeHandle" class="preview-resize-handle" title="ドラッグしてプレビュー幅を調整"></div>
+
+        <section id="htmlPreviewPane" class="html-preview-pane" aria-label="HTML ライブプレビューとテスト">
+          <div class="html-preview-header">
+            <div class="html-preview-head-left">
+              <button type="button" id="htmlRunBtn" class="btn btn-run btn-mini" title="プレビューを再実行 (Ctrl+Enter)">▶ 更新</button>
+              <label class="html-auto-toggle" title="コード編集時にプレビューを自動更新">
+                <input type="checkbox" id="htmlAutoReloadToggle" checked>
+                <span>自動更新</span>
+              </label>
+              <span id="htmlPreviewStatus" class="html-status-pill">Ready</span>
+            </div>
+            <div class="html-preview-head-right">
+              <select id="htmlViewportSelect" class="html-vp-select" aria-label="プレビュー幅" title="画面幅プリセット">
+                <option value="full">フル幅</option>
+                <option value="1280">PC (1280px)</option>
+                <option value="768">Tablet (768px)</option>
+                <option value="375">Mobile (375px)</option>
+              </select>
+              <button type="button" id="htmlOpenNewTabBtn" class="btn btn-mini" title="現在の HTML を新しいタブで開く">別タブ</button>
+            </div>
+          </div>
+
+          <div id="htmlPreviewStage" class="html-preview-stage">
+            <div id="htmlPreviewFrameWrap" class="html-preview-frame-wrap">
+              <iframe id="htmlPreviewFrame" title="HTML プレビュー" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"></iframe>
+            </div>
+          </div>
+
+          <div id="htmlToolsResizeHandle" class="html-tools-resize-handle" title="ドラッグしてテスト/コンソール領域の高さを調整"></div>
+
+          <div id="htmlToolsPane" class="html-tools-pane">
+            <div class="html-tools-header">
+              <div class="html-tools-tabs">
+                <button type="button" class="html-tool-tab active" data-html-tool-tab="htmlTestTabPane">テスト <span id="htmlTestBadge"></span></button>
+                <button type="button" class="html-tool-tab" data-html-tool-tab="htmlConsoleTabPane">コンソール <span id="htmlConsoleBadge"></span></button>
+                <button type="button" class="html-tool-tab" data-html-tool-tab="htmlLintTabPane">HTMLチェック <span id="htmlLintBadge"></span></button>
+              </div>
+              <div class="html-tools-actions">
+                <button type="button" id="htmlToggleToolsBtn" class="btn btn-mini btn-ghost" title="テスト/コンソール領域を折りたたむ">▾</button>
+              </div>
+            </div>
+
+            <div class="html-tools-body">
+              <div id="htmlTestTabPane" class="html-tool-pane active">
+                <div class="html-test-toolbar">
+                  <button type="button" id="htmlRunTestsBtn" class="btn btn-submit btn-mini" title="テストを実行 (Ctrl+Shift+Enter)">▶ テスト実行</button>
+                  <button type="button" id="htmlInsertSampleTestBtn" class="btn btn-mini" title="サンプルテストコードを挿入">テンプレ挿入</button>
+                  <span id="htmlTestSummary" class="html-test-summary">テスト未実行</span>
+                </div>
+                <div class="html-test-split">
+                  <textarea id="htmlTestEditor" class="html-test-editor" spellcheck="false" placeholder='test("タイトル確認", () => {&#10;  expect($("h1")).toExist();&#10;});'></textarea>
+                  <div id="htmlTestResults" class="html-test-results">
+                    <div class="empty-msg">「▶ テスト実行」または <code>Ctrl+Shift+Enter</code> でプレビュー内の DOM / JS をその場でテストできます。</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="htmlConsoleTabPane" class="html-tool-pane">
+                <div class="html-console-toolbar">
+                  <span class="html-console-hint">プレビュー内の console 出力・エラー</span>
+                  <button type="button" id="htmlClearConsoleBtn" class="btn btn-mini btn-ghost">クリア</button>
+                </div>
+                <div id="htmlConsoleList" class="html-console-list">
+                  <div class="empty-msg">コンソール出力はまだありません。</div>
+                </div>
+                <form id="htmlConsoleForm" class="html-console-input-row">
+                  <span class="html-console-prompt">&gt;</span>
+                  <input type="text" id="htmlConsoleInput" class="html-console-input" placeholder="プレビュー内で JS 式を評価 (例: document.title)" autocomplete="off" spellcheck="false">
+                  <button type="submit" class="btn btn-mini">評価</button>
+                </form>
+              </div>
+
+              <div id="htmlLintTabPane" class="html-tool-pane">
+                <div class="html-console-toolbar">
+                  <span id="htmlLintSummary" class="html-console-hint">HTML 構造・アクセシビリティの静的チェック</span>
+                  <button type="button" id="htmlRunLintBtn" class="btn btn-mini">再チェック</button>
+                </div>
+                <div id="htmlLintList" class="html-lint-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div id="resizeHandle" class="resize-handle" title="ドラッグしてコンソールの高さを調整"></div>
@@ -2741,8 +3330,8 @@ mark.diff-act {
         <div class="settings-section">
           <div class="settings-section-title">ショートカットキー</div>
           <div class="shortcut-grid">
-            <div><code>Ctrl+Enter</code> 実行</div>
-            <div><code>Ctrl+Shift+Enter</code> 全ケース実行</div>
+            <div><code>Ctrl+Enter</code> 実行 / プレビュー更新</div>
+            <div><code>Ctrl+Shift+Enter</code> 全ケース / HTMLテスト</div>
             <div><code>Ctrl+/</code> 行コメント切替</div>
             <div><code>Shift+Tab</code> インデント解除</div>
             <div><code>Ctrl+D</code> 行/選択の複製</div>
@@ -3778,6 +4367,77 @@ int main(void)
 }
 `;
 
+  const HTML_PLAYGROUND_CODE = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML プレビュー</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 24px;
+      background: #f8fafc;
+      color: #0f172a;
+      line-height: 1.6;
+    }
+    .card {
+      max-width: 520px;
+      padding: 20px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; color: #0284c7; }
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Hello, HTML!</h1>
+    <p id="msg">右側のプレビューとテスト機能でその場ですぐ確認できます。</p>
+    <button id="countBtn" type="button">クリック: 0</button>
+  </div>
+  <script>
+    let count = 0;
+    const btn = document.getElementById("countBtn");
+    btn.addEventListener("click", () => {
+      count++;
+      btn.textContent = "クリック: " + count;
+      console.log("clicked:", count);
+    });
+  <\/script>
+</body>
+</html>
+`;
+
+  const DEFAULT_HTML_TESTS = `// プレビュー内の DOM / JS をその場でテストできます
+// 使えるヘルパー: test(name, fn), expect(val), assert(cond, msg), $(sel), $$(sel), click(sel), type(sel, val), wait(ms)
+
+test("見出しが正しく表示されている", () => {
+  expect($("h1")).toExist();
+  expect($("h1")).toHaveText("Hello, HTML!");
+});
+
+test("ボタンクリックでカウントが増える", async () => {
+  const btn = $("#countBtn");
+  expect(btn).toHaveText("クリック: 0");
+  await click(btn);
+  expect(btn).toHaveText("クリック: 1");
+});
+`;
+
   const DEFAULT_STRESS_GEN_CPP = `#include <bits/stdc++.h>
 using namespace std;
 
@@ -3947,7 +4607,36 @@ int main() {
     swapCodeDiffBtn: document.getElementById("swapCodeDiffBtn"),
     codeDiffSummary: document.getElementById("codeDiffSummary"),
     codeDiffContainer: document.getElementById("codeDiffContainer"),
-    toastNotice: document.getElementById("toastNotice")
+    toastNotice: document.getElementById("toastNotice"),
+    editorStageSplit: document.getElementById("editorStageSplit"),
+    previewResizeHandle: document.getElementById("previewResizeHandle"),
+    htmlPreviewPane: document.getElementById("htmlPreviewPane"),
+    htmlRunBtn: document.getElementById("htmlRunBtn"),
+    htmlAutoReloadToggle: document.getElementById("htmlAutoReloadToggle"),
+    htmlPreviewStatus: document.getElementById("htmlPreviewStatus"),
+    htmlViewportSelect: document.getElementById("htmlViewportSelect"),
+    htmlOpenNewTabBtn: document.getElementById("htmlOpenNewTabBtn"),
+    htmlPreviewStage: document.getElementById("htmlPreviewStage"),
+    htmlPreviewFrameWrap: document.getElementById("htmlPreviewFrameWrap"),
+    htmlPreviewFrame: document.getElementById("htmlPreviewFrame"),
+    htmlToolsResizeHandle: document.getElementById("htmlToolsResizeHandle"),
+    htmlToolsPane: document.getElementById("htmlToolsPane"),
+    htmlToggleToolsBtn: document.getElementById("htmlToggleToolsBtn"),
+    htmlTestBadge: document.getElementById("htmlTestBadge"),
+    htmlConsoleBadge: document.getElementById("htmlConsoleBadge"),
+    htmlLintBadge: document.getElementById("htmlLintBadge"),
+    htmlRunTestsBtn: document.getElementById("htmlRunTestsBtn"),
+    htmlInsertSampleTestBtn: document.getElementById("htmlInsertSampleTestBtn"),
+    htmlTestSummary: document.getElementById("htmlTestSummary"),
+    htmlTestEditor: document.getElementById("htmlTestEditor"),
+    htmlTestResults: document.getElementById("htmlTestResults"),
+    htmlClearConsoleBtn: document.getElementById("htmlClearConsoleBtn"),
+    htmlConsoleList: document.getElementById("htmlConsoleList"),
+    htmlConsoleForm: document.getElementById("htmlConsoleForm"),
+    htmlConsoleInput: document.getElementById("htmlConsoleInput"),
+    htmlLintSummary: document.getElementById("htmlLintSummary"),
+    htmlRunLintBtn: document.getElementById("htmlRunLintBtn"),
+    htmlLintList: document.getElementById("htmlLintList")
   };
 
   const OPT_STORAGE_KEY = "kcompiler_opt_level";
@@ -3959,6 +4648,9 @@ int main() {
   const WORDWRAP_STORAGE_KEY = "kcompiler_word_wrap";
   const WORKSPACE_STORAGE_KEY = "kcompiler_workspace_v2";
   const TEMPLATE_STORAGE_KEY = "kcompiler_custom_template_v1";
+  const HTML_TEMPLATE_STORAGE_KEY = "kcompiler_custom_html_template_v1";
+  const HTML_PREVIEW_WIDTH_KEY = "kcompiler_html_preview_width_v1";
+  const HTML_AUTO_RELOAD_KEY = "kcompiler_html_auto_reload_v1";
   const DLOCAL_STORAGE_KEY = "kcompiler_dlocal";
   const SANITIZE_STORAGE_KEY = "kcompiler_sanitize";
   const EPS_STORAGE_KEY = "kcompiler_eps_mode";
@@ -3978,6 +4670,7 @@ int main() {
   let sanitizeEnabled = false;
   let epsMode = "exact";
   let customTemplate = null;
+  let customHtmlTemplate = null;
   let workspace = null;
   let renamingTabId = null;
   let contextMenuTabId = null;
@@ -3991,8 +4684,38 @@ int main() {
   let compilerWorker = null;
   let compilerToolchainReady = false;
   let runnerWorker = null;
+  let htmlPreviewToken = 0;
+  let htmlPreviewReady = false;
+  let htmlPreviewReadyWaiters = [];
+  let htmlPreviewTimer = null;
+  let htmlPreviewDirty = true;
+  let htmlAutoReload = (() => {
+    try { return localStorage.getItem(HTML_AUTO_RELOAD_KEY) !== "0"; } catch { return true; }
+  })();
+  let htmlConsoleLogs = [];
+  let htmlConsoleErrorCount = 0;
+  let htmlConsoleHistory = [];
+  let htmlConsoleHistoryIdx = -1;
+  let htmlPendingTestRunId = 0;
   const compilerBlobUrl = URL.createObjectURL(new Blob([COMPILER_WORKER_SOURCE], { type: "application/javascript" }));
   const runnerBlobUrl = URL.createObjectURL(new Blob([RUNNER_WORKER_SOURCE], { type: "application/javascript" }));
+
+  function isHtmlLang(lang) {
+    return lang === "html";
+  }
+
+  function getActiveLang() {
+    if (workspace && Array.isArray(workspace.tabs)) {
+      const t = workspace.tabs.find(tab => tab.id === workspace.activeTabId);
+      if (t && t.lang) return t.lang;
+    }
+    return el.langSelect ? el.langSelect.value : "gnu++20";
+  }
+
+  function getDefaultExtForLang(lang) {
+    if (isHtmlLang(lang)) return ".html";
+    return lang === "c17" ? ".c" : ".cpp";
+  }
 
   function getSelectedEngine() {
     const val = el.engineSelect ? el.engineSelect.value : "auto";
@@ -4004,6 +4727,21 @@ int main() {
     el.healthPill.classList.toggle("loading", !!isLoading);
   }
 
+  function refreshEngineStatusPill() {
+    if (isHtmlLang(getActiveLang())) {
+      updateEngineStatusPill("HTML ライブプレビュー", false);
+      return;
+    }
+    const val = getSelectedEngine();
+    if (val === "wasm") {
+      updateEngineStatusPill(compilerToolchainReady ? "Clang 21 WASM 準備完了" : "Clang 21 WASM 読込中...", !compilerToolchainReady);
+    } else if (val === "cloud") {
+      updateEngineStatusPill("Cloud GCC 14 (ネイティブ)", false);
+    } else {
+      updateEngineStatusPill(cloudReachable ? "Cloud GCC 14 (オンライン)" : "Cloud GCC 14 (自動)", false);
+    }
+  }
+
   function getCompilerWorker() {
     if (!compilerWorker) {
       compilerWorker = new Worker(compilerBlobUrl);
@@ -4012,7 +4750,7 @@ int main() {
           if (typeof e.data.toolchainReady === "boolean") {
             compilerToolchainReady = e.data.toolchainReady;
           }
-          if (getSelectedEngine() === "wasm" || isRunning) {
+          if (!isHtmlLang(getActiveLang()) && (getSelectedEngine() === "wasm" || isRunning)) {
             updateEngineStatusPill(e.data.text, e.data.text.includes("読込中") || e.data.text.includes("構築中"));
           }
         }
@@ -4400,6 +5138,175 @@ int main() {
     }).join("\n");
   }
 
+  const JS_INLINE_CTRL = new Set([
+    "if", "else", "for", "while", "do", "switch", "case", "default", "break",
+    "continue", "return", "throw", "try", "catch", "finally", "await", "yield"
+  ]);
+  const JS_INLINE_KW = new Set([
+    "const", "let", "var", "function", "async", "class", "extends", "new", "this",
+    "super", "import", "export", "from", "as", "typeof", "instanceof", "in", "of",
+    "delete", "void", "true", "false", "null", "undefined"
+  ]);
+
+  function highlightInlineJs(src) {
+    const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b0[xX][0-9a-fA-F]+\b|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b[A-Za-z_$][\w$]*\b|[(){}\[\]])/g;
+    let out = "";
+    let lastIdx = 0;
+    let brDepth = 0;
+    let m;
+    while ((m = tokenRe.exec(src)) !== null) {
+      if (m.index > lastIdx) out += escapeHtml(src.slice(lastIdx, m.index));
+      const tok = m[0];
+      if (tok.startsWith("//") || tok.startsWith("/*")) {
+        out += `<span class="tok-comm">${escapeHtml(tok)}</span>`;
+      } else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith("`")) {
+        out += `<span class="tok-str">${escapeHtml(tok)}</span>`;
+      } else if (/^\d/.test(tok)) {
+        out += `<span class="tok-num">${escapeHtml(tok)}</span>`;
+      } else if (tok === "(" || tok === "{" || tok === "[") {
+        const cls = "tok-br" + ((brDepth % 3) + 1);
+        brDepth++;
+        out += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+      } else if (tok === ")" || tok === "}" || tok === "]") {
+        brDepth = Math.max(0, brDepth - 1);
+        const cls = "tok-br" + ((brDepth % 3) + 1);
+        out += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+      } else if (JS_INLINE_CTRL.has(tok)) {
+        out += `<span class="tok-ctrl">${escapeHtml(tok)}</span>`;
+      } else if (JS_INLINE_KW.has(tok)) {
+        out += `<span class="tok-kw">${escapeHtml(tok)}</span>`;
+      } else if (src[tokenRe.lastIndex] === "(" || /^[ \t]*\(/.test(src.slice(tokenRe.lastIndex, tokenRe.lastIndex + 6))) {
+        out += `<span class="tok-fn">${escapeHtml(tok)}</span>`;
+      } else {
+        out += `<span class="tok-var">${escapeHtml(tok)}</span>`;
+      }
+      lastIdx = tokenRe.lastIndex;
+    }
+    if (lastIdx < src.length) out += escapeHtml(src.slice(lastIdx));
+    return out;
+  }
+
+  function highlightInlineCss(src) {
+    const tokenRe = /(\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[A-Za-z-]+|#[0-9a-fA-F]{3,8}\b|-?\d+(?:\.\d+)?(?:px|rem|em|vh|vw|%|s|ms|deg|fr)?\b|[A-Za-z-]+(?=\s*:)|[.:#]?[A-Za-z_-][A-Za-z0-9_-]*|[{}])/g;
+    let out = "";
+    let lastIdx = 0;
+    let brDepth = 0;
+    let m;
+    while ((m = tokenRe.exec(src)) !== null) {
+      if (m.index > lastIdx) out += escapeHtml(src.slice(lastIdx, m.index));
+      const tok = m[0];
+      if (tok.startsWith("/*")) {
+        out += `<span class="tok-comm">${escapeHtml(tok)}</span>`;
+      } else if (tok.startsWith('"') || tok.startsWith("'")) {
+        out += `<span class="tok-str">${escapeHtml(tok)}</span>`;
+      } else if (tok.startsWith("@")) {
+        out += `<span class="tok-pre">${escapeHtml(tok)}</span>`;
+      } else if (tok.startsWith("#") || /^-?\d/.test(tok)) {
+        out += `<span class="tok-num">${escapeHtml(tok)}</span>`;
+      } else if (tok === "{") {
+        const cls = "tok-br" + ((brDepth % 3) + 1);
+        brDepth++;
+        out += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+      } else if (tok === "}") {
+        brDepth = Math.max(0, brDepth - 1);
+        const cls = "tok-br" + ((brDepth % 3) + 1);
+        out += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+      } else if (src.slice(tokenRe.lastIndex).match(/^\s*:/)) {
+        out += `<span class="tok-type">${escapeHtml(tok)}</span>`;
+      } else if (tok.startsWith(".")) {
+        out += `<span class="tok-fn">${escapeHtml(tok)}</span>`;
+      } else {
+        out += `<span class="tok-kw">${escapeHtml(tok)}</span>`;
+      }
+      lastIdx = tokenRe.lastIndex;
+    }
+    if (lastIdx < src.length) out += escapeHtml(src.slice(lastIdx));
+    return out;
+  }
+
+  function highlightHtmlTag(tagText) {
+    const m = tagText.match(/^(<\/?)([A-Za-z][A-Za-z0-9:-]*)([\s\S]*?)(\/?>)$/);
+    if (!m) return escapeHtml(tagText);
+    const open = m[1];
+    const tagName = m[2];
+    const attrs = m[3];
+    const close = m[4];
+
+    let attrsHtml = "";
+    if (attrs) {
+      const attrRe = /([A-Za-z_:][A-Za-z0-9_.:-]*)(?:(\s*=\s*)("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"'=<>`]+))?/g;
+      let last = 0;
+      let am;
+      while ((am = attrRe.exec(attrs)) !== null) {
+        if (am.index > last) attrsHtml += escapeHtml(attrs.slice(last, am.index));
+        attrsHtml += `<span class="tok-type">${escapeHtml(am[1])}</span>`;
+        if (am[2] !== undefined) {
+          attrsHtml += escapeHtml(am[2]);
+          if (am[3] !== undefined) {
+            attrsHtml += `<span class="tok-str">${escapeHtml(am[3])}</span>`;
+          }
+        }
+        last = attrRe.lastIndex;
+      }
+      if (last < attrs.length) attrsHtml += escapeHtml(attrs.slice(last));
+    }
+
+    return `<span class="tok-comm">${escapeHtml(open)}</span><span class="tok-kw">${escapeHtml(tagName)}</span>${attrsHtml}<span class="tok-comm">${escapeHtml(close)}</span>`;
+  }
+
+  function highlightHtml(code) {
+    const mainRe = /(<!--[\s\S]*?-->|<!DOCTYPE[^>]*>|<script\b(?=(?:\s|>))(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/script\s*>|<style\b(?=(?:\s|>))(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/style\s*>|<\/?[A-Za-z][A-Za-z0-9:-]*(?=(?:\s|\/?>))(?:"[^"]*"|'[^']*'|[^>"'])*>|&(?:#\d+|#x[0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);)/gi;
+    let out = "";
+    let lastIdx = 0;
+    let m;
+    while ((m = mainRe.exec(code)) !== null) {
+      if (m.index > lastIdx) {
+        out += escapeHtml(code.slice(lastIdx, m.index));
+      }
+      const tok = m[0];
+      if (tok.startsWith("<!--")) {
+        out += `<span class="tok-comm">${escapeHtml(tok)}</span>`;
+      } else if (/^<!doctype/i.test(tok)) {
+        out += `<span class="tok-pre">${escapeHtml(tok)}</span>`;
+      } else if (tok.startsWith("&")) {
+        out += `<span class="tok-const">${escapeHtml(tok)}</span>`;
+      } else if (/^<script\b/i.test(tok)) {
+        const sm = tok.match(/^(<script\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)(<\/script\s*>)$/i);
+        if (sm) {
+          out += highlightHtmlTag(sm[1]) + highlightInlineJs(sm[2]) + highlightHtmlTag(sm[3]);
+        } else {
+          out += highlightHtmlTag(tok);
+        }
+      } else if (/^<style\b/i.test(tok)) {
+        const stm = tok.match(/^(<style\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)(<\/style\s*>)$/i);
+        if (stm) {
+          out += highlightHtmlTag(stm[1]) + highlightInlineCss(stm[2]) + highlightHtmlTag(stm[3]);
+        } else {
+          out += highlightHtmlTag(tok);
+        }
+      } else {
+        out += highlightHtmlTag(tok);
+      }
+      lastIdx = mainRe.lastIndex;
+    }
+    if (lastIdx < code.length) {
+      out += escapeHtml(code.slice(lastIdx));
+    }
+
+    return out.split("\n").map(line => {
+      const lm = line.match(/^([ ]{8,})/);
+      if (!lm) return line;
+      const len = lm[1].length;
+      const levels = Math.floor(len / 4);
+      let indentHtml = "    ";
+      for (let k = 1; k < levels; k++) {
+        indentHtml += '<span class="ind-guide">    </span>';
+      }
+      indentHtml += " ".repeat(len % 4);
+      return indentHtml + line.slice(len);
+    }).join("\n");
+  }
+
   let wrapMeasureEl = null;
   function getWrapMeasureEl() {
     if (!wrapMeasureEl) {
@@ -4505,7 +5412,8 @@ int main() {
   function updateLineNumbers() {
     const code = el.codeEditor.value;
     if (el.codeHighlight) {
-      el.codeHighlight.innerHTML = highlightCpp(code) + (code.endsWith("\n") ? " " : "");
+      const highlighted = isHtmlLang(getActiveLang()) ? highlightHtml(code) : highlightCpp(code);
+      el.codeHighlight.innerHTML = highlighted + (code.endsWith("\n") ? " " : "");
     }
     renderFindHighlight(code);
     syncHighlightBox();
@@ -5057,7 +5965,117 @@ int main() {
     return scored.slice(0, 14);
   }
 
+  const HTML_TAG_ITEMS = [
+    { label: "div", kind: "kw", insert: "div>$0</div>", detail: "<div>...</div>", prio: 9 },
+    { label: "span", kind: "kw", insert: "span>$0</span>", detail: "<span>...</span>", prio: 8 },
+    { label: "p", kind: "kw", insert: "p>$0</p>", detail: "<p>...</p>", prio: 8 },
+    { label: "h1", kind: "kw", insert: "h1>$0</h1>", detail: "<h1>...</h1>", prio: 8 },
+    { label: "h2", kind: "kw", insert: "h2>$0</h2>", detail: "<h2>...</h2>", prio: 7 },
+    { label: "h3", kind: "kw", insert: "h3>$0</h3>", detail: "<h3>...</h3>", prio: 6 },
+    { label: "a", kind: "kw", insert: 'a href="$0"></a>', detail: "<a href>", prio: 8 },
+    { label: "button", kind: "kw", insert: 'button type="button">$0</button>', detail: "<button>", prio: 9 },
+    { label: "input", kind: "kw", insert: 'input type="$0">', detail: "<input>", prio: 8 },
+    { label: "img", kind: "kw", insert: 'img src="$0" alt="">', detail: "<img src alt>", prio: 8 },
+    { label: "form", kind: "kw", insert: "form>\n  $0\n</form>", detail: "<form>...</form>", prio: 7 },
+    { label: "label", kind: "kw", insert: 'label for="$0"></label>', detail: "<label>", prio: 6 },
+    { label: "textarea", kind: "kw", insert: "textarea>$0</textarea>", detail: "<textarea>", prio: 6 },
+    { label: "select", kind: "kw", insert: "select>\n  $0\n</select>", detail: "<select>", prio: 6 },
+    { label: "option", kind: "kw", insert: 'option value="$0"></option>', detail: "<option>", prio: 6 },
+    { label: "ul", kind: "kw", insert: "ul>\n  <li>$0</li>\n</ul>", detail: "<ul><li>", prio: 8 },
+    { label: "ol", kind: "kw", insert: "ol>\n  <li>$0</li>\n</ol>", detail: "<ol><li>", prio: 7 },
+    { label: "li", kind: "kw", insert: "li>$0</li>", detail: "<li>...</li>", prio: 7 },
+    { label: "section", kind: "kw", insert: "section>\n  $0\n</section>", detail: "<section>", prio: 6 },
+    { label: "header", kind: "kw", insert: "header>\n  $0\n</header>", detail: "<header>", prio: 6 },
+    { label: "main", kind: "kw", insert: "main>\n  $0\n</main>", detail: "<main>", prio: 6 },
+    { label: "footer", kind: "kw", insert: "footer>\n  $0\n</footer>", detail: "<footer>", prio: 6 },
+    { label: "nav", kind: "kw", insert: "nav>\n  $0\n</nav>", detail: "<nav>", prio: 6 },
+    { label: "table", kind: "kw", insert: "table>\n  $0\n</table>", detail: "<table>", prio: 6 },
+    { label: "thead", kind: "kw", insert: "thead>\n  $0\n</thead>", detail: "<thead>", prio: 5 },
+    { label: "tbody", kind: "kw", insert: "tbody>\n  $0\n</tbody>", detail: "<tbody>", prio: 5 },
+    { label: "tr", kind: "kw", insert: "tr>\n  $0\n</tr>", detail: "<tr>", prio: 5 },
+    { label: "th", kind: "kw", insert: "th>$0</th>", detail: "<th>", prio: 5 },
+    { label: "td", kind: "kw", insert: "td>$0</td>", detail: "<td>", prio: 5 },
+    { label: "style", kind: "pre", insert: "style>\n  $0\n</style>", detail: "<style>...</style>", prio: 8 },
+    { label: "script", kind: "pre", insert: "script>\n  $0\n<" + "/script>", detail: "<script>...</scr" + "ipt>", prio: 8 },
+    { label: "link", kind: "pre", insert: 'link rel="stylesheet" href="$0">', detail: "<link>", prio: 6 },
+    { label: "meta", kind: "pre", insert: 'meta charset="$0">', detail: "<meta>", prio: 6 },
+    { label: "canvas", kind: "kw", insert: 'canvas id="$0"></canvas>', detail: "<canvas>", prio: 6 },
+    { label: "svg", kind: "kw", insert: "svg>$0</svg>", detail: "<svg>", prio: 6 }
+  ];
+
+  const HTML_ATTR_ITEMS = [
+    { label: "class", kind: "type", insert: 'class="$0"', detail: "CSS class", prio: 10 },
+    { label: "id", kind: "type", insert: 'id="$0"', detail: "Element ID", prio: 10 },
+    { label: "style", kind: "type", insert: 'style="$0"', detail: "Inline style", prio: 8 },
+    { label: "href", kind: "type", insert: 'href="$0"', detail: "Link URL", prio: 8 },
+    { label: "src", kind: "type", insert: 'src="$0"', detail: "Resource URL", prio: 8 },
+    { label: "type", kind: "type", insert: 'type="$0"', detail: "Input/Button type", prio: 8 },
+    { label: "placeholder", kind: "type", insert: 'placeholder="$0"', detail: "Placeholder text", prio: 7 },
+    { label: "value", kind: "type", insert: 'value="$0"', detail: "Default value", prio: 7 },
+    { label: "name", kind: "type", insert: 'name="$0"', detail: "Form field name", prio: 7 },
+    { label: "alt", kind: "type", insert: 'alt="$0"', detail: "Alt text", prio: 7 },
+    { label: "aria-label", kind: "type", insert: 'aria-label="$0"', detail: "Accessibility label", prio: 6 },
+    { label: "onclick", kind: "fn", insert: 'onclick="$0"', detail: "Click handler", prio: 6 }
+  ];
+
+  const HTML_SNIPPET_ITEMS = [
+    {
+      label: "html5",
+      kind: "snip",
+      insert: '<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Document</title>\n</head>\n<body>\n  $0\n</body>\n</html>',
+      detail: "HTML5 雛形",
+      prio: 10
+    },
+    ...HTML_TAG_ITEMS.slice(0, 12).map(it => ({ ...it, insert: "<" + it.insert }))
+  ];
+
+  function computeHtmlCompletions(code, pos, manual = false) {
+    const lineStart = code.lastIndexOf("\n", pos - 1) + 1;
+    const linePrefix = code.slice(lineStart, pos);
+
+    if (/^[ \t]*!$/.test(linePrefix)) {
+      return {
+        replaceStart: pos - 1,
+        items: [HTML_SNIPPET_ITEMS[0]],
+        context: "html-snippet"
+      };
+    }
+
+    const tagM = linePrefix.match(/<([A-Za-z][A-Za-z0-9:-]*)$|<()$/);
+    if (tagM) {
+      const q = tagM[1] || "";
+      if (!manual && q.length < 1 && !linePrefix.endsWith("<")) return null;
+      const items = rankAndFilterItems(HTML_TAG_ITEMS, q, true);
+      return items.length ? { replaceStart: pos - q.length, items, context: "html-tag" } : null;
+    }
+
+    const before = code.slice(0, pos);
+    const lastOpen = before.lastIndexOf("<");
+    const lastClose = before.lastIndexOf(">");
+    if (lastOpen > lastClose) {
+      const attrM = linePrefix.match(/\s([A-Za-z-]*)$/);
+      if (attrM) {
+        const q = attrM[1];
+        if (!manual && q.length < 1) return null;
+        const items = rankAndFilterItems(HTML_ATTR_ITEMS, q, true);
+        return items.length ? { replaceStart: pos - q.length, items, context: "html-attr" } : null;
+      }
+      return null;
+    }
+
+    if (manual) {
+      const wordM = linePrefix.match(/([A-Za-z0-9_!-]*)$/);
+      const q = wordM ? wordM[1] : "";
+      const items = rankAndFilterItems(HTML_SNIPPET_ITEMS, q, true);
+      return items.length ? { replaceStart: pos - q.length, items, context: "html-snippet" } : null;
+    }
+    return null;
+  }
+
   function computeCompletions(code, pos, manual = false) {
+    if (isHtmlLang(getActiveLang())) {
+      return computeHtmlCompletions(code, pos, manual);
+    }
     const lineStart = code.lastIndexOf("\n", pos - 1) + 1;
     const linePrefix = code.slice(lineStart, pos);
 
@@ -5336,7 +6354,10 @@ int main() {
     return prefix + "_" + Math.random().toString(36).slice(2, 9);
   }
 
-  function getEffectiveTemplate() {
+  function getEffectiveTemplate(lang = getActiveLang()) {
+    if (isHtmlLang(lang)) {
+      return (typeof customHtmlTemplate === "string" && customHtmlTemplate.length > 0) ? customHtmlTemplate : HTML_PLAYGROUND_CODE;
+    }
     return (typeof customTemplate === "string" && customTemplate.length > 0) ? customTemplate : PLAYGROUND_CODE;
   }
 
@@ -5350,10 +6371,11 @@ int main() {
       id: makeUid("tab"),
       name,
       lang,
-      code: code !== null ? code : getEffectiveTemplate(),
+      code: code !== null ? code : getEffectiveTemplate(lang),
       activeCaseId: c1.id,
       cases: [c1],
-      diagnostics: []
+      diagnostics: [],
+      htmlTests: isHtmlLang(lang) ? DEFAULT_HTML_TESTS : ""
     };
   }
 
@@ -5399,13 +6421,42 @@ int main() {
             input: c.input,
             expected: c.expected,
             lastVerdict: c.lastVerdict || ""
-          }))
+          })),
+          htmlTests: typeof t.htmlTests === "string" ? t.htmlTests : ""
         }))
       };
       localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(slim));
       const active = getActiveTab();
       if (active) localStorage.setItem(FILENAME_STORAGE_KEY, active.name);
     } catch {}
+  }
+
+  function applyLanguageModeUi(lang) {
+    const htmlMode = isHtmlLang(lang);
+    document.body.setAttribute("data-lang-mode", htmlMode ? "html" : "cpp");
+    refreshEngineStatusPill();
+    if (el.copySubmitBtn) {
+      el.copySubmitBtn.textContent = htmlMode ? "HTMLコピー" : "提出用コピー";
+      el.copySubmitBtn.title = htmlMode ? "HTML コードをコピー" : "コメント除去・連続空行圧縮済みの提出用コードをコピー";
+    }
+    if (htmlMode) {
+      const tab = getActiveTab();
+      if (el.htmlTestEditor && tab) {
+        el.htmlTestEditor.value = typeof tab.htmlTests === "string" ? tab.htmlTests : DEFAULT_HTML_TESTS;
+      }
+      if (el.htmlTestSummary) el.htmlTestSummary.textContent = "テスト未実行";
+      if (el.htmlTestBadge) { el.htmlTestBadge.textContent = ""; el.htmlTestBadge.className = ""; }
+      if (el.htmlTestResults) {
+        el.htmlTestResults.innerHTML = `<div class="empty-msg">「▶ テスト実行」または <code>Ctrl+Shift+Enter</code> でプレビュー内の DOM / JS をその場でテストできます。</div>`;
+      }
+      renderHtmlPreview(true);
+    } else {
+      clearTimeout(htmlPreviewTimer);
+      htmlPreviewToken++;
+      htmlPreviewReady = false;
+      htmlPreviewReadyWaiters = [];
+      createFreshPreviewIframe(null);
+    }
   }
 
   function syncActiveTabInputsToDom() {
@@ -5422,6 +6473,7 @@ int main() {
     if (el.stdinInput) el.stdinInput.value = tc ? (tc.input || "") : "";
     if (el.expectedStdinMirror) el.expectedStdinMirror.value = tc ? (tc.input || "") : "";
     if (el.expectedInput) el.expectedInput.value = tc ? (tc.expected || "") : "";
+    applyLanguageModeUi(tab.lang);
     updateLineNumbers();
     renderFileTabs();
     renderCaseBar();
@@ -5532,8 +6584,16 @@ int main() {
   }
 
   function nextUntitledName(lang = "gnu++20") {
-    const ext = lang === "c17" ? ".c" : ".cpp";
+    const ext = getDefaultExtForLang(lang);
     const existing = new Set((workspace ? workspace.tabs : []).map(t => t.name.toLowerCase()));
+    if (isHtmlLang(lang)) {
+      if (!existing.has("index.html")) return "index.html";
+      for (let i = 2; i < 100; i++) {
+        const cand = `page${i}.html`;
+        if (!existing.has(cand.toLowerCase())) return cand;
+      }
+      return `page_${Date.now()}.html`;
+    }
     if (!existing.has(("sub" + ext).toLowerCase())) return "sub" + ext;
     for (let i = 2; i < 100; i++) {
       const cand = `file${i}${ext}`;
@@ -5590,8 +6650,15 @@ int main() {
     if (tab && rawName && rawName.trim() !== "") {
       const cleaned = sanitizeSaveFilename(rawName, tab.lang);
       tab.name = cleaned;
-      if (/\.c$/i.test(cleaned)) tab.lang = "c17";
-      else if (/\.(cpp|cc|cxx|c\+\+)$/i.test(cleaned) && tab.lang === "c17") tab.lang = "gnu++20";
+      if (/\.html?$/i.test(cleaned)) {
+        tab.lang = "html";
+        if (typeof tab.htmlTests !== "string" || tab.htmlTests === "") tab.htmlTests = DEFAULT_HTML_TESTS;
+      } else if (/\.c$/i.test(cleaned)) {
+        tab.lang = "c17";
+      } else if (/\.(cpp|cc|cxx|c\+\+)$/i.test(cleaned) && (tab.lang === "c17" || isHtmlLang(tab.lang))) {
+        tab.lang = "gnu++20";
+      }
+      tab.diagnostics = [];
     }
     syncActiveTabInputsToDom();
     saveWorkspace();
@@ -5605,7 +6672,7 @@ int main() {
     const src = workspace.tabs[idx];
     const dot = src.name.lastIndexOf(".");
     const stem = dot > 0 ? src.name.slice(0, dot) : src.name;
-    const ext = dot > 0 ? src.name.slice(dot) : (src.lang === "c17" ? ".c" : ".cpp");
+    const ext = dot > 0 ? src.name.slice(dot) : getDefaultExtForLang(src.lang);
     let finalName;
     if (preferredName) {
       const pdot = preferredName.lastIndexOf(".");
@@ -5629,7 +6696,8 @@ int main() {
       code: src.code,
       activeCaseId: clonedCases[0] ? clonedCases[0].id : "",
       cases: clonedCases.length ? clonedCases : [createDefaultCase("Case 1")],
-      diagnostics: []
+      diagnostics: [],
+      htmlTests: String(src.htmlTests ?? "")
     };
     if (insertAfter) workspace.tabs.splice(idx + 1, 0, newTab);
     else workspace.tabs.push(newTab);
@@ -5764,7 +6832,8 @@ int main() {
 
   function resolveDiffSourceText(ref) {
     if (ref === "template:effective") {
-      return { name: "保存済みテンプレート", code: getEffectiveTemplate() };
+      const lang = getActiveLang();
+      return { name: isHtmlLang(lang) ? "HTML テンプレート" : "保存済みテンプレート", code: getEffectiveTemplate(lang) };
     }
     if (ref && ref.startsWith("tab:") && workspace) {
       const tid = ref.slice(4);
@@ -5808,9 +6877,11 @@ int main() {
   function openCodeDiffModal(targetTabId = null) {
     if (!el.codeDiffModal || !el.diffLeftSelect || !el.diffRightSelect || !workspace) return;
     hideSuggest();
+    const activeLang = getActiveLang();
+    const hasCustom = isHtmlLang(activeLang) ? (customHtmlTemplate !== null) : (customTemplate !== null);
     const optionsHtml = workspace.tabs
       .map(t => `<option value="tab:${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
-      .join("") + `<option value="template:effective">テンプレート (${customTemplate !== null ? "カスタム" : "初期"})</option>`;
+      .join("") + `<option value="template:effective">テンプレート (${hasCustom ? "カスタム" : "初期"})</option>`;
     el.diffLeftSelect.innerHTML = optionsHtml;
     el.diffRightSelect.innerHTML = optionsHtml;
 
@@ -5860,15 +6931,36 @@ int main() {
     if (el.tabCtxTitle) el.tabCtxTitle.textContent = tab.name;
     if (el.tabCtxMeta) el.tabCtxMeta.textContent = `${tab.lang} · ${lineCnt}行 · ${byteLen}B`;
 
+    const isHtml = isHtmlLang(tab.lang);
     const multiTab = workspace.tabs.length > 1;
+    const btnRunSingle = el.tabContextMenu.querySelector('[data-ctx-action="run-single"]');
+    const btnRunAll = el.tabContextMenu.querySelector('[data-ctx-action="run-all"]');
+    const btnCopySubmit = el.tabContextMenu.querySelector('[data-ctx-action="copy-submit"]');
+    const btnCopyNoLocal = el.tabContextMenu.querySelector('[data-ctx-action="copy-submit-nolocal"]');
+    const btnFastIo = el.tabContextMenu.querySelector('[data-ctx-action="insert-fastio"]');
+    const btnCloneNaive = el.tabContextMenu.querySelector('[data-ctx-action="clone-naive"]');
+    const btnSyncCases = el.tabContextMenu.querySelector('[data-ctx-action="sync-cases"]');
+    const btnContestSet = el.tabContextMenu.querySelector('[data-ctx-action="create-contest-set"]');
     const btnClose = el.tabContextMenu.querySelector('[data-ctx-action="close"]');
     const btnCloseOthers = el.tabContextMenu.querySelector('[data-ctx-action="close-others"]');
-    const btnSyncCases = el.tabContextMenu.querySelector('[data-ctx-action="sync-cases"]');
-    const btnFastIo = el.tabContextMenu.querySelector('[data-ctx-action="insert-fastio"]');
+
+    if (btnRunSingle && btnRunSingle.firstElementChild) {
+      btnRunSingle.firstElementChild.textContent = isHtml ? "▶ プレビュー更新" : "▶ このタブを実行";
+    }
+    if (btnRunAll && btnRunAll.firstElementChild) {
+      btnRunAll.firstElementChild.textContent = isHtml ? "▶▶ HTML テスト実行" : "▶▶ 全ケース実行";
+    }
+    if (btnCopySubmit && btnCopySubmit.firstElementChild) {
+      btnCopySubmit.firstElementChild.textContent = isHtml ? "HTMLコピー（空行・末尾空白整理）" : "提出用コピー（コメント・空行整理）";
+    }
+
     if (btnClose) btnClose.disabled = !multiTab;
     if (btnCloseOthers) btnCloseOthers.disabled = !multiTab;
-    if (btnSyncCases) btnSyncCases.disabled = !multiTab;
-    if (btnFastIo) btnFastIo.disabled = tab.lang === "c17";
+    if (btnSyncCases) btnSyncCases.disabled = !multiTab || isHtml;
+    if (btnFastIo) btnFastIo.disabled = tab.lang === "c17" || isHtml;
+    if (btnCopyNoLocal) btnCopyNoLocal.disabled = isHtml;
+    if (btnCloneNaive) btnCloneNaive.disabled = isHtml;
+    if (btnContestSet) btnContestSet.disabled = isHtml;
 
     const roleRef = `tab:${tab.id}`;
     const roleMap = {
@@ -5877,7 +6969,8 @@ int main() {
       "stress-gen": el.stressGenSelect && el.stressGenSelect.value === roleRef
     };
     el.tabContextMenu.querySelectorAll(".tab-ctx-role-pill").forEach(btn => {
-      btn.classList.toggle("active", !!roleMap[btn.dataset.ctxAction]);
+      btn.disabled = isHtml;
+      btn.classList.toggle("active", !isHtml && !!roleMap[btn.dataset.ctxAction]);
     });
 
     const z = pageZoom || 1;
@@ -5911,9 +7004,15 @@ int main() {
       if (workspace.activeTabId !== tab.id) switchTab(tab.id);
       execute("all");
     } else if (action === "copy-submit") {
-      const cleaned = formatCodeForSubmission(tab.code);
-      copyTextToClipboard(cleaned, workspace.activeTabId === tab.id ? el.copySubmitBtn : null);
-      showToast(`✓ [${tab.name}] 提出用コピー完了 (${tab.code.length} → ${cleaned.length} chars)`);
+      if (isHtmlLang(tab.lang)) {
+        const cleaned = cleanHtmlForCopy(tab.code);
+        copyTextToClipboard(cleaned, workspace.activeTabId === tab.id ? el.copySubmitBtn : null);
+        showToast(`✓ [${tab.name}] HTMLコピー完了`);
+      } else {
+        const cleaned = formatCodeForSubmission(tab.code);
+        copyTextToClipboard(cleaned, workspace.activeTabId === tab.id ? el.copySubmitBtn : null);
+        showToast(`✓ [${tab.name}] 提出用コピー完了 (${tab.code.length} → ${cleaned.length} chars)`);
+      }
     } else if (action === "copy-submit-nolocal") {
       const withoutLocal = stripLocalIfdefBlocks(tab.code);
       const cleaned = formatCodeForSubmission(withoutLocal);
@@ -5946,8 +7045,8 @@ int main() {
       const copyTab = duplicateTab(tab.id);
       if (copyTab) showToast(`📄 ${copyTab.name} を複製しました`);
     } else if (action === "save-template") {
-      saveCustomTemplate(tab.code || "");
-      showToast(`✓ [${tab.name}] マイテンプレートとして保存しました`);
+      saveCustomTemplate(tab.code || "", tab.lang);
+      if (!isHtmlLang(tab.lang)) showToast(`✓ [${tab.name}] マイテンプレートとして保存しました`);
     } else if (action === "close") {
       closeTab(tab.id);
     } else if (action === "close-others") {
@@ -6017,15 +7116,18 @@ int main() {
     if (!fileList || fileList.length === 0) return;
     let opened = 0;
     for (const file of Array.from(fileList)) {
-      if (!/\.(cpp|cc|cxx|c\+\+|c|h|hpp|hh|txt)$/i.test(file.name)) continue;
+      if (!/\.(cpp|cc|cxx|c\+\+|c|h|hpp|hh|html|htm|txt)$/i.test(file.name)) continue;
       if (file.size > 512 * 1024) continue;
       const text = await file.text();
+      const isHtml = /\.html?$/i.test(file.name);
       const isC = /\.c$/i.test(file.name);
       const active = getActiveTab();
-      const targetLang = isC ? "c17" : (active && active.lang !== "c17" ? active.lang : "gnu++20");
+      const targetLang = isHtml
+        ? "html"
+        : (isC ? "c17" : (active && active.lang !== "c17" && !isHtmlLang(active.lang) ? active.lang : "gnu++20"));
       const isFreshDefault = workspace.tabs.length === 1 &&
         active &&
-        (active.code === PLAYGROUND_CODE || active.code === getEffectiveTemplate()) &&
+        (active.code === PLAYGROUND_CODE || active.code === HTML_PLAYGROUND_CODE || active.code === getEffectiveTemplate(active.lang)) &&
         active.cases.length === 1 &&
         !active.cases[0].input &&
         !active.cases[0].expected;
@@ -6034,6 +7136,7 @@ int main() {
         active.lang = targetLang;
         active.code = text;
         active.diagnostics = [];
+        if (isHtml && !active.htmlTests) active.htmlTests = DEFAULT_HTML_TESTS;
         syncActiveTabInputsToDom();
         saveWorkspace();
       } else {
@@ -6051,19 +7154,26 @@ int main() {
     const prevTarget = el.stressTargetSelect.value;
     const prevNaive = el.stressNaiveSelect.value;
     const prevGen = el.stressGenSelect.value;
+    const cppTabs = workspace.tabs.filter(t => !isHtmlLang(t.lang));
 
-    el.stressTargetSelect.innerHTML = workspace.tabs
-      .map(t => `<option value="tab:${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
-      .join("");
+    if (cppTabs.length) {
+      el.stressTargetSelect.innerHTML = cppTabs
+        .map(t => `<option value="tab:${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
+        .join("");
+    } else {
+      el.stressTargetSelect.innerHTML = `<option value="" disabled>C/C++ タブがありません</option>`;
+    }
     const active = getActiveTab();
     if (prevTarget && Array.from(el.stressTargetSelect.options).some(o => o.value === prevTarget)) {
       el.stressTargetSelect.value = prevTarget;
-    } else if (active) {
+    } else if (active && !isHtmlLang(active.lang)) {
       el.stressTargetSelect.value = `tab:${active.id}`;
+    } else if (cppTabs[0]) {
+      el.stressTargetSelect.value = `tab:${cppTabs[0].id}`;
     }
 
     let naiveHtml = `<option value="inline">インライン愚直解 (エディタ)</option>`;
-    for (const t of workspace.tabs) {
+    for (const t of cppTabs) {
       naiveHtml += `<option value="tab:${escapeHtml(t.id)}">タブ: ${escapeHtml(t.name)}</option>`;
     }
     el.stressNaiveSelect.innerHTML = naiveHtml;
@@ -6073,7 +7183,7 @@ int main() {
 
     let genHtml = `<option value="inline-cpp">インライン C++ ジェネレータ</option>`;
     genHtml += `<option value="inline-js">インライン JS ジェネレータ</option>`;
-    for (const t of workspace.tabs) {
+    for (const t of cppTabs) {
       genHtml += `<option value="tab:${escapeHtml(t.id)}">タブ: ${escapeHtml(t.name)}</option>`;
     }
     el.stressGenSelect.innerHTML = genHtml;
@@ -6963,6 +8073,15 @@ int main() {
   }
 
   async function execute(runScope = "single") {
+    if (isHtmlLang(getActiveLang())) {
+      if (runScope === "all") {
+        await runHtmlTests();
+      } else {
+        renderHtmlPreview(true);
+        showToast("▶ プレビューを更新しました");
+      }
+      return;
+    }
     if (isRunning) return;
     const tab = getActiveTab();
     const activeCase = getActiveCase(tab);
@@ -7727,13 +8846,604 @@ int main() {
     }
   }
 
-  // Drag resize bottom dock
+  // =========================================================================
+  // 4f. HTML Live Preview, Bridge, Console REPL, Test Runner & Static Linter
+  // =========================================================================
+  function buildHtmlPreviewSrcdoc(userHtml, token) {
+    const t = Number(token) || 0;
+    const bridgeScript = `<script data-kcompiler-bridge="1">
+(function(){
+  const TOKEN = ${t};
+  const send = (type, payload) => {
+    try {
+      parent.postMessage(Object.assign({ __kcompilerHtml: true, token: TOKEN, type: type }, payload || {}), "*");
+    } catch {}
+  };
+  const fmt = (v) => {
+    if (v === null) return "null";
+    if (v === undefined) return "undefined";
+    if (typeof v === "string") return v;
+    if (typeof v === "number" || typeof v === "boolean" || typeof v === "symbol" || typeof v === "bigint") return String(v);
+    if (v instanceof Error) return v.stack || (v.name + ": " + v.message);
+    if (typeof Element !== "undefined" && v instanceof Element) {
+      return "<" + v.tagName.toLowerCase() + (v.id ? "#" + v.id : "") + ">";
+    }
+    try { return JSON.stringify(v); } catch { return String(v); }
+  };
+  const origConsole = {};
+  ["log", "info", "warn", "error"].forEach((lvl) => {
+    origConsole[lvl] = console[lvl] ? console[lvl].bind(console) : () => {};
+    console[lvl] = function(...args) {
+      origConsole[lvl](...args);
+      send("console", { level: lvl, text: args.map(fmt).join(" ") });
+    };
+  });
+  const origClear = console.clear ? console.clear.bind(console) : () => {};
+  console.clear = function() {
+    origClear();
+    send("consoleClear");
+  };
+  window.addEventListener("error", (ev) => {
+    const msg = ev.error ? fmt(ev.error) : (ev.message || "Script Error");
+    const loc = ev.lineno ? " (line " + ev.lineno + (ev.colno ? ":" + ev.colno : "") + ")" : "";
+    send("error", { text: msg + loc });
+  });
+  window.addEventListener("unhandledrejection", (ev) => {
+    send("error", { text: "Unhandled Promise Rejection: " + fmt(ev.reason) });
+  });
+
+  function deepEq(a, b) {
+    if (Object.is(a, b)) return true;
+    if (a && b && typeof a === "object" && typeof b === "object") {
+      try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+    }
+    return false;
+  }
+
+  function makeExpect(actual, negated) {
+    const check = (cond, msg) => {
+      const pass = negated ? !cond : !!cond;
+      if (!pass) throw new Error(negated ? "Expected NOT: " + msg : msg);
+    };
+    const api = {
+      get not() { return makeExpect(actual, !negated); },
+      toBe(exp) { check(Object.is(actual, exp), "Expected " + fmt(actual) + " toBe " + fmt(exp)); },
+      toEqual(exp) { check(deepEq(actual, exp), "Expected " + fmt(actual) + " toEqual " + fmt(exp)); },
+      toContain(sub) {
+        let ok = false;
+        if (typeof Element !== "undefined" && actual instanceof Element) ok = (actual.textContent || "").includes(String(sub));
+        else if (Array.isArray(actual)) ok = actual.includes(sub);
+        else ok = String(actual == null ? "" : actual).includes(String(sub));
+        check(ok, "Expected " + fmt(actual) + " toContain " + fmt(sub));
+      },
+      toBeTruthy() { check(Boolean(actual), "Expected " + fmt(actual) + " to be truthy"); },
+      toBeFalsy() { check(!Boolean(actual), "Expected " + fmt(actual) + " to be falsy"); },
+      toExist() { check(actual !== null && actual !== undefined, "Expected element/value to exist"); },
+      toHaveText(exp) {
+        if (!actual) {
+          if (!negated) throw new Error("Expected element to have text " + fmt(exp) + ", but element was null");
+          return;
+        }
+        const txt = (actual.textContent || "").trim();
+        const ok = exp instanceof RegExp ? exp.test(txt) : txt === String(exp).trim();
+        check(ok, "Expected text " + JSON.stringify(txt) + " to match " + fmt(exp));
+      },
+      toHaveAttr(name, val) {
+        if (!actual || typeof actual.hasAttribute !== "function") {
+          if (!negated) throw new Error("Expected element to have attribute " + name + ", but element was null");
+          return;
+        }
+        const has = actual.hasAttribute(name);
+        const ok = val === undefined ? has : (has && actual.getAttribute(name) === String(val));
+        check(ok, "Expected attribute " + name + (val === undefined ? "" : "=" + fmt(val)));
+      },
+      toHaveClass(cls) {
+        if (!actual || !actual.classList) {
+          if (!negated) throw new Error("Expected element to have class " + cls + ", but element was null");
+          return;
+        }
+        check(actual.classList.contains(cls), "Expected element to have class " + cls);
+      },
+      toBeVisible() {
+        let ok = false;
+        if (typeof Element !== "undefined" && actual instanceof Element) {
+          const cs = getComputedStyle(actual);
+          ok = cs.display !== "none" && cs.visibility !== "hidden" && actual.getClientRects().length > 0;
+        }
+        check(ok, "Expected element " + fmt(actual) + " to be visible");
+      }
+    };
+    return api;
+  }
+
+  async function executeUserTests(testCode, runId) {
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+    const assert = (cond, msg) => { if (!cond) throw new Error(msg || "Assertion failed"); };
+    const expect = (val) => makeExpect(val, false);
+    const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, Math.min(5000, Number(ms) || 0))));
+    const resolveEl = (target) => (typeof target === "string" ? $(target) : target);
+    const click = async (target) => {
+      const node = resolveEl(target);
+      if (!node) throw new Error("click(): element not found (" + String(target) + ")");
+      if (typeof node.click === "function") node.click();
+      else node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      await wait(0);
+    };
+    const type = async (target, val) => {
+      const node = resolveEl(target);
+      if (!node) throw new Error("type(): element not found (" + String(target) + ")");
+      node.focus();
+      node.value = String(val == null ? "" : val);
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+      node.dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(0);
+    };
+    const suite = [];
+    const test = (name, fn) => {
+      if (typeof fn !== "function") throw new Error("test() requires a function");
+      suite.push({ name: String(name || "unnamed"), fn });
+    };
+    const it = test;
+
+    try {
+      const register = new Function("test", "it", "expect", "assert", "$", "$$", "click", "type", "wait", "\\"use strict\\";\\n" + testCode);
+      register(test, it, expect, assert, $, $$, click, type, wait);
+    } catch (err) {
+      send("testResults", { runId, compileError: fmt(err), results: [] });
+      return;
+    }
+
+    const results = [];
+    for (const item of suite) {
+      const t0 = performance.now();
+      try {
+        await Promise.race([
+          Promise.resolve().then(() => item.fn()),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("Test timed out (4000ms)")), 4000))
+        ]);
+        results.push({ name: item.name, pass: true, ms: Math.round((performance.now() - t0) * 10) / 10, error: "" });
+      } catch (err) {
+        results.push({ name: item.name, pass: false, ms: Math.round((performance.now() - t0) * 10) / 10, error: fmt(err) });
+      }
+    }
+    send("testResults", { runId, compileError: null, results });
+  }
+
+  window.addEventListener("message", (ev) => {
+    const d = ev.data;
+    if (!d || d.token !== TOKEN) return;
+    if (d.__kcompilerHtmlCmd === "evalConsole") {
+      const expr = String(d.expr || "");
+      try {
+        let isExpr = false;
+        try { new Function("return (" + expr + ")"); isExpr = true; } catch {}
+        const res = isExpr ? (0, eval)("(" + expr + ")") : (0, eval)(expr);
+        send("evalResult", { ok: true, text: fmt(res) });
+      } catch (err) {
+        send("evalResult", { ok: false, text: fmt(err) });
+      }
+    } else if (d.__kcompilerHtmlCmd === "runTests") {
+      executeUserTests(String(d.testCode || ""), d.runId);
+    }
+  });
+
+  const notifyReady = () => send("ready", { title: document.title || "" });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", notifyReady);
+  } else {
+    setTimeout(notifyReady, 0);
+  }
+})();
+<\/script>`;
+
+    const src = String(userHtml || "");
+    if (/<head\b[^>]*>/i.test(src)) {
+      return src.replace(/<head\b[^>]*>/i, (m) => m + "\n" + bridgeScript);
+    }
+    if (/<html\b[^>]*>/i.test(src)) {
+      return src.replace(/<html\b[^>]*>/i, (m) => m + "\n" + bridgeScript);
+    }
+    if (/<!doctype\b[^>]*>/i.test(src)) {
+      return src.replace(/<!doctype\b[^>]*>/i, (m) => m + "\n" + bridgeScript);
+    }
+    return bridgeScript + "\n" + src;
+  }
+
+  function updateHtmlPreviewStatus(text, kind = "") {
+    if (!el.htmlPreviewStatus) return;
+    el.htmlPreviewStatus.textContent = text;
+    el.htmlPreviewStatus.className = "html-status-pill" + (kind ? " " + kind : "");
+  }
+
+  function renderHtmlConsoleList() {
+    if (!el.htmlConsoleList) return;
+    if (el.htmlConsoleBadge) {
+      if (htmlConsoleLogs.length > 0) {
+        el.htmlConsoleBadge.textContent = String(htmlConsoleLogs.length);
+        el.htmlConsoleBadge.className = "html-tool-badge" + (htmlConsoleErrorCount > 0 ? " fail" : "");
+      } else {
+        el.htmlConsoleBadge.textContent = "";
+        el.htmlConsoleBadge.className = "";
+      }
+    }
+    if (!htmlConsoleLogs.length) {
+      el.htmlConsoleList.innerHTML = `<div class="empty-msg">コンソール出力はまだありません。</div>`;
+      return;
+    }
+    el.htmlConsoleList.innerHTML = htmlConsoleLogs.map(entry => {
+      const prefix = entry.level === "warn" ? "[WARN] " : (entry.level === "error" ? "[ERR] " : "");
+      return `<div class="html-console-entry con-${escapeHtml(entry.level)}">${escapeHtml(prefix + entry.text)}</div>`;
+    }).join("");
+    el.htmlConsoleList.scrollTop = el.htmlConsoleList.scrollHeight;
+  }
+
+  function pushHtmlConsoleEntry(level, text) {
+    htmlConsoleLogs.push({ level, text: String(text ?? "") });
+    if (level === "error") htmlConsoleErrorCount++;
+    if (htmlConsoleLogs.length > 300) {
+      const removed = htmlConsoleLogs.shift();
+      if (removed && removed.level === "error") htmlConsoleErrorCount = Math.max(0, htmlConsoleErrorCount - 1);
+    }
+    renderHtmlConsoleList();
+  }
+
+  function offsetToLineNumber(src, idx) {
+    let line = 1;
+    for (let i = 0; i < idx && i < src.length; i++) {
+      if (src.charCodeAt(i) === 10) line++;
+    }
+    return line;
+  }
+
+  function maskPreserveNewlines(text) {
+    return text.replace(/[^\n]/g, " ");
+  }
+
+  function lintHtmlSource(code) {
+    const src = String(code || "");
+    const issues = [];
+    if (!src.trim()) return { issues };
+
+    const noComments = src.replace(/<!--[\s\S]*?-->/g, m => maskPreserveNewlines(m));
+    const scriptClose = "</scr" + "ipt";
+    const styleClose = "</sty" + "le";
+    const htmlOnly = noComments
+      .replace(new RegExp("<script\\b[^>]*>[\\s\\S]*?" + scriptClose + "\\s*>", "gi"), m => maskPreserveNewlines(m))
+      .replace(new RegExp("<style\\b[^>]*>[\\s\\S]*?" + styleClose + "\\s*>", "gi"), m => maskPreserveNewlines(m));
+
+    if (!/<!doctype\s+html\b/i.test(noComments)) {
+      issues.push({ severity: "warn", line: 1, rule: "DOCTYPE", message: "<!DOCTYPE html> の宣言が見つかりません" });
+    }
+    const htmlTagMatch = htmlOnly.match(/<html\b([^>]*)>/i);
+    if (htmlTagMatch) {
+      if (!/\blang\s*=\s*(?:"[^"]+"|'[^']+'|[^\s>]+)/i.test(htmlTagMatch[1] || "")) {
+        issues.push({
+          severity: "warn",
+          line: offsetToLineNumber(src, htmlOnly.indexOf(htmlTagMatch[0])),
+          rule: "html-lang",
+          message: "<html> タグに lang 属性（例: lang=\"ja\"）がありません"
+        });
+      }
+    }
+    if (!/<meta\b[^>]*\bcharset\s*=/i.test(htmlOnly)) {
+      issues.push({ severity: "warn", line: 1, rule: "charset", message: "<meta charset=\"UTF-8\"> が見つかりません" });
+    }
+    if (!/<meta\b[^>]*\bname\s*=\s*(?:"viewport"|'viewport'|viewport\b)/i.test(htmlOnly)) {
+      issues.push({ severity: "warn", line: 1, rule: "viewport", message: "<meta name=\"viewport\" ...> が見つかりません" });
+    }
+    const titleM = htmlOnly.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
+    if (!titleM || !titleM[1].trim()) {
+      issues.push({ severity: "warn", line: 1, rule: "title", message: "空でない <title> タグが見つかりません" });
+    }
+
+    const seenIds = new Map();
+    const voidTags = new Set([
+      "area", "base", "br", "col", "embed", "hr", "img", "input",
+      "link", "meta", "param", "source", "track", "wbr"
+    ]);
+    const tagStack = [];
+    const tagRe = /<(\/?)([A-Za-z][A-Za-z0-9:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+    let tm;
+    while ((tm = tagRe.exec(htmlOnly)) !== null) {
+      const isClose = tm[1] === "/";
+      const tagName = tm[2].toLowerCase();
+      const attrsRaw = tm[3] || "";
+      const line = offsetToLineNumber(src, tm.index);
+      const selfClosing = /\/\s*$/.test(attrsRaw);
+
+      if (!isClose) {
+        const idRe = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+        let im;
+        while ((im = idRe.exec(attrsRaw)) !== null) {
+          const idVal = (im[1] ?? im[2] ?? im[3] ?? "").trim();
+          if (!idVal) continue;
+          if (seenIds.has(idVal)) {
+            issues.push({
+              severity: "error",
+              line,
+              rule: "duplicate-id",
+              message: `id="${idVal}" が重複しています（最初の定義: Line ${seenIds.get(idVal)}）`
+            });
+          } else {
+            seenIds.set(idVal, line);
+          }
+        }
+        if (tagName === "img" && !/\balt\s*=/i.test(attrsRaw)) {
+          issues.push({ severity: "warn", line, rule: "img-alt", message: "<img> タグに alt 属性がありません" });
+        }
+        if (!selfClosing && !voidTags.has(tagName) && tagName !== "script" && tagName !== "style") {
+          tagStack.push({ name: tagName, line });
+        }
+      } else {
+        if (voidTags.has(tagName) || tagName === "script" || tagName === "style") continue;
+        if (tagStack.length === 0) {
+          issues.push({ severity: "error", line, rule: "extra-close", message: `開始タグのない閉じタグ </${tagName}> があります` });
+        } else {
+          const top = tagStack[tagStack.length - 1];
+          if (top.name === tagName) {
+            tagStack.pop();
+          } else {
+            let foundIdx = -1;
+            for (let si = tagStack.length - 2; si >= 0; si--) {
+              if (tagStack[si].name === tagName) { foundIdx = si; break; }
+            }
+            if (foundIdx !== -1) {
+              while (tagStack.length - 1 > foundIdx) {
+                const unclosed = tagStack.pop();
+                issues.push({ severity: "error", line: unclosed.line, rule: "unclosed-tag", message: `<${unclosed.name}> が </${tagName}> より前で閉じられていません` });
+              }
+              tagStack.pop();
+            } else {
+              issues.push({ severity: "error", line, rule: "tag-mismatch", message: `閉じタグ </${tagName}> が開いている <${top.name}> (Line ${top.line}) と一致しません` });
+            }
+          }
+        }
+      }
+    }
+
+    for (const unclosed of tagStack) {
+      issues.push({ severity: "error", line: unclosed.line, rule: "unclosed-tag", message: `<${unclosed.name}> が閉じられていません` });
+    }
+    return { issues };
+  }
+
+  function runHtmlStaticLint() {
+    if (!isHtmlLang(getActiveLang())) return;
+    const code = el.codeEditor ? el.codeEditor.value : "";
+    const { issues } = lintHtmlSource(code);
+    const errCount = issues.filter(i => i.severity === "error").length;
+    const warnCount = issues.filter(i => i.severity === "warn").length;
+
+    const tab = getActiveTab();
+    if (tab) {
+      tab.diagnostics = issues
+        .filter(i => i.line)
+        .map(i => ({ line: i.line, col: 1, severity: i.severity === "error" ? "error" : "warning", message: i.message }));
+      updateLineNumbers();
+    }
+
+    if (el.htmlLintBadge) {
+      if (issues.length === 0) {
+        el.htmlLintBadge.textContent = "OK";
+        el.htmlLintBadge.className = "html-tool-badge pass";
+      } else {
+        el.htmlLintBadge.textContent = String(issues.length);
+        el.htmlLintBadge.className = "html-tool-badge " + (errCount > 0 ? "fail" : "warn");
+      }
+    }
+    if (el.htmlLintSummary) {
+      el.htmlLintSummary.textContent = issues.length === 0
+        ? "チェック完了: 問題なし"
+        : `エラー ${errCount} 件 / 警告 ${warnCount} 件`;
+    }
+    if (el.htmlLintList) {
+      if (issues.length === 0) {
+        el.htmlLintList.innerHTML = `<div class="html-lint-row"><span class="badge badge-AC">OK</span><span class="html-lint-msg">HTML 構造・アクセシビリティの問題は見つかりませんでした。</span></div>`;
+      } else {
+        el.htmlLintList.innerHTML = issues.map(i => `
+          <div class="html-lint-row">
+            <span class="badge ${i.severity === "error" ? "badge-RE" : "badge-WA"}" style="font-size:10px;padding:1px 6px;">${i.severity === "error" ? "ERR" : "WARN"}</span>
+            <button type="button" class="diag-jump-link" data-line="${i.line || 1}" data-col="1">Line ${i.line || 1}</button>
+            <span class="html-lint-msg">${escapeHtml(i.message)}</span>
+          </div>
+        `).join("");
+      }
+    }
+  }
+
+  function switchHtmlToolTab(tabId) {
+    document.querySelectorAll(".html-tool-tab").forEach(b => b.classList.toggle("active", b.dataset.htmlToolTab === tabId));
+    document.querySelectorAll(".html-tool-pane").forEach(p => p.classList.toggle("active", p.id === tabId));
+    if (el.htmlToolsPane && el.htmlToolsPane.classList.contains("collapsed")) {
+      el.htmlToolsPane.classList.remove("collapsed");
+      if (el.htmlToggleToolsBtn) el.htmlToggleToolsBtn.textContent = "▾";
+    }
+    if (tabId === "htmlLintTabPane") runHtmlStaticLint();
+  }
+
+  function createFreshPreviewIframe(srcdoc = null) {
+    if (!el.htmlPreviewFrameWrap) return null;
+    const fresh = document.createElement("iframe");
+    fresh.id = "htmlPreviewFrame";
+    fresh.title = "HTML プレビュー";
+    fresh.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups allow-downloads");
+    el.htmlPreviewFrameWrap.replaceChildren(fresh);
+    el.htmlPreviewFrame = fresh;
+    if (srcdoc !== null) {
+      fresh.srcdoc = srcdoc;
+    }
+    return fresh;
+  }
+
+  function renderHtmlPreview(force = false) {
+    if (!isHtmlLang(getActiveLang()) || !el.htmlPreviewFrameWrap) return;
+    htmlPreviewToken++;
+    htmlPreviewReady = false;
+    htmlPreviewReadyWaiters = [];
+    htmlConsoleLogs = [];
+    htmlConsoleErrorCount = 0;
+    renderHtmlConsoleList();
+    updateHtmlPreviewStatus("読込中...");
+    htmlPreviewDirty = false;
+    void el.htmlPreviewFrameWrap.offsetWidth;
+    createFreshPreviewIframe(buildHtmlPreviewSrcdoc(el.codeEditor ? el.codeEditor.value : "", htmlPreviewToken));
+    runHtmlStaticLint();
+  }
+
+  function waitForHtmlPreviewReady(timeoutMs = 2500) {
+    if (htmlPreviewReady) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) {
+          done = true;
+          resolve(false);
+        }
+      }, timeoutMs);
+      htmlPreviewReadyWaiters.push(() => {
+        if (!done) {
+          done = true;
+          clearTimeout(timer);
+          resolve(true);
+        }
+      });
+    });
+  }
+
+  function renderHtmlTestResults(payload) {
+    if (!el.htmlTestResults || !el.htmlTestSummary) return;
+    if (payload.compileError) {
+      el.htmlTestSummary.textContent = "テスト構文エラー";
+      if (el.htmlTestBadge) {
+        el.htmlTestBadge.textContent = "ERR";
+        el.htmlTestBadge.className = "html-tool-badge fail";
+      }
+      updateHtmlPreviewStatus("Test Error", "err");
+      el.htmlTestResults.innerHTML = `<div class="html-test-row fail"><div class="html-test-row-head"><span class="badge badge-RE">ERR</span><span class="html-test-name">テストスクリプト エラー</span></div><div class="html-test-err">${escapeHtml(payload.compileError)}</div></div>`;
+      return;
+    }
+    const results = Array.isArray(payload.results) ? payload.results : [];
+    if (!results.length) {
+      el.htmlTestSummary.textContent = "test() が見つかりませんでした";
+      if (el.htmlTestBadge) {
+        el.htmlTestBadge.textContent = "0";
+        el.htmlTestBadge.className = "html-tool-badge warn";
+      }
+      el.htmlTestResults.innerHTML = `<div class="empty-msg"><code>test("名前", () =&gt; { ... })</code> でテストケースを記述してください。</div>`;
+      return;
+    }
+    const passCount = results.filter(r => r.pass).length;
+    const total = results.length;
+    const allPass = passCount === total;
+    el.htmlTestSummary.textContent = allPass ? `PASS ${passCount}/${total}` : `FAIL ${total - passCount}/${total}`;
+    if (el.htmlTestBadge) {
+      el.htmlTestBadge.textContent = `${passCount}/${total}`;
+      el.htmlTestBadge.className = "html-tool-badge " + (allPass ? "pass" : "fail");
+    }
+    updateHtmlPreviewStatus(allPass ? `PASS ${passCount}/${total}` : `FAIL ${passCount}/${total}`, allPass ? "ok" : "err");
+    el.htmlTestResults.innerHTML = results.map(r => `
+      <div class="html-test-row ${r.pass ? "pass" : "fail"}">
+        <div class="html-test-row-head">
+          <span class="badge ${r.pass ? "badge-AC" : "badge-WA"}" style="font-size:10px;padding:1px 6px;">${r.pass ? "PASS" : "FAIL"}</span>
+          <span class="html-test-name">${escapeHtml(r.name)}</span>
+          <span class="html-test-time">${r.ms}ms</span>
+        </div>
+        ${r.error ? `<div class="html-test-err">${escapeHtml(r.error)}</div>` : ""}
+      </div>
+    `).join("");
+  }
+
+  async function runHtmlTests() {
+    if (!isHtmlLang(getActiveLang()) || !el.htmlPreviewFrame) return;
+    switchHtmlToolTab("htmlTestTabPane");
+    const testCode = el.htmlTestEditor ? el.htmlTestEditor.value : "";
+    if (!testCode.trim()) {
+      if (el.htmlTestSummary) el.htmlTestSummary.textContent = "テストコードが空です";
+      if (el.htmlTestResults) {
+        el.htmlTestResults.innerHTML = `<div class="empty-msg">左側のテストエディタにテストを記述するか、「テンプレ挿入」を押してください。</div>`;
+      }
+      return;
+    }
+    if (el.htmlTestSummary) el.htmlTestSummary.textContent = "テスト実行中...";
+    if (el.htmlTestResults) el.htmlTestResults.innerHTML = `<div class="empty-msg">プレビューを再構築してテストを実行中...</div>`;
+    renderHtmlPreview(true);
+    await waitForHtmlPreviewReady(2500);
+    const runId = ++htmlPendingTestRunId;
+    if (el.htmlPreviewFrame.contentWindow) {
+      el.htmlPreviewFrame.contentWindow.postMessage({
+        __kcompilerHtmlCmd: "runTests",
+        token: htmlPreviewToken,
+        runId,
+        testCode
+      }, "*");
+      setTimeout(() => {
+        if (htmlPendingTestRunId === runId && el.htmlTestSummary && el.htmlTestSummary.textContent === "テスト実行中...") {
+          el.htmlTestSummary.textContent = "テスト応答タイムアウト";
+          if (el.htmlTestResults) {
+            el.htmlTestResults.innerHTML = `<div class="html-test-row fail"><div class="html-test-err">プレビューからの応答がタイムアウトしました。</div></div>`;
+          }
+        }
+      }, 6000);
+    }
+  }
+
+  window.addEventListener("message", (e) => {
+    if (!el.htmlPreviewFrame || e.source !== el.htmlPreviewFrame.contentWindow) return;
+    const d = e.data;
+    if (!d || d.__kcompilerHtml !== true || d.token !== htmlPreviewToken) return;
+    if (d.type === "ready") {
+      htmlPreviewReady = true;
+      updateHtmlPreviewStatus(htmlConsoleErrorCount > 0 ? `Error (${htmlConsoleErrorCount})` : "Live", htmlConsoleErrorCount > 0 ? "err" : "ok");
+      const waiters = htmlPreviewReadyWaiters.splice(0);
+      waiters.forEach(fn => fn());
+    } else if (d.type === "console") {
+      pushHtmlConsoleEntry(d.level || "log", d.text || "");
+      if (d.level === "error") updateHtmlPreviewStatus(`Error (${htmlConsoleErrorCount})`, "err");
+    } else if (d.type === "consoleClear") {
+      htmlConsoleLogs = [];
+      htmlConsoleErrorCount = 0;
+      renderHtmlConsoleList();
+    } else if (d.type === "error") {
+      pushHtmlConsoleEntry("error", d.text || "Error");
+      updateHtmlPreviewStatus(`Error (${htmlConsoleErrorCount})`, "err");
+    } else if (d.type === "evalResult") {
+      pushHtmlConsoleEntry(d.ok ? "result" : "error", d.ok ? ("← " + d.text) : d.text);
+    } else if (d.type === "testResults") {
+      if (d.runId === htmlPendingTestRunId) {
+        htmlPendingTestRunId++;
+        renderHtmlTestResults(d);
+      }
+    }
+  });
+
+  // Drag resize bottom dock, side drawer, HTML preview split, and HTML tools height
   let resizing = false;
+  let resizingDrawer = false;
+  let resizingPreview = false;
+  let resizingHtmlTools = false;
   el.resizeHandle.addEventListener("mousedown", (e) => {
     resizing = true;
     document.body.style.userSelect = "none";
+    document.body.classList.add("dragging-split");
     e.preventDefault();
   });
+  if (el.previewResizeHandle) {
+    el.previewResizeHandle.addEventListener("mousedown", (e) => {
+      resizingPreview = true;
+      document.body.style.userSelect = "none";
+      document.body.classList.add("dragging-split");
+      e.preventDefault();
+    });
+  }
+  if (el.htmlToolsResizeHandle) {
+    el.htmlToolsResizeHandle.addEventListener("mousedown", (e) => {
+      resizingHtmlTools = true;
+      document.body.style.userSelect = "none";
+      document.body.classList.add("dragging-split");
+      e.preventDefault();
+    });
+  }
   window.addEventListener("mousemove", (e) => {
     const z = pageZoom || 1;
     if (resizing) {
@@ -7745,27 +9455,59 @@ int main() {
       const maxW = Math.max(260, (window.innerWidth / z) * 0.65);
       const clampedW = Math.max(180, Math.min(maxW, (e.clientX - rect.left) / z));
       el.sideDrawer.style.width = `${clampedW}px`;
+    } else if (resizingPreview && el.editorStageSplit && el.htmlPreviewPane) {
+      const rect = el.editorStageSplit.getBoundingClientRect();
+      const stageW = rect.width / z;
+      const newW = (rect.right - e.clientX) / z;
+      const maxW = Math.max(300, stageW * 0.75);
+      const clampedW = Math.max(280, Math.min(maxW, newW));
+      el.htmlPreviewPane.style.width = `${clampedW}px`;
+    } else if (resizingHtmlTools && el.htmlPreviewPane && el.htmlToolsPane) {
+      const rect = el.htmlPreviewPane.getBoundingClientRect();
+      const paneH = rect.height / z;
+      const newH = (rect.bottom - e.clientY) / z;
+      const clampedH = Math.max(110, Math.min(Math.max(150, paneH * 0.65), newH));
+      el.htmlToolsPane.classList.remove("collapsed");
+      if (el.htmlToggleToolsBtn) el.htmlToggleToolsBtn.textContent = "▾";
+      el.htmlToolsPane.style.height = `${clampedH}px`;
     }
   });
   window.addEventListener("mouseup", () => {
     if (resizing) {
       resizing = false;
       document.body.style.userSelect = "";
+      document.body.classList.remove("dragging-split");
     }
     if (resizingDrawer) {
       resizingDrawer = false;
       el.sideDrawer.classList.remove("resizing");
       document.body.style.userSelect = "";
+      document.body.classList.remove("dragging-split");
       try { localStorage.setItem("aegis_drawer_width", el.sideDrawer.style.width); } catch {}
+    }
+    if (resizingPreview) {
+      resizingPreview = false;
+      document.body.style.userSelect = "";
+      document.body.classList.remove("dragging-split");
+      try {
+        if (el.htmlPreviewPane && el.htmlPreviewPane.style.width) {
+          localStorage.setItem(HTML_PREVIEW_WIDTH_KEY, el.htmlPreviewPane.style.width);
+        }
+      } catch {}
+    }
+    if (resizingHtmlTools) {
+      resizingHtmlTools = false;
+      document.body.style.userSelect = "";
+      document.body.classList.remove("dragging-split");
     }
   });
 
   // Drag resize side drawer width
-  let resizingDrawer = false;
   el.drawerResizeHandle.addEventListener("mousedown", (e) => {
     resizingDrawer = true;
     el.sideDrawer.classList.add("resizing");
     document.body.style.userSelect = "none";
+    document.body.classList.add("dragging-split");
     e.preventDefault();
   });
   try {
@@ -7851,29 +9593,30 @@ int main() {
   });
 
   function sanitizeSaveFilename(rawName, lang) {
-    const isC = lang === "c17";
-    const defaultExt = isC ? ".c" : ".cpp";
-    const fallbackName = isC ? "main.c" : "main.cpp";
+    const ext = getDefaultExtForLang(lang);
+    const fallbackName = isHtmlLang(lang) ? "index.html" : (lang === "c17" ? "main.c" : "main.cpp");
     let cleaned = String(rawName ?? "")
       .trim()
       .replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_")
       .replace(/^\.+/, "")
       .replace(/[\s.]+$/, "");
     if (!cleaned) return fallbackName;
-    if (/\.(cpp|cc|cxx|c\+\+|hpp|hh|h|c|txt)$/i.test(cleaned)) {
+    if (/\.(cpp|cc|cxx|c\+\+|hpp|hh|h|c|html|htm|txt)$/i.test(cleaned)) {
       return cleaned;
     }
-    return cleaned + defaultExt;
+    return cleaned + ext;
   }
 
   function syncFilenameExtensionForLang(filename, lang) {
-    const isC = lang === "c17";
     const base = sanitizeSaveFilename(filename, lang);
-    if (isC && /\.(cpp|cc|cxx|c\+\+)$/i.test(base)) {
-      return base.replace(/\.(cpp|cc|cxx|c\+\+)$/i, ".c");
+    if (isHtmlLang(lang) && /\.(cpp|cc|cxx|c\+\+|c)$/i.test(base)) {
+      return base.replace(/\.(cpp|cc|cxx|c\+\+|c)$/i, ".html");
     }
-    if (!isC && /\.c$/i.test(base)) {
-      return base.replace(/\.c$/i, ".cpp");
+    if (lang === "c17" && /\.(cpp|cc|cxx|c\+\+|html|htm)$/i.test(base)) {
+      return base.replace(/\.(cpp|cc|cxx|c\+\+|html|htm)$/i, ".c");
+    }
+    if (!isHtmlLang(lang) && lang !== "c17" && /\.(c|html|htm)$/i.test(base)) {
+      return base.replace(/\.(c|html|htm)$/i, ".cpp");
     }
     return base;
   }
@@ -7891,7 +9634,8 @@ int main() {
   }
 
   function downloadCodeToPc(code, filename) {
-    const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+    const mime = /\.html?$/i.test(filename) ? "text/html;charset=utf-8" : "text/plain;charset=utf-8";
+    const blob = new Blob([code], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -7993,14 +9737,37 @@ int main() {
   el.langSelect.addEventListener("change", () => {
     const tab = getActiveTab();
     if (tab) {
-      tab.lang = el.langSelect.value;
-      tab.name = syncFilenameExtensionForLang(tab.name, tab.lang);
+      const prevLang = tab.lang;
+      const nextLang = el.langSelect.value;
+      if (!isHtmlLang(prevLang) && isHtmlLang(nextLang)) {
+        const trimmed = (tab.code || "").trim();
+        if (trimmed === "" || tab.code === PLAYGROUND_CODE || tab.code === getEffectiveTemplate(prevLang)) {
+          tab.code = getEffectiveTemplate("html");
+          if (el.codeEditor) el.codeEditor.value = tab.code;
+        }
+        if (typeof tab.htmlTests !== "string" || tab.htmlTests === "") {
+          tab.htmlTests = DEFAULT_HTML_TESTS;
+        }
+      } else if (isHtmlLang(prevLang) && !isHtmlLang(nextLang)) {
+        const trimmed = (tab.code || "").trim();
+        if (trimmed === "" || tab.code === HTML_PLAYGROUND_CODE || tab.code === getEffectiveTemplate("html")) {
+          tab.code = getEffectiveTemplate(nextLang);
+          if (el.codeEditor) el.codeEditor.value = tab.code;
+        }
+      }
+      tab.lang = nextLang;
+      tab.name = syncFilenameExtensionForLang(tab.name, nextLang);
+      tab.diagnostics = [];
       currentFilename = tab.name;
+      applyLanguageModeUi(nextLang);
+      updateLineNumbers();
       renderFileTabs();
       populateStressSelectors();
       saveWorkspace();
     } else {
       setCurrentFilename(syncFilenameExtensionForLang(currentFilename, el.langSelect.value));
+      applyLanguageModeUi(el.langSelect.value);
+      updateLineNumbers();
     }
   });
 
@@ -8014,18 +9781,11 @@ int main() {
     el.engineSelect.addEventListener("change", () => {
       const val = getSelectedEngine();
       try { localStorage.setItem(ENGINE_STORAGE_KEY, val); } catch {}
-      if (val === "wasm") {
-        if (compilerToolchainReady) {
-          updateEngineStatusPill("Clang 21 WASM 準備完了", false);
-        } else {
-          updateEngineStatusPill("Clang 21 WASM 読込中...", true);
-          getCompilerWorker().postMessage({ type: "preload" });
-        }
-      } else if (val === "cloud") {
-        updateEngineStatusPill("Cloud GCC 14 (ネイティブ)", false);
-      } else {
-        updateEngineStatusPill(cloudReachable ? "Cloud GCC 14 (オンライン)" : "Cloud GCC 14 (自動)", false);
+      if (val === "wasm" && !compilerToolchainReady) {
+        updateEngineStatusPill("Clang 21 WASM 読込中...", true);
+        getCompilerWorker().postMessage({ type: "preload" });
       }
+      refreshEngineStatusPill();
     });
   }
 
@@ -8079,13 +9839,25 @@ int main() {
     if (el.tplMenuBtn) el.tplMenuBtn.setAttribute("aria-expanded", "false");
   }
 
-  function saveCustomTemplate(text) {
+  function saveCustomTemplate(text, lang = getActiveLang()) {
+    if (isHtmlLang(lang)) {
+      customHtmlTemplate = String(text ?? "");
+      try { localStorage.setItem(HTML_TEMPLATE_STORAGE_KEY, customHtmlTemplate); } catch {}
+      showToast("✓ HTML カスタムテンプレートを保存しました");
+      return;
+    }
     customTemplate = String(text ?? "");
     try { localStorage.setItem(TEMPLATE_STORAGE_KEY, customTemplate); } catch {}
     if (el.dockMetrics) el.dockMetrics.textContent = "カスタムテンプレートを保存しました";
   }
 
-  function resetCustomTemplate() {
+  function resetCustomTemplate(lang = getActiveLang()) {
+    if (isHtmlLang(lang)) {
+      customHtmlTemplate = null;
+      try { localStorage.removeItem(HTML_TEMPLATE_STORAGE_KEY); } catch {}
+      showToast("HTML 初期テンプレートにリセットしました");
+      return;
+    }
     customTemplate = null;
     try { localStorage.removeItem(TEMPLATE_STORAGE_KEY); } catch {}
     if (el.dockMetrics) el.dockMetrics.textContent = "初期テンプレートにリセットしました";
@@ -8094,7 +9866,7 @@ int main() {
   function openTemplateModal() {
     if (!el.templateModal || !el.templateEditorTextarea) return;
     closeTplMenu();
-    el.templateEditorTextarea.value = getEffectiveTemplate();
+    el.templateEditorTextarea.value = getEffectiveTemplate(getActiveLang());
     el.templateModal.classList.add("open");
     el.templateModal.setAttribute("aria-hidden", "false");
     el.templateEditorTextarea.focus();
@@ -8123,7 +9895,7 @@ int main() {
   if (el.saveTemplateBtn) {
     el.saveTemplateBtn.addEventListener("click", () => {
       closeTplMenu();
-      saveCustomTemplate(el.codeEditor.value);
+      saveCustomTemplate(el.codeEditor.value, getActiveLang());
     });
   }
   if (el.openTemplateModalBtn) {
@@ -8132,7 +9904,7 @@ int main() {
   if (el.resetTemplateBtn) {
     el.resetTemplateBtn.addEventListener("click", () => {
       closeTplMenu();
-      resetCustomTemplate();
+      resetCustomTemplate(getActiveLang());
     });
   }
   if (el.closeTemplateModalBtn) el.closeTemplateModalBtn.addEventListener("click", () => closeTemplateModal(true));
@@ -8149,13 +9921,14 @@ int main() {
   }
   if (el.modalResetDefaultTplBtn) {
     el.modalResetDefaultTplBtn.addEventListener("click", () => {
-      if (el.templateEditorTextarea) el.templateEditorTextarea.value = PLAYGROUND_CODE;
-      resetCustomTemplate();
+      const lang = getActiveLang();
+      if (el.templateEditorTextarea) el.templateEditorTextarea.value = isHtmlLang(lang) ? HTML_PLAYGROUND_CODE : PLAYGROUND_CODE;
+      resetCustomTemplate(lang);
     });
   }
   if (el.saveTemplateModalBtn) {
     el.saveTemplateModalBtn.addEventListener("click", () => {
-      if (el.templateEditorTextarea) saveCustomTemplate(el.templateEditorTextarea.value);
+      if (el.templateEditorTextarea) saveCustomTemplate(el.templateEditorTextarea.value, getActiveLang());
       closeTemplateModal(true);
     });
   }
@@ -8258,9 +10031,7 @@ int main() {
     const code = el.codeEditor.value;
     el.codeEditor.value = code.slice(0, m.start) + repl + code.slice(m.end);
     el.codeEditor.setSelectionRange(m.start + repl.length, m.start + repl.length);
-    const tab = getActiveTab();
-    if (tab) { tab.code = el.codeEditor.value; saveWorkspace(); }
-    updateLineNumbers();
+    onEditorContentChanged();
     recomputeFindMatches(true);
   }
 
@@ -8277,9 +10048,7 @@ int main() {
     }
     nextCode += code.slice(last);
     el.codeEditor.value = nextCode;
-    const tab = getActiveTab();
-    if (tab) { tab.code = nextCode; saveWorkspace(); }
-    updateLineNumbers();
+    onEditorContentChanged();
     recomputeFindMatches(false);
   }
 
@@ -8402,7 +10171,9 @@ int main() {
     applyEpsMode("exact");
     setDrawerOpen(true);
     if (el.sideDrawer) el.sideDrawer.style.width = "";
+    if (el.htmlPreviewPane) el.htmlPreviewPane.style.width = "";
     try { localStorage.removeItem("aegis_drawer_width"); } catch {}
+    try { localStorage.removeItem(HTML_PREVIEW_WIDTH_KEY); } catch {}
   }
 
   if (el.openSettingsBtn) {
@@ -8526,7 +10297,7 @@ int main() {
   });
 
   el.loadTemplateBtn.addEventListener("click", () => {
-    const tpl = getEffectiveTemplate();
+    const tpl = getEffectiveTemplate(getActiveLang());
     el.codeEditor.value = tpl;
     const tab = getActiveTab();
     if (tab) {
@@ -8534,7 +10305,7 @@ int main() {
       tab.diagnostics = [];
       saveWorkspace();
     }
-    updateLineNumbers();
+    onEditorContentChanged();
     hideSuggest();
   });
 
@@ -8746,6 +10517,7 @@ int main() {
     }
 
     if (key === "<") {
+      if (isHtmlLang(getActiveLang())) return null;
       if (lexState === "NORMAL" && /^[ \t]*#\s*include[ \t]*$/.test(lineBefore) && (!nextChar || /\s/.test(nextChar))) {
         return { type: "pair", insert: "<>", caretOffset: 1, triggerHeaderSuggest: true };
       }
@@ -8756,6 +10528,7 @@ int main() {
     }
 
     if (key === ">") {
+      if (isHtmlLang(getActiveLang())) return null;
       if (lexState === "NORMAL" && nextChar === ">" && hasUnmatchedAngleBracketOnLine(lineBefore)) {
         return { type: "skip", caretPos: start + 1 };
       }
@@ -8802,9 +10575,28 @@ int main() {
     if (el.findBar && el.findBar.classList.contains("open")) {
       recomputeFindMatches(false);
     }
+    if (isHtmlLang(getActiveLang())) {
+      htmlPreviewDirty = true;
+      clearTimeout(htmlPreviewTimer);
+      htmlPreviewTimer = setTimeout(() => {
+        if (isHtmlLang(getActiveLang())) {
+          if (htmlAutoReload) renderHtmlPreview(false);
+          else runHtmlStaticLint();
+        }
+      }, 300);
+    }
   }
 
-  function toggleLineComments(code, start, end) {
+  function detectHtmlCommentContext(code, pos) {
+    const before = code.slice(0, pos);
+    const lastScriptOpen = before.search(/<script\b[^>]*>(?![\s\S]*<\/script>)/i);
+    if (lastScriptOpen !== -1) return "js";
+    const lastStyleOpen = before.search(/<style\b[^>]*>(?![\s\S]*<\/style>)/i);
+    if (lastStyleOpen !== -1) return "css";
+    return "html";
+  }
+
+  function toggleLineComments(code, start, end, lang = "gnu++20") {
     const lineStart = code.lastIndexOf("\n", start - 1) + 1;
     let lineEnd = code.indexOf("\n", end);
     if (lineEnd === -1) lineEnd = code.length;
@@ -8814,6 +10606,47 @@ int main() {
     const block = code.slice(lineStart, lineEnd);
     const lines = block.split("\n");
     const nonEmpty = lines.filter(l => l.trim().length > 0);
+
+    if (isHtmlLang(lang)) {
+      const ctx = detectHtmlCommentContext(code, lineStart);
+      if (ctx === "html") {
+        const allHtmlCommented = nonEmpty.length > 0 && nonEmpty.every(l => /^[ \t]*<!--[\s\S]*-->[ \t]*$/.test(l));
+        const newLines = allHtmlCommented
+          ? lines.map(l => l.replace(/^([ \t]*)<!-- ?([\s\S]*?) ?-->([ \t]*)$/, "$1$2$3"))
+          : lines.map(l => {
+              if (lines.length > 1 && l.trim().length === 0) return l;
+              const m = l.match(/^([ \t]*)(.*)$/);
+              return (m ? m[1] : "") + "<!-- " + (m ? m[2] : l) + " -->";
+            });
+        const replacement = newLines.join("\n");
+        const nextCode = code.slice(0, lineStart) + replacement + code.slice(lineEnd);
+        const delta = replacement.length - block.length;
+        return {
+          code: nextCode,
+          selStart: start === end ? Math.max(lineStart, start + delta) : lineStart,
+          selEnd: start === end ? Math.max(lineStart, start + delta) : lineStart + replacement.length
+        };
+      }
+      if (ctx === "css") {
+        const allCssCommented = nonEmpty.length > 0 && nonEmpty.every(l => /^[ \t]*\/\*[\s\S]*\*\/[ \t]*$/.test(l));
+        const newLines = allCssCommented
+          ? lines.map(l => l.replace(/^([ \t]*)\/\* ?([\s\S]*?) ?\*\/([ \t]*)$/, "$1$2$3"))
+          : lines.map(l => {
+              if (lines.length > 1 && l.trim().length === 0) return l;
+              const m = l.match(/^([ \t]*)(.*)$/);
+              return (m ? m[1] : "") + "/* " + (m ? m[2] : l) + " */";
+            });
+        const replacement = newLines.join("\n");
+        const nextCode = code.slice(0, lineStart) + replacement + code.slice(lineEnd);
+        const delta = replacement.length - block.length;
+        return {
+          code: nextCode,
+          selStart: start === end ? Math.max(lineStart, start + delta) : lineStart,
+          selEnd: start === end ? Math.max(lineStart, start + delta) : lineStart + replacement.length
+        };
+      }
+    }
+
     const allCommented = nonEmpty.length > 0 && nonEmpty.every(l => /^[ \t]*\/\//.test(l));
 
     let newLines;
@@ -8937,7 +10770,7 @@ int main() {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "/" || e.code === "Slash")) {
       e.preventDefault();
       hideSuggest();
-      const res = toggleLineComments(el.codeEditor.value, el.codeEditor.selectionStart, el.codeEditor.selectionEnd);
+      const res = toggleLineComments(el.codeEditor.value, el.codeEditor.selectionStart, el.codeEditor.selectionEnd, getActiveLang());
       el.codeEditor.value = res.code;
       el.codeEditor.setSelectionRange(res.selStart, res.selEnd);
       onEditorContentChanged();
@@ -9288,10 +11121,20 @@ int main() {
     });
   }
 
-  // Submission clean code copy
+  // Submission clean code copy (C/C++) / Clean HTML copy (HTML)
+  function cleanHtmlForCopy(code) {
+    return String(code ?? "").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
+
   if (el.copySubmitBtn) {
     el.copySubmitBtn.addEventListener("click", () => {
       const orig = el.codeEditor.value;
+      if (isHtmlLang(getActiveLang())) {
+        const cleaned = cleanHtmlForCopy(orig);
+        copyTextToClipboard(cleaned, el.copySubmitBtn);
+        showToast("✓ HTML コードをコピーしました");
+        return;
+      }
       const cleaned = formatCodeForSubmission(orig);
       copyTextToClipboard(cleaned, el.copySubmitBtn);
       if (el.dockMetrics) {
@@ -9352,7 +11195,7 @@ int main() {
     });
   }
 
-  // Gutter click & Compiler output jump links
+  // Gutter click & Compiler/HTML-Lint output jump links
   if (el.lineNumbers) {
     el.lineNumbers.addEventListener("click", (e) => {
       const gline = e.target.closest(".gutter-line[data-line]");
@@ -9369,19 +11212,150 @@ int main() {
       }
     });
   }
+  if (el.htmlLintList) {
+    el.htmlLintList.addEventListener("click", (e) => {
+      const link = e.target.closest(".diag-jump-link");
+      if (link) {
+        jumpToEditorLocation(link.dataset.line, link.dataset.col || 1);
+      }
+    });
+  }
 
   // Run buttons
   el.runCustomBtn.addEventListener("click", () => execute("single"));
   if (el.runAllCasesBtn) el.runAllCasesBtn.addEventListener("click", () => execute("all"));
   el.refreshAuditBtn.addEventListener("click", () => { auditLogs.length = 0; renderAudit(); });
 
+  // HTML Preview, Test Runner, Console REPL & Lint Listeners
+  if (el.htmlRunBtn) {
+    el.htmlRunBtn.addEventListener("click", () => {
+      renderHtmlPreview(true);
+      showToast("▶ プレビューを更新しました");
+    });
+  }
+  if (el.htmlAutoReloadToggle) {
+    el.htmlAutoReloadToggle.checked = htmlAutoReload;
+    el.htmlAutoReloadToggle.addEventListener("change", () => {
+      htmlAutoReload = !!el.htmlAutoReloadToggle.checked;
+      try { localStorage.setItem(HTML_AUTO_RELOAD_KEY, htmlAutoReload ? "1" : "0"); } catch {}
+      if (htmlAutoReload && htmlPreviewDirty && isHtmlLang(getActiveLang())) {
+        renderHtmlPreview(true);
+      }
+    });
+  }
+  if (el.htmlViewportSelect && el.htmlPreviewFrameWrap) {
+    el.htmlViewportSelect.addEventListener("change", () => {
+      const vp = el.htmlViewportSelect.value;
+      if (vp === "full") {
+        el.htmlPreviewFrameWrap.style.width = "100%";
+        el.htmlPreviewFrameWrap.classList.remove("framed");
+        el.htmlPreviewFrameWrap.removeAttribute("data-vp-label");
+      } else {
+        el.htmlPreviewFrameWrap.style.width = `${vp}px`;
+        el.htmlPreviewFrameWrap.classList.add("framed");
+        el.htmlPreviewFrameWrap.setAttribute("data-vp-label", `${vp}px`);
+      }
+    });
+  }
+  if (el.htmlOpenNewTabBtn) {
+    el.htmlOpenNewTabBtn.addEventListener("click", () => {
+      const htmlText = el.codeEditor ? el.codeEditor.value : "";
+      const blobUrl = URL.createObjectURL(new Blob([htmlText], { type: "text/html;charset=utf-8" }));
+      window.open(blobUrl, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    });
+  }
+  document.querySelectorAll(".html-tool-tab").forEach(btn => {
+    btn.addEventListener("click", () => switchHtmlToolTab(btn.dataset.htmlToolTab));
+  });
+  if (el.htmlToggleToolsBtn && el.htmlToolsPane) {
+    el.htmlToggleToolsBtn.addEventListener("click", () => {
+      const isCollapsed = el.htmlToolsPane.classList.toggle("collapsed");
+      el.htmlToggleToolsBtn.textContent = isCollapsed ? "▴" : "▾";
+    });
+  }
+  if (el.htmlRunTestsBtn) {
+    el.htmlRunTestsBtn.addEventListener("click", () => runHtmlTests());
+  }
+  if (el.htmlInsertSampleTestBtn && el.htmlTestEditor) {
+    el.htmlInsertSampleTestBtn.addEventListener("click", () => {
+      el.htmlTestEditor.value = DEFAULT_HTML_TESTS;
+      const tab = getActiveTab();
+      if (tab) {
+        tab.htmlTests = DEFAULT_HTML_TESTS;
+        saveWorkspace();
+      }
+      el.htmlTestEditor.focus();
+      showToast("✓ サンプルテストコードを挿入しました");
+    });
+  }
+  if (el.htmlTestEditor) {
+    el.htmlTestEditor.addEventListener("input", () => {
+      const tab = getActiveTab();
+      if (tab) {
+        tab.htmlTests = el.htmlTestEditor.value;
+        saveWorkspace();
+      }
+    });
+    el.htmlTestEditor.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runHtmlTests();
+      }
+    });
+  }
+  if (el.htmlClearConsoleBtn) {
+    el.htmlClearConsoleBtn.addEventListener("click", () => {
+      htmlConsoleLogs = [];
+      htmlConsoleErrorCount = 0;
+      renderHtmlConsoleList();
+    });
+  }
+  if (el.htmlConsoleForm && el.htmlConsoleInput) {
+    el.htmlConsoleForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const expr = el.htmlConsoleInput.value.trim();
+      if (!expr) return;
+      htmlConsoleHistory.unshift(expr);
+      if (htmlConsoleHistory.length > 50) htmlConsoleHistory.pop();
+      htmlConsoleHistoryIdx = -1;
+      pushHtmlConsoleEntry("cmd", "> " + expr);
+      if (el.htmlPreviewFrame && el.htmlPreviewFrame.contentWindow) {
+        el.htmlPreviewFrame.contentWindow.postMessage({
+          __kcompilerHtmlCmd: "evalConsole",
+          token: htmlPreviewToken,
+          expr
+        }, "*");
+      } else {
+        pushHtmlConsoleEntry("error", "プレビューが読み込まれていません。");
+      }
+      el.htmlConsoleInput.value = "";
+    });
+    el.htmlConsoleInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") {
+        if (!htmlConsoleHistory.length) return;
+        e.preventDefault();
+        htmlConsoleHistoryIdx = Math.min(htmlConsoleHistory.length - 1, htmlConsoleHistoryIdx + 1);
+        el.htmlConsoleInput.value = htmlConsoleHistory[htmlConsoleHistoryIdx] || "";
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        htmlConsoleHistoryIdx = Math.max(-1, htmlConsoleHistoryIdx - 1);
+        el.htmlConsoleInput.value = htmlConsoleHistoryIdx >= 0 ? (htmlConsoleHistory[htmlConsoleHistoryIdx] || "") : "";
+      }
+    });
+  }
+  if (el.htmlRunLintBtn) {
+    el.htmlRunLintBtn.addEventListener("click", () => runHtmlStaticLint());
+  }
+
   // Problem Memo & Auto Sample Extractor
   let autoExtractTimer = null;
   function runAutoExtractFromMemo() {
     if (!autoExtractEnabled) return;
+    const tab = getActiveTab();
+    if (tab && isHtmlLang(tab.lang)) return;
     const pairs = extractSamplesFromMemo(el.problemMemo.value);
     if (!pairs.length) return;
-    const tab = getActiveTab();
     if (tab) {
       tab.cases = pairs.map(p => createDefaultCase(p.name, p.input, p.expected));
       tab.activeCaseId = tab.cases[0].id;
@@ -9490,6 +11464,14 @@ int main() {
     if (savedTpl !== null && savedTpl.length > 0) {
       customTemplate = savedTpl;
     }
+    const savedHtmlTpl = localStorage.getItem(HTML_TEMPLATE_STORAGE_KEY);
+    if (savedHtmlTpl !== null && savedHtmlTpl.length > 0) {
+      customHtmlTemplate = savedHtmlTpl;
+    }
+    const savedPreviewW = localStorage.getItem(HTML_PREVIEW_WIDTH_KEY);
+    if (savedPreviewW && el.htmlPreviewPane) {
+      el.htmlPreviewPane.style.width = savedPreviewW;
+    }
     const savedOpt = localStorage.getItem(OPT_STORAGE_KEY);
     if (el.optSelect && (savedOpt === "-O0" || savedOpt === "-O1" || savedOpt === "-O2")) {
       el.optSelect.value = savedOpt;
@@ -9524,23 +11506,27 @@ int main() {
       if (parsed && Array.isArray(parsed.tabs) && parsed.tabs.length > 0) {
         workspace = {
           activeTabId: parsed.activeTabId || parsed.tabs[0].id,
-          tabs: parsed.tabs.map(t => ({
-            id: t.id || makeUid("tab"),
-            name: String(t.name || "main.cpp"),
-            lang: String(t.lang || "gnu++20"),
-            code: typeof t.code === "string" ? t.code : getEffectiveTemplate(),
-            activeCaseId: t.activeCaseId || (t.cases && t.cases[0] ? t.cases[0].id : ""),
-            cases: Array.isArray(t.cases) && t.cases.length > 0
-              ? t.cases.map((c, idx) => ({
-                  id: c.id || makeUid("case"),
-                  name: String(c.name || `Case ${idx + 1}`),
-                  input: String(c.input ?? ""),
-                  expected: String(c.expected ?? ""),
-                  lastVerdict: String(c.lastVerdict || "")
-                }))
-              : [createDefaultCase("Case 1")],
-            diagnostics: []
-          }))
+          tabs: parsed.tabs.map(t => {
+            const tLang = String(t.lang || "gnu++20");
+            return {
+              id: t.id || makeUid("tab"),
+              name: String(t.name || "main.cpp"),
+              lang: tLang,
+              code: typeof t.code === "string" ? t.code : getEffectiveTemplate(tLang),
+              activeCaseId: t.activeCaseId || (t.cases && t.cases[0] ? t.cases[0].id : ""),
+              cases: Array.isArray(t.cases) && t.cases.length > 0
+                ? t.cases.map((c, idx) => ({
+                    id: c.id || makeUid("case"),
+                    name: String(c.name || `Case ${idx + 1}`),
+                    input: String(c.input ?? ""),
+                    expected: String(c.expected ?? ""),
+                    lastVerdict: String(c.lastVerdict || "")
+                  }))
+                : [createDefaultCase("Case 1")],
+              diagnostics: [],
+              htmlTests: typeof t.htmlTests === "string" ? t.htmlTests : (isHtmlLang(tLang) ? DEFAULT_HTML_TESTS : "")
+            };
+          })
         };
       }
     }
@@ -9552,8 +11538,8 @@ int main() {
       const legacyName = localStorage.getItem(FILENAME_STORAGE_KEY);
       if (legacyName) initName = sanitizeSaveFilename(legacyName, "gnu++20");
     } catch {}
-    const initLang = /\.c$/i.test(initName) ? "c17" : "gnu++20";
-    const t0 = createDefaultTab(initName, initLang, getEffectiveTemplate());
+    const initLang = /\.html?$/i.test(initName) ? "html" : (/\.c$/i.test(initName) ? "c17" : "gnu++20");
+    const t0 = createDefaultTab(initName, initLang, getEffectiveTemplate(initLang));
     workspace = { activeTabId: t0.id, tabs: [t0] };
     if (el.stressGenEditor && !el.stressGenEditor.value) el.stressGenEditor.value = DEFAULT_STRESS_GEN_CPP;
     if (el.stressNaiveEditor && !el.stressNaiveEditor.value) el.stressNaiveEditor.value = DEFAULT_STRESS_NAIVE_CPP;
@@ -9565,14 +11551,11 @@ int main() {
   renderAudit();
 
   const initEngine = getSelectedEngine();
-  if (initEngine === "wasm") {
+  if (initEngine === "wasm" && !isHtmlLang(getActiveLang())) {
     updateEngineStatusPill("Clang 21 WASM 読込中...", true);
     getCompilerWorker().postMessage({ type: "preload" });
-  } else if (initEngine === "cloud") {
-    updateEngineStatusPill("Cloud GCC 14 (ネイティブ)", false);
-  } else {
-    updateEngineStatusPill("Cloud GCC 14 (自動)", false);
   }
+  refreshEngineStatusPill();
 })();
   </script>
 </body>
