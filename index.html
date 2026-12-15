@@ -2362,6 +2362,30 @@ body.dragging-split #htmlPreviewFrame {
   pointer-events: none;
 }
 
+body.html-preview-fullscreen .topbar,
+body.html-preview-fullscreen #sideDrawer,
+body.html-preview-fullscreen #drawerResizeHandle,
+body.html-preview-fullscreen .editor-tabs,
+body.html-preview-fullscreen #editorWrap,
+body.html-preview-fullscreen #previewResizeHandle,
+body.html-preview-fullscreen #htmlToolsResizeHandle,
+body.html-preview-fullscreen #htmlToolsPane {
+  display: none !important;
+}
+
+body.html-preview-fullscreen .html-preview-pane {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  flex: 1 1 100% !important;
+}
+
+.html-fs-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--cyan);
+}
+
 .html-preview-header {
   height: 36px;
   background: var(--bg-card);
@@ -2991,6 +3015,7 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
                 <option value="375">Mobile (375px)</option>
               </select>
               <button type="button" id="htmlOpenNewTabBtn" class="btn btn-mini" title="現在の HTML を新しいタブで開く">別タブ</button>
+              <button type="button" id="htmlFullscreenBtn" class="btn btn-mini html-fs-btn" aria-pressed="false" title="プレビューを全画面表示 (Esc で解除)">⛶ 全画面</button>
             </div>
           </div>
 
@@ -4616,6 +4641,7 @@ int main() {
     htmlPreviewStatus: document.getElementById("htmlPreviewStatus"),
     htmlViewportSelect: document.getElementById("htmlViewportSelect"),
     htmlOpenNewTabBtn: document.getElementById("htmlOpenNewTabBtn"),
+    htmlFullscreenBtn: document.getElementById("htmlFullscreenBtn"),
     htmlPreviewStage: document.getElementById("htmlPreviewStage"),
     htmlPreviewFrameWrap: document.getElementById("htmlPreviewFrameWrap"),
     htmlPreviewFrame: document.getElementById("htmlPreviewFrame"),
@@ -4697,6 +4723,7 @@ int main() {
   let htmlConsoleHistory = [];
   let htmlConsoleHistoryIdx = -1;
   let htmlPendingTestRunId = 0;
+  let htmlPreviewFullscreen = false;
   const compilerBlobUrl = URL.createObjectURL(new Blob([COMPILER_WORKER_SOURCE], { type: "application/javascript" }));
   const runnerBlobUrl = URL.createObjectURL(new Blob([RUNNER_WORKER_SOURCE], { type: "application/javascript" }));
 
@@ -6451,6 +6478,7 @@ int main() {
       }
       renderHtmlPreview(true);
     } else {
+      if (htmlPreviewFullscreen) setHtmlPreviewFullscreen(false);
       clearTimeout(htmlPreviewTimer);
       htmlPreviewToken++;
       htmlPreviewReady = false;
@@ -9029,6 +9057,9 @@ int main() {
   });
 
   const notifyReady = () => send("ready", { title: document.title || "" });
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") send("escapeKey");
+  });
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", notifyReady);
   } else {
@@ -9262,6 +9293,18 @@ int main() {
     if (tabId === "htmlLintTabPane") runHtmlStaticLint();
   }
 
+  function setHtmlPreviewFullscreen(enabled) {
+    const next = !!enabled && isHtmlLang(getActiveLang());
+    htmlPreviewFullscreen = next;
+    document.body.classList.toggle("html-preview-fullscreen", next);
+    if (el.htmlFullscreenBtn) {
+      el.htmlFullscreenBtn.textContent = next ? "✕ 全画面終了" : "⛶ 全画面";
+      el.htmlFullscreenBtn.title = next ? "全画面表示を終了 (Esc)" : "プレビューを全画面表示 (Esc で解除)";
+      el.htmlFullscreenBtn.setAttribute("aria-pressed", next ? "true" : "false");
+      el.htmlFullscreenBtn.classList.toggle("active", next);
+    }
+  }
+
   function createFreshPreviewIframe(srcdoc = null) {
     if (!el.htmlPreviewFrameWrap) return null;
     const fresh = document.createElement("iframe");
@@ -9414,6 +9457,8 @@ int main() {
         htmlPendingTestRunId++;
         renderHtmlTestResults(d);
       }
+    } else if (d.type === "escapeKey") {
+      if (htmlPreviewFullscreen) setHtmlPreviewFullscreen(false);
     }
   });
 
@@ -10292,6 +10337,11 @@ int main() {
       if (el.findBar && el.findBar.classList.contains("open")) {
         e.preventDefault();
         closeFindBar(true);
+        return;
+      }
+      if (htmlPreviewFullscreen) {
+        e.preventDefault();
+        setHtmlPreviewFullscreen(false);
       }
     }
   });
@@ -11264,6 +11314,9 @@ int main() {
       window.open(blobUrl, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     });
+  }
+  if (el.htmlFullscreenBtn) {
+    el.htmlFullscreenBtn.addEventListener("click", () => setHtmlPreviewFullscreen(!htmlPreviewFullscreen));
   }
   document.querySelectorAll(".html-tool-tab").forEach(btn => {
     btn.addEventListener("click", () => switchHtmlToolTab(btn.dataset.htmlToolTab));
