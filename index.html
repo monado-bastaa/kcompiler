@@ -8105,13 +8105,133 @@ int main() {
   // =========================================================================
   // 4d. Sample Extractor, Float Judge, WA Diff, CE Parser, Submission Formatter
   // =========================================================================
+  const SAMPLE_COPY_BTN_RE = /^(?:copy|copied!?|コピー|コピーしました|コピー済み|入力をコピー|出力をコピー)$/i;
+  const SAMPLE_SAFE_STOP_RE = /^(?:Notes?|Explanations?|Hints?|Constraints|Problem Statement|(?:Input|Output)\s+Format|Scoring|Subtasks?|Submissions?|Submit|Language|Source Code|Custom\s+(?:Test|Invocation)|Editorial|Tutorial|Standings|Copyright(?:\s*\(c\))?|Terms(?:\s+of\s+Service)?|Privacy(?:\s+Policy)?|解説|補足|注意|ヒント|制約|問題文|入力形式|出力形式|小課題|部分点|配点|実行時間制限|メモリ制限|提出する?|提出一覧|言語|ソースコード|コードテスト|コード長|ジャッジ|順位表|質問|ルール|用語集|利用規約|プライバシーポリシー|個人情報保護方針|お問い合わせ|ホーム|コンテスト|※|©|---+|\*\*\*+|===+)(?:[:：\s（(]|$)/i;
+  const SAMPLE_IO_STOP_RE = /^(?:Input|Output|入力|出力)(?:[:：\s]|$)/i;
+  const SAMPLE_HAS_JP_RE = /[ぁ-んァ-ヶ一-龠々]/;
+  const SAMPLE_HAS_HIRA_RE = /[ぁ-ん]/;
+  const SAMPLE_JP_PUNCT_RE = /[。、「」『』（）【】・：；！？※]/;
+  const SAMPLE_JP_END_RE = /(?:です|ます|ました|ません|である|だった|ない|なる|なった|いる|いた|する|した|できる|できた|とき|場合|ため|ので|から|には|では|とは|前は|後は|以下|以上|未満|通り|満たす|満たさない|出力する|出力せよ|出力します|求めよ|求める|求めます|存在する|存在しない|なることが|文字目|番目|個目|回目|組目|行目|列目|等しく|異なり|変わら|得られ|ためです|可能です|不可能です)[。、！？]?$/;
+  const SAMPLE_DANGLING_JP_RE = /^(?:[の・はがをにでとへもや、。]|です|ます|である|となる|から|まで|より|など|について|において|に対して|として|では|には|とは|のとき|の場合|を満た|番目|文字目|個目|行目|列目|回目|人目|日目|つ目|通り|種類|組|倍|以上|以下|未満)/;
+  const SAMPLE_MATH_UNICODE_RE = /[≤≥≦≧≠≈≒≡×÷±∓∈∉⊂⊃⊆⊇∪∩∑∏∫√∞→←↔⇒⇔∀∃∧∨¬⋅∙…⋯−]/;
+  const SAMPLE_LATEX_CMD_RE = /\\(?:leq|geq|neq|times|cdot|dots|ldots|cdots|frac|sum|prod|sqrt|text|mathrm|mathbf|left|right|le|ge|to|in|mid)\b/;
+  const SAMPLE_EN_PROSE_START_RE = /^(?:In\s+the\s+(?:first|second|third|\d+(?:st|nd|rd|th)?|above|following)\s+(?:example|sample|test|case)|In\s+(?:this|each)\s+(?:example|sample|test|case)|For\s+(?:example|sample|the\s+(?:first|second|\d+(?:st|nd|rd|th)?)\s+(?:example|sample|test|case))|Here\s*,|Notice\s+that|Note\s+that|Note\s*:|Thus\s*,|Therefore\s*,|Hence\s*,|Since\s+|Because\s+|Initially\s*,|After\s+(?:performing|applying|the|each|that)|Before\s+(?:performing|applying|the|that)|We\s+(?:can|have|get|obtain|need|choose|swap|perform|see|must|will)|You\s+(?:can|have|get|need|must|will)|There\s+(?:is|are)\s+(?:a|an|no|only|\d+)|The\s+(?:answer|optimal|minimum|maximum|total|resulting|final|first|second|string|array|sequence|value|sum|number|output|only|required)\s+(?:is|are|can|will|becomes?|to|in|for|of)|It\s+(?:is|can|will)\s+|Explanation\s*:|\((?:Note|Explanation|Hint))/i;
+  const SAMPLE_EN_FN_WORD_RE = /\b(?:the|a|an|is|are|was|were|be|been|being|can|could|will|would|should|has|have|had|of|to|in|on|at|for|from|by|with|into|after|before|that|which|this|these|those|then|thus|so|because|since|we|you|it|there)\b/i;
+
+  function isSampleJapaneseProseLine(trimmed, allowJpToken, sawBlank) {
+    if (!SAMPLE_HAS_JP_RE.test(trimmed)) return false;
+    if (!allowJpToken) return true;
+    if (SAMPLE_JP_PUNCT_RE.test(trimmed) || SAMPLE_JP_END_RE.test(trimmed)) return true;
+    if (sawBlank && SAMPLE_HAS_HIRA_RE.test(trimmed)) return true;
+    if (SAMPLE_HAS_HIRA_RE.test(trimmed) && trimmed.length >= 12) return true;
+    return false;
+  }
+
+  function isSampleEnglishProseLine(trimmed, sawBlank, keptLooksLikeEnProse) {
+    if (SAMPLE_EN_PROSE_START_RE.test(trimmed)) return true;
+    if (keptLooksLikeEnProse) return false;
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    if (words.length >= 4 && SAMPLE_EN_FN_WORD_RE.test(trimmed)) {
+      if (/[.:;!?]$/.test(trimmed) || sawBlank || words.length >= 6 || /^[A-Z][a-z]+\s+[a-z]+/.test(trimmed)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isSampleMarkdownStopLine(trimmed) {
+    if (/^#{1,6}[ \t]+(?:[ぁ-んァ-ヶ一-龠々]|[A-Za-z]{3,})/.test(trimmed)) return true;
+    if (/^[-*・•●■][ \t]+(?:[ぁ-んァ-ヶ一-龠々]|[A-Z][a-z]{2,}[ \t]+[a-z]+)/.test(trimmed)) return true;
+    return false;
+  }
+
+  function isSampleKaTeXOrExplanationAhead(lines, idx, allowJpToken, sawBlank, keptLooksLikeEnProse) {
+    const trimmed = lines[idx].trim();
+    if (!trimmed) return false;
+    if (SAMPLE_MATH_UNICODE_RE.test(trimmed) || SAMPLE_LATEX_CMD_RE.test(trimmed)) {
+      return true;
+    }
+
+    let nextIdx = -1;
+    for (let j = idx + 1; j < lines.length; j++) {
+      if (lines[j].trim() !== "") {
+        nextIdx = j;
+        break;
+      }
+    }
+    if (nextIdx === -1) return false;
+
+    const blankBetween = nextIdx > idx + 1;
+    const nextTrimmed = lines[nextIdx].trim();
+
+    if (!blankBetween && trimmed.length <= 48 && SAMPLE_DANGLING_JP_RE.test(nextTrimmed)) {
+      return true;
+    }
+
+    if (!blankBetween && /^[A-Za-z_][A-Za-z0-9_]*\s*[=<>≤≥≦≧]\s*\S+/.test(trimmed)) {
+      if (
+        SAMPLE_DANGLING_JP_RE.test(nextTrimmed) ||
+        isSampleJapaneseProseLine(nextTrimmed, allowJpToken, false) ||
+        isSampleEnglishProseLine(nextTrimmed, false, keptLooksLikeEnProse)
+      ) {
+        return true;
+      }
+    }
+
+    const curCompact = trimmed.replace(/\s+/g, "");
+    const nextCompact = nextTrimmed.replace(/\s+/g, "");
+    if (!blankBetween && curCompact.length >= 1 && nextCompact.startsWith(curCompact)) {
+      if (
+        isSampleJapaneseProseLine(nextTrimmed, allowJpToken, false) ||
+        isSampleEnglishProseLine(nextTrimmed, false, keptLooksLikeEnProse) ||
+        SAMPLE_MATH_UNICODE_RE.test(nextTrimmed)
+      ) {
+        return true;
+      }
+      const nextTail = nextTrimmed.slice(trimmed.length).trim();
+      if (nextTail && SAMPLE_DANGLING_JP_RE.test(nextTail)) {
+        return true;
+      }
+      const curIsPureNum = /^[+-]?\d+(?:\.\d+)?$/.test(curCompact);
+      for (let j = nextIdx + 1; j < Math.min(lines.length, nextIdx + 3); j++) {
+        const l2 = lines[j].trim();
+        if (!l2) break;
+        if (SAMPLE_DANGLING_JP_RE.test(l2)) return true;
+        if ((!curIsPureNum || nextCompact.length > curCompact.length) &&
+            (isSampleJapaneseProseLine(l2, allowJpToken, false) || isSampleEnglishProseLine(l2, false, keptLooksLikeEnProse))) {
+          return true;
+        }
+      }
+    }
+
+    if (sawBlank) {
+      let checked = 0;
+      for (let j = idx + 1; j < lines.length && checked < 3; j++) {
+        const lj = lines[j].trim();
+        if (lj === "") break;
+        checked++;
+        if (
+          SAMPLE_SAFE_STOP_RE.test(lj) ||
+          SAMPLE_DANGLING_JP_RE.test(lj) ||
+          isSampleMarkdownStopLine(lj) ||
+          isSampleJapaneseProseLine(lj, allowJpToken, true) ||
+          isSampleEnglishProseLine(lj, true, keptLooksLikeEnProse) ||
+          SAMPLE_MATH_UNICODE_RE.test(lj) ||
+          SAMPLE_LATEX_CMD_RE.test(lj)
+        ) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
   function cleanSampleBlock(rawLines, isOutput, pairedInput = "") {
     const lines = rawLines.slice();
-    while (lines.length && lines[0].trim() === "") lines.shift();
-    if (lines.length && /^(?:copy|コピー)$/i.test(lines[0].trim())) {
+    while (lines.length && (lines[0].trim() === "" || SAMPLE_COPY_BTN_RE.test(lines[0].trim()))) {
       lines.shift();
     }
-    while (lines.length && lines[0].trim() === "") lines.shift();
 
     // Check for fenced code block
     if (lines.length && /^[ \t]*```/.test(lines[0])) {
@@ -8124,28 +8244,39 @@ int main() {
       return inner.length ? inner.join("\n") + "\n" : "";
     }
 
-    const inputHasJp = /[ぁ-んァ-ヶ一-龠々]/.test(pairedInput || "");
+    const inputHasJp = SAMPLE_HAS_JP_RE.test(pairedInput || "");
     const kept = [];
+    let keptHasJp = false;
+    let keptLooksLikeEnProse = false;
     let sawBlank = false;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const trimmed = line.trim();
-      if (/^(?:Note|Explanation|解説|補足|注意|※|---+|\*\*\*+|===+)(?:[:：\s]|$)/i.test(trimmed)) {
+      if (SAMPLE_SAFE_STOP_RE.test(trimmed)) {
+        break;
+      }
+      if (kept.length > 0 && (SAMPLE_IO_STOP_RE.test(trimmed) || SAMPLE_COPY_BTN_RE.test(trimmed) || isSampleMarkdownStopLine(trimmed))) {
         break;
       }
       if (trimmed === "") {
-        sawBlank = true;
+        if (kept.length > 0) sawBlank = true;
         kept.push(line);
         continue;
       }
-      if (isOutput && kept.length > 0) {
-        const hasJpSentence = /[ぁ-んァ-ヶ一-龠々。、「」]/.test(trimmed);
-        const isLongEnProse = /^[A-Z][a-z]+(?:\s+[A-Za-z0-9,'"`\-]+){4,}[.!?]$/.test(trimmed);
-        if (sawBlank && (hasJpSentence || isLongEnProse)) {
+      if (kept.length > 0) {
+        const allowJpToken = inputHasJp || keptHasJp;
+        if (
+          isSampleJapaneseProseLine(trimmed, allowJpToken, sawBlank) ||
+          isSampleEnglishProseLine(trimmed, sawBlank, keptLooksLikeEnProse) ||
+          isSampleKaTeXOrExplanationAhead(lines, i, allowJpToken, sawBlank, keptLooksLikeEnProse)
+        ) {
           break;
         }
-        if (!inputHasJp && /[ぁ-んァ-ヶ一-龠々]{2,}.*[。、]?/.test(trimmed) && /[。、「」]/.test(trimmed)) {
-          break;
+      } else {
+        if (SAMPLE_HAS_JP_RE.test(trimmed)) keptHasJp = true;
+        const w = trimmed.split(/\s+/).filter(Boolean);
+        if (w.length >= 4 && SAMPLE_EN_FN_WORD_RE.test(trimmed)) {
+          keptLooksLikeEnProse = true;
         }
       }
       sawBlank = false;
@@ -8155,15 +8286,33 @@ int main() {
     return kept.length ? kept.join("\n") + "\n" : "";
   }
 
+  function looksLikeFormatSpecBlock(rawLines) {
+    for (const line of rawLines) {
+      const t = line.trim();
+      if (!t || SAMPLE_COPY_BTN_RE.test(t)) continue;
+      if (/^(?:The\s+(?:first|only|second|third)\s+line|Each\s+test|For\s+each\s+test|Print\s+|Output\s+a\s+|You\s+(?:must|should)\s+(?:output|print)|There\s+are\s+|A\s+single\s+integer)/i.test(t)) {
+        return true;
+      }
+      if (t.split(/\s+/).filter(Boolean).length >= 5 && /[a-z]/.test(t) && SAMPLE_EN_FN_WORD_RE.test(t)) {
+        return true;
+      }
+      if (SAMPLE_HAS_JP_RE.test(t) && /(?:与えられる|出力せよ|出力する|含まれる|表す|である|です|整数|文字列)[。]?$/.test(t)) {
+        return true;
+      }
+      return false;
+    }
+    return false;
+  }
+
   function extractSamplesFromMemo(memoText) {
     const norm = String(memoText ?? "")
       .replace(/\r\n/g, "\n")
       .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
     const lines = norm.split("\n");
 
-    const tier1Re = /^[ \t]*(?:#{1,4}[ \t]*)?(入力例|サンプル入力|出力例|サンプル出力|Sample[ \t]+Input|Sample[ \t]+Output|Example[ \t]+Input|Example[ \t]+Output|Input[ \t]+Sample|Output[ \t]+Sample)[ \t]*#?(\d*)[ \t]*[:：]?[ \t]*(?:Copy|コピー)?[ \t]*$/i;
-    const tier2Re = /^[ \t]*(?:#{1,4}[ \t]*)?(Input|Output)[ \t]*#?(\d*)[ \t]*[:：]?[ \t]*(?:Copy|コピー)?[ \t]*$/i;
-    const stopRe = /^[ \t]*(?:#{1,4}[ \t]*)?(?:制約|問題文|入力|出力|解説|Note|Notes|Explanation|Constraints|Problem Statement|Submissions|Submit)[ \t]*[:：]?[ \t]*$/i;
+    const tier1Re = /^[ \t]*(?:#{1,4}[ \t]*)?(入力例|サンプル入力|出力例|サンプル出力|Sample[ \t]+Input|Sample[ \t]+Output|Example[ \t]+Input|Example[ \t]+Output|Input[ \t]+Sample|Output[ \t]+Sample)[ \t]*#?(\d*)[ \t]*[:：]?[ \t]*(?:Copy|Copied!?|コピー|コピーしました)?[ \t]*$/i;
+    const tier2Re = /^[ \t]*(?:#{1,4}[ \t]*)?(Input|Output)[ \t]*#?(\d*)[ \t]*[:：]?[ \t]*(?:Copy|Copied!?|コピー|コピーしました)?[ \t]*$/i;
+    const stopRe = /^[ \t]*(?:#{1,4}[ \t]*)?(?:制約|問題文|入力|出力|解説|Note|Notes|Explanation|Constraints|Problem Statement|Submissions?|Submit|言語|ソースコード|提出|利用規約|ルール)[ \t]*[:：]?[ \t]*$/i;
 
     function scanHeaders(re, startLine) {
       const headers = [];
@@ -8179,16 +8328,22 @@ int main() {
     }
 
     let headers = scanHeaders(tier1Re, 0);
+    let usedTier2 = false;
+    let foundExamplesHeader = false;
     if (headers.length < 2) {
       let exStart = 0;
       for (let i = 0; i < lines.length; i++) {
         if (/^[ \t]*(?:#{1,4}[ \t]*)?(?:Examples?|入出力例)[ \t]*[:：]?[ \t]*$/i.test(lines[i])) {
           exStart = i + 1;
+          foundExamplesHeader = true;
           break;
         }
       }
       const h2 = scanHeaders(tier2Re, exStart);
-      if (h2.length >= 2) headers = h2;
+      if (h2.length >= 2) {
+        headers = h2;
+        usedTier2 = true;
+      }
     }
     if (headers.length === 0) return [];
 
@@ -8214,12 +8369,20 @@ int main() {
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i];
       if (b.kind !== "in") continue;
+      const nextB = (i + 1 < blocks.length && blocks[i + 1].kind === "out") ? blocks[i + 1] : null;
+      if (usedTier2 && !foundExamplesHeader) {
+        if (looksLikeFormatSpecBlock(b.rawLines) || (nextB && looksLikeFormatSpecBlock(nextB.rawLines))) {
+          if (nextB) i++;
+          continue;
+        }
+      }
       const inClean = cleanSampleBlock(b.rawLines, false, "");
       let outClean = "";
-      if (i + 1 < blocks.length && blocks[i + 1].kind === "out") {
-        outClean = cleanSampleBlock(blocks[i + 1].rawLines, true, inClean);
+      if (nextB && (!b.num || !nextB.num || b.num === nextB.num)) {
+        outClean = cleanSampleBlock(nextB.rawLines, true, inClean);
         i++;
       }
+      if (!inClean && !outClean) continue;
       const idxLabel = b.num || String(pairs.length + 1);
       pairs.push({
         name: `Sample ${idxLabel}`,
