@@ -2519,9 +2519,15 @@ mark.diff-act {
           </div>
 
           <div id="expectedPane" class="dock-pane">
-            <div class="io-col">
-              <div class="io-label">期待出力 (任意 — 入力すると AC/WA 比較・Diff 表示)</div>
-              <textarea id="expectedInput" placeholder="省略可（指定すると標準出力と自動比較します）"></textarea>
+            <div class="io-split">
+              <div class="io-col">
+                <div class="io-label">対応する標準入力 (stdin)</div>
+                <textarea id="expectedStdinMirror" placeholder="この期待出力に対応する標準入力..."></textarea>
+              </div>
+              <div class="io-col">
+                <div class="io-label">期待出力 (任意 — 入力すると AC/WA 比較・Diff 表示)</div>
+                <textarea id="expectedInput" placeholder="省略可（指定すると標準出力と自動比較します）"></textarea>
+              </div>
             </div>
           </div>
 
@@ -3881,6 +3887,7 @@ int main() {
     epsSelect: document.getElementById("epsSelect"),
     epsSettingSelect: document.getElementById("epsSettingSelect"),
     stdinInput: document.getElementById("stdinInput"),
+    expectedStdinMirror: document.getElementById("expectedStdinMirror"),
     expectedInput: document.getElementById("expectedInput"),
     outputContainer: document.getElementById("outputContainer"),
     judgeContainer: document.getElementById("judgeContainer"),
@@ -5404,6 +5411,7 @@ int main() {
     if (el.codeEditor) el.codeEditor.value = tab.code || "";
     const tc = getActiveCase(tab);
     if (el.stdinInput) el.stdinInput.value = tc ? (tc.input || "") : "";
+    if (el.expectedStdinMirror) el.expectedStdinMirror.value = tc ? (tc.input || "") : "";
     if (el.expectedInput) el.expectedInput.value = tc ? (tc.expected || "") : "";
     updateLineNumbers();
     renderFileTabs();
@@ -5945,6 +5953,7 @@ int main() {
     if (!tc) return;
     tab.activeCaseId = tc.id;
     if (el.stdinInput) el.stdinInput.value = tc.input || "";
+    if (el.expectedStdinMirror) el.expectedStdinMirror.value = tc.input || "";
     if (el.expectedInput) el.expectedInput.value = tc.expected || "";
     renderCaseBar();
     saveWorkspace();
@@ -5958,6 +5967,7 @@ int main() {
     tab.cases.push(tc);
     tab.activeCaseId = tc.id;
     if (el.stdinInput) el.stdinInput.value = tc.input;
+    if (el.expectedStdinMirror) el.expectedStdinMirror.value = tc.input;
     if (el.expectedInput) el.expectedInput.value = tc.expected;
     renderCaseBar();
     saveWorkspace();
@@ -5974,6 +5984,7 @@ int main() {
       const next = tab.cases[Math.min(idx, tab.cases.length - 1)];
       tab.activeCaseId = next.id;
       if (el.stdinInput) el.stdinInput.value = next.input || "";
+      if (el.expectedStdinMirror) el.expectedStdinMirror.value = next.input || "";
       if (el.expectedInput) el.expectedInput.value = next.expected || "";
     }
     renderCaseBar();
@@ -5987,6 +5998,7 @@ int main() {
     tab.cases = [c1];
     tab.activeCaseId = c1.id;
     if (el.stdinInput) el.stdinInput.value = "";
+    if (el.expectedStdinMirror) el.expectedStdinMirror.value = "";
     if (el.expectedInput) el.expectedInput.value = "";
     renderCaseBar();
     saveWorkspace();
@@ -9285,9 +9297,22 @@ int main() {
 
   if (el.stdinInput) {
     el.stdinInput.addEventListener("input", () => {
+      if (el.expectedStdinMirror) el.expectedStdinMirror.value = el.stdinInput.value;
       const tc = getActiveCase();
       if (tc) {
         tc.input = el.stdinInput.value;
+        tc.lastVerdict = "";
+        renderCaseBar();
+        saveWorkspace();
+      }
+    });
+  }
+  if (el.expectedStdinMirror) {
+    el.expectedStdinMirror.addEventListener("input", () => {
+      if (el.stdinInput) el.stdinInput.value = el.expectedStdinMirror.value;
+      const tc = getActiveCase();
+      if (tc) {
+        tc.input = el.expectedStdinMirror.value;
         tc.lastVerdict = "";
         renderCaseBar();
         saveWorkspace();
