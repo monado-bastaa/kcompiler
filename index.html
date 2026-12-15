@@ -2728,6 +2728,14 @@ mark.diff-act {
               <option value="1e-12">1e-12</option>
             </select>
           </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="autoExtractSettingToggle">問題文からのサンプル自動反映</label>
+              <span class="setting-desc">問題文メモに入出力例がある場合、自動で期待出力・標準入力へ登録します</span>
+            </div>
+            <input type="checkbox" id="autoExtractSettingToggle" checked aria-label="問題文からのサンプル自動反映">
+          </div>
         </div>
 
         <div class="settings-section">
@@ -3886,6 +3894,7 @@ int main() {
     resetCasesBtn: document.getElementById("resetCasesBtn"),
     epsSelect: document.getElementById("epsSelect"),
     epsSettingSelect: document.getElementById("epsSettingSelect"),
+    autoExtractSettingToggle: document.getElementById("autoExtractSettingToggle"),
     stdinInput: document.getElementById("stdinInput"),
     expectedStdinMirror: document.getElementById("expectedStdinMirror"),
     expectedInput: document.getElementById("expectedInput"),
@@ -7969,6 +7978,18 @@ int main() {
     el.epsSettingSelect.addEventListener("change", () => applyEpsMode(el.epsSettingSelect.value));
   }
 
+  const AUTO_EXTRACT_STORAGE_KEY = "kcompiler_auto_extract_v1";
+  let autoExtractEnabled = (() => {
+    try { return localStorage.getItem(AUTO_EXTRACT_STORAGE_KEY) !== "0"; } catch { return true; }
+  })();
+  if (el.autoExtractSettingToggle) {
+    el.autoExtractSettingToggle.checked = autoExtractEnabled;
+    el.autoExtractSettingToggle.addEventListener("change", () => {
+      autoExtractEnabled = !!el.autoExtractSettingToggle.checked;
+      try { localStorage.setItem(AUTO_EXTRACT_STORAGE_KEY, autoExtractEnabled ? "1" : "0"); } catch {}
+    });
+  }
+
   el.langSelect.addEventListener("change", () => {
     const tab = getActiveTab();
     if (tab) {
@@ -9355,8 +9376,31 @@ int main() {
   el.refreshAuditBtn.addEventListener("click", () => { auditLogs.length = 0; renderAudit(); });
 
   // Problem Memo & Auto Sample Extractor
+  let autoExtractTimer = null;
+  function runAutoExtractFromMemo() {
+    if (!autoExtractEnabled) return;
+    const pairs = extractSamplesFromMemo(el.problemMemo.value);
+    if (!pairs.length) return;
+    const tab = getActiveTab();
+    if (tab) {
+      tab.cases = pairs.map(p => createDefaultCase(p.name, p.input, p.expected));
+      tab.activeCaseId = tab.cases[0].id;
+      syncActiveTabInputsToDom();
+      saveWorkspace();
+    }
+    if (el.memoExtractNotice) {
+      el.memoExtractNotice.textContent = `${pairs.length} 件のサンプルを自動登録しました`;
+      el.memoExtractNotice.classList.remove("warn");
+      el.memoExtractNotice.classList.add("open");
+    }
+    if (el.dockMetrics) {
+      el.dockMetrics.textContent = `${pairs.length} 件のサンプルを自動抽出・登録しました`;
+    }
+  }
   el.problemMemo.addEventListener("input", () => {
     try { localStorage.setItem(MEMO_STORAGE_KEY, el.problemMemo.value); } catch {}
+    clearTimeout(autoExtractTimer);
+    autoExtractTimer = setTimeout(runAutoExtractFromMemo, 250);
   });
   el.clearMemoBtn.addEventListener("click", () => {
     el.problemMemo.value = "";
