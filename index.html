@@ -159,11 +159,29 @@ body[data-page-theme="neon"] .btn-ghost {
   border-color: color-mix(in srgb, var(--neon-start) 34%, var(--border));
 }
 
+body[data-page-theme="neon"] .layout-toggles .layout-toggle-btn:not(.active) {
+  background: transparent;
+  border-color: transparent;
+}
+
+body[data-page-theme="neon"] .topbar-action-btn {
+  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  border-color: color-mix(in srgb, var(--neon-start) 38%, var(--border));
+}
+
+body[data-page-theme="neon"] .topbar-action-btn:hover:not(:disabled),
 body[data-page-theme="neon"] .btn-ghost:hover:not(:disabled) {
   border-color: var(--neon-mid);
   box-shadow: 0 0 10px var(--neon-glow);
 }
 
+body[data-page-theme="neon"] .topbar-action-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 12px var(--neon-glow);
+}
+
+body[data-page-theme="neon"] .editor-tabs,
 body[data-page-theme="neon"] .file-tabs-bar,
 body[data-page-theme="neon"] .dock-tabs {
   background: color-mix(in srgb, var(--bg-tabbar) 90%, var(--neon-start) 10%);
@@ -477,7 +495,7 @@ body {
 
 /* Top Bar */
 .topbar {
-  height: 50px;
+  height: 52px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   padding: 0 12px;
@@ -486,23 +504,26 @@ body {
   justify-content: space-between;
   gap: 8px;
   flex-shrink: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  position: relative;
+  z-index: 35;
+  overflow: visible;
 }
-.topbar::-webkit-scrollbar { display: none; }
 
-.topbar-left, .topbar-right {
+.topbar-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
-.topbar-center {
+.topbar-main {
+  flex: 1 1 0%;
+  min-width: 0;
   display: flex;
   align-items: center;
-  min-width: 0;
-  flex-shrink: 1;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .brand {
@@ -513,9 +534,9 @@ body {
 }
 
 .brand-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
   background: var(--brand-bg);
   display: inline-flex;
   align-items: center;
@@ -539,17 +560,42 @@ body {
 }
 
 select, input[type="number"] {
-  background: var(--bg-canvas);
+  background-color: color-mix(in srgb, var(--bg-elev) 55%, var(--bg-canvas));
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, var(--border));
+  border-radius: 8px;
   padding: 5px 8px;
   font-size: 12px;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  font-weight: 500;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+select option,
+select optgroup {
+  background: var(--bg-surface);
+  color: var(--text);
+}
+
+select:hover:not(:disabled),
+input[type="number"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--text) 20%, var(--border));
 }
 
 select:focus, input[type="number"]:focus {
   border-color: var(--cyan);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .mode-select { max-width: 215px; }
@@ -559,11 +605,13 @@ select:focus, input[type="number"]:focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  height: 28px;
+  padding: 0 10px;
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.35);
   font-size: 11px;
+  font-weight: 600;
   color: var(--green);
   max-width: 230px;
   white-space: nowrap;
@@ -593,17 +641,24 @@ select:focus, input[type="number"]:focus {
   display: flex;
   align-items: center;
   gap: 3px;
-  background: var(--bg-canvas);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 3px 7px;
+  height: 30px;
+  background: color-mix(in srgb, var(--bg-elev) 42%, var(--bg-canvas));
+  border: 1px solid color-mix(in srgb, var(--text) 9%, var(--border));
+  border-radius: 8px;
+  padding: 0 9px;
   font-size: 11px;
   color: var(--text-dim);
   white-space: nowrap;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.limit-pill:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .limit-pill input {
-  width: 46px;
+  width: 44px;
   border: none;
   background: transparent;
   padding: 1px 2px;
@@ -611,14 +666,26 @@ select:focus, input[type="number"]:focus {
   font-family: var(--mono);
   font-size: 11.5px;
   color: var(--text);
+  box-shadow: none !important;
+  -moz-appearance: textfield;
+}
+
+.limit-pill input::-webkit-outer-spin-button,
+.limit-pill input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .limit-pill .sep { color: var(--border); margin: 0 2px; }
 
 .btn {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, var(--border));
+  border-radius: 8px;
+  padding: 5px 11px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -626,16 +693,62 @@ select:focus, input[type="number"]:focus {
   background: var(--bg-elev);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: filter 0.12s ease, background 0.12s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, filter 0.14s ease, transform 0.1s ease;
 }
 
-.btn:hover:not(:disabled) { filter: brightness(1.1); }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:active:not(:disabled) { transform: translateY(0.5px); }
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 1px var(--accent-border);
+}
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-ghost { background: transparent; border-color: var(--border); color: var(--text-dim); }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--text-dim); box-shadow: none; }
 .btn-ghost.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--cyan); }
 .btn-run { background: var(--btn-run-bg); border-color: transparent; color: #fff; padding: 6px 13px; }
 .btn-submit { background: #059669; border-color: #10b981; color: #fff; }
-.btn-mini { padding: 3px 9px; font-size: 11.5px; }
+.btn-mini { padding: 3px 9px; font-size: 11.5px; border-radius: 7px; }
+
+.topbar-action-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-elev) 88%, rgba(255, 255, 255, 0.06)),
+    color-mix(in srgb, var(--bg-elev) 96%, var(--bg-surface))
+  );
+  border: 1px solid color-mix(in srgb, var(--text) 10%, var(--border));
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.topbar-action-btn:hover:not(:disabled) {
+  filter: none;
+  border-color: color-mix(in srgb, var(--accent-border) 55%, var(--border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-elev) 82%, var(--accent-soft)),
+    color-mix(in srgb, var(--bg-elev) 92%, var(--bg-surface))
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.topbar-action-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--cyan);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-border) 25%, transparent);
+}
+
+.settings-gear-icon {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#openSettingsBtn:hover:not(:disabled) .settings-gear-icon {
+  transform: rotate(35deg);
+}
 
 /* Main Shell */
 .shell {
@@ -854,7 +967,7 @@ select:focus, input[type="number"]:focus {
 }
 
 .editor-tabs {
-  height: 36px;
+  height: 38px;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -864,6 +977,8 @@ select:focus, input[type="number"]:focus {
   padding-right: 8px;
   flex-shrink: 0;
   position: relative;
+  z-index: 30;
+  overflow: visible;
 }
 
 .file-tabs-strip {
@@ -995,21 +1110,61 @@ select:focus, input[type="number"]:focus {
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.editor-actions .btn-mini {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.editor-tabs select {
+  height: 26px;
+  padding: 0 24px 0 8px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  max-width: 170px;
 }
 
 .flag-toggle {
-  padding: 4px 8px;
+  height: 30px;
+  padding: 0 10px;
   font-family: var(--mono);
   font-size: 11px;
-  background: var(--bg-canvas);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--bg-elev) 48%, var(--bg-canvas));
   color: var(--text-dim);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, var(--border));
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.flag-toggle::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-dim) 42%, transparent);
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.flag-toggle:hover:not(:disabled) {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
 }
 .flag-toggle.active {
   background: var(--accent-soft);
-  border-color: var(--accent-border);
+  border-color: color-mix(in srgb, var(--accent-border) 75%, var(--border));
   color: var(--cyan);
+}
+.flag-toggle.active::before {
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
 }
 
 .tpl-group {
@@ -1019,14 +1174,18 @@ select:focus, input[type="number"]:focus {
   flex-shrink: 0;
 }
 .tpl-group > #loadTemplateBtn {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px 0 0 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .tpl-group > #tplMenuBtn {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+  height: 26px;
+  border-radius: 0 7px 7px 0;
   border-left: none;
-  padding: 3px 6px;
+  padding: 0 6px;
 }
 .tpl-menu {
   position: absolute;
@@ -1040,7 +1199,7 @@ select:focus, input[type="number"]:focus {
   padding: 4px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 .tpl-menu.open { display: flex; }
@@ -1566,6 +1725,7 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
 
 .dock-tabs {
   display: flex;
+  flex: 1 1 auto;
   height: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1613,6 +1773,7 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 220px;
   margin-left: 8px;
 }
 
@@ -2169,11 +2330,13 @@ mark.diff-act {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: rgba(4, 8, 16, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 60;
+  z-index: 105;
   padding: 16px;
 }
 
@@ -2186,14 +2349,14 @@ mark.diff-act {
   width: 100%;
   max-width: 400px;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  border: 1px solid color-mix(in srgb, var(--text) 10%, var(--border));
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
   overflow: hidden;
 }
 
 .settings-modal {
-  max-width: 500px;
+  max-width: 540px;
   max-height: calc((100vh - 32px) / var(--page-zoom, 1));
   display: flex;
   flex-direction: column;
@@ -2235,13 +2398,21 @@ mark.diff-act {
 .shortcut-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 12px;
+  gap: 6px 12px;
   font-size: 11px;
   color: var(--text-dim);
 }
 .shortcut-grid code {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
   font-family: var(--mono);
+  font-size: 10.5px;
   color: var(--cyan);
+  margin-right: 4px;
 }
 
 .code-diff-modal {
@@ -2311,20 +2482,23 @@ mark.diff-act {
 .settings-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  background: color-mix(in srgb, var(--bg-card) 75%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--text) 7%, var(--border));
+  border-radius: 11px;
+  padding: 10px 13px;
 }
 
 .settings-section + .settings-section {
-  margin-top: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  margin-top: 2px;
 }
 
 .settings-section-title {
   font-size: 11px;
   font-weight: 700;
   color: var(--cyan);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
 }
 
 .setting-row {
@@ -2332,7 +2506,13 @@ mark.diff-act {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 0;
+  padding: 8px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+}
+
+.setting-row:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
 }
 
 .setting-info {
@@ -2373,44 +2553,107 @@ mark.diff-act {
 }
 
 .zoom-select {
-  min-width: 92px;
-  text-align: center;
+  min-width: 96px;
+  height: 26px;
+  padding: 0 24px 0 8px;
+  font-size: 11.5px;
+  border-radius: 7px;
 }
 
-.setting-toggle {
+.ui-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
+  width: 40px;
+  height: 22px;
   flex-shrink: 0;
-  font-size: 12px;
-  color: var(--text-dim);
+  cursor: pointer;
 }
 
-.setting-toggle input[type="checkbox"] {
+.ui-switch input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.ui-switch-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-canvas) 75%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--text) 14%, var(--border));
+  position: relative;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ui-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
-  accent-color: var(--cyan);
-  cursor: pointer;
+  border-radius: 50%;
+  background: var(--text-dim);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+
+.ui-switch input:checked + .ui-switch-track {
+  background: color-mix(in srgb, var(--cyan) 28%, var(--btn-run-bg));
+  border-color: var(--accent-border);
+}
+
+.ui-switch input:checked + .ui-switch-track::after {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+
+.ui-switch input:focus-visible + .ui-switch-track {
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 1px var(--accent-border);
 }
 
 .save-modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 14px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  padding: 12px 15px;
+  background: color-mix(in srgb, var(--bg-card) 85%, var(--bg-elev));
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, var(--border));
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--text);
+}
+
+.save-modal-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-title-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .save-modal-body {
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .save-modal-label {
@@ -2424,7 +2667,7 @@ mark.diff-act {
   background: var(--bg-canvas);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 7px;
   padding: 8px 10px;
   font-family: var(--mono);
   font-size: 13px;
@@ -2450,9 +2693,9 @@ mark.diff-act {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 14px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
+  padding: 11px 15px;
+  background: color-mix(in srgb, var(--bg-card) 85%, var(--bg-elev));
+  border-top: 1px solid color-mix(in srgb, var(--text) 8%, var(--border));
 }
 
 /* Editor + HTML Preview Split & HTML On-the-Spot Testing UI */
@@ -2512,7 +2755,8 @@ body[data-lang-mode="html"] #engineSelect,
 body[data-lang-mode="html"] #optSelect,
 body[data-lang-mode="html"] #dlocalToggleBtn,
 body[data-lang-mode="html"] #sanitizeToggleBtn,
-body[data-lang-mode="html"] .limit-pill {
+body[data-lang-mode="html"] .limit-pill,
+body[data-lang-mode="html"] .ovf-slot[data-cpp-only="true"] {
   display: none !important;
 }
 
@@ -2555,15 +2799,38 @@ body.html-preview-fullscreen .html-preview-pane {
 .layout-toggles {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  height: 30px;
+  padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-canvas) 70%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--text) 8%, var(--border));
   flex-shrink: 0;
 }
 
 .layout-toggle-btn {
-  padding: 5px 7px;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  box-shadow: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.layout-toggle-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-elev) 75%, transparent);
+}
+
+.layout-toggle-btn.active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent-border) 50%, transparent);
+  color: var(--cyan);
 }
 
 #toggleHtmlPreviewBtn {
@@ -2595,16 +2862,14 @@ body.topbar-hidden .topbar {
   display: none !important;
 }
 
-.show-topbar-btn {
-  display: none;
-  align-items: center;
-  gap: 4px;
-  border-color: var(--accent);
-  color: var(--text);
+body:not(.topbar-hidden) .ovf-slot[data-topbar-hidden-only="true"] {
+  display: none !important;
 }
 
-body.topbar-hidden .show-topbar-btn {
-  display: inline-flex;
+.show-topbar-btn {
+  border-color: color-mix(in srgb, var(--accent-border) 55%, var(--border));
+  background: var(--accent-soft);
+  color: var(--cyan);
 }
 
 body.bottom-dock-hidden #bottomDock,
@@ -3046,7 +3311,6 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
 }
 
 @media (max-width: 1180px) {
-  .sandbox-status { display: none; }
   .html-test-split { grid-template-columns: 1fr; }
 }
 
@@ -3057,17 +3321,213 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   body[data-lang-mode="html"] .preview-resize-handle { display: none; }
 }
 
+@media (max-width: 560px) {
+  .brand-name { display: none; }
+}
+
 @media (max-width: 520px) {
   .side-drawer { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; box-shadow: 6px 0 24px rgba(0,0,0,0.6); }
+}
+
+/* Priority-Plus Dynamic Toolbar Overflow & Hamburger Popovers */
+.ovf-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.topbar-main > .ovf-slot-status {
+  margin-right: auto;
+}
+
+.ovf-slot-label {
+  display: none;
+}
+
+.overflow-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.overflow-menu-wrap[hidden] {
+  display: none !important;
+}
+
+.overflow-trigger-btn {
+  gap: 5px;
+  padding: 0 9px;
+}
+
+.editor-overflow-btn {
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 7px;
+}
+
+.overflow-trigger-btn.open {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--cyan);
+}
+
+.overflow-trigger-btn.has-active:not(.open) {
+  border-color: color-mix(in srgb, var(--accent-border) 62%, var(--border));
+  color: var(--text);
+}
+
+.overflow-count-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--cyan);
+  border: 1px solid color-mix(in srgb, var(--accent-border) 45%, transparent);
+}
+
+.overflow-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 95;
+  min-width: 284px;
+  max-width: min(340px, calc(100vw - 20px));
+  background: color-mix(in srgb, var(--bg-surface) 95%, var(--bg-elev));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  padding: 8px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body[data-page-theme="light"] .overflow-popover {
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+}
+
+body[data-page-theme="neon"] .overflow-popover {
+  border-color: color-mix(in srgb, var(--neon-mid) 36%, var(--border));
+  box-shadow: 0 14px 38px rgba(7, 2, 16, 0.62), 0 0 24px color-mix(in srgb, var(--neon-start) 24%, transparent);
+}
+
+.overflow-popover.open {
+  display: flex;
+}
+
+.overflow-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.overflow-popover-meta {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--cyan);
+}
+
+.overflow-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: min(62vh, 390px);
+  overflow-y: auto;
+}
+
+.overflow-popover-list > .ovf-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-right: 0;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-card) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.overflow-popover-list > .ovf-slot > .ovf-slot-label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.overflow-popover-list > .ovf-slot > select {
+  max-width: 175px;
+  flex: 0 1 175px;
+}
+
+.overflow-popover-list > .ovf-slot > .sandbox-status {
+  max-width: 185px;
+}
+
+.overflow-popover-list > .ovf-slot-action {
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.overflow-popover-list > .ovf-slot-action > .btn {
+  width: 100%;
+  justify-content: flex-start;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.overflow-popover-list > .ovf-slot-action > .tpl-group {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.overflow-popover-list > .ovf-slot-action > .tpl-group > #loadTemplateBtn {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.overflow-popover-list > .ovf-slot-action > .tpl-group > #tplMenuBtn {
+  flex: 0 0 32px;
+  height: 32px;
+  justify-content: center;
+}
+
+.overflow-popover-list > .ovf-slot-action > .tpl-group > .tpl-menu {
+  position: static;
+  width: 100%;
+  flex-basis: 100%;
+  margin-top: 4px;
+  box-shadow: none;
+  background: var(--bg-canvas);
 }
 
 /* UI Color Customizer & Tweakpane-Inspired Custom Color Picker */
 #openUiColorBtn {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
 }
 
 .ui-color-active-dot {
@@ -3834,32 +4294,32 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
 <body>
   <div id="appViewport" class="app-viewport">
   <!-- Slim Top Bar -->
-  <header class="topbar">
+  <header id="topbar" class="topbar">
     <div class="topbar-left">
       <div class="layout-toggles" role="group" aria-label="パネル表示切替">
         <button type="button" id="toggleTopbarBtn" class="btn btn-ghost layout-toggle-btn active" title="上のバーを表示 / 非表示" aria-label="上のバーを表示 / 非表示" aria-pressed="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
             <line x1="1.5" y1="6" x2="14.5" y2="6" />
           </svg>
         </button>
 
         <button id="toggleDrawerBtn" class="btn btn-ghost layout-toggle-btn" title="サイドバーを表示 / 非表示" aria-label="サイドバーを表示 / 非表示" aria-pressed="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
             <line x1="6" y1="2.5" x2="6" y2="13.5" />
           </svg>
         </button>
 
         <button type="button" id="toggleBottomDockBtn" class="btn btn-ghost layout-toggle-btn active" title="下の入出力バーを表示 / 非表示" aria-label="下の入出力バーを表示 / 非表示" aria-pressed="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
             <line x1="1.5" y1="9.5" x2="14.5" y2="9.5" />
           </svg>
         </button>
 
         <button type="button" id="toggleHtmlPreviewBtn" class="btn btn-ghost layout-toggle-btn active" title="HTML プレビューを表示 / 非表示" aria-label="HTML プレビューを表示 / 非表示" aria-pressed="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
             <line x1="10" y1="2.5" x2="10" y2="13.5" />
           </svg>
@@ -3872,63 +4332,105 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
       </div>
     </div>
 
-    <div class="topbar-center">
-      <div class="sandbox-status" id="healthPill" title="コンパイル・実行エンジン状態">
-        <span class="status-dot"></span>
-        <span id="healthText">Cloud GCC 14 (自動)</span>
+    <div id="topbarMain" class="topbar-main">
+      <div class="ovf-slot ovf-slot-status" data-ovf-id="health" data-ovf-priority="1">
+        <span class="ovf-slot-label">実行状態</span>
+        <div class="sandbox-status" id="healthPill" title="コンパイル・実行エンジン状態">
+          <span class="status-dot"></span>
+          <span id="healthText">Cloud GCC 14 (自動)</span>
+        </div>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="engine" data-ovf-priority="4" data-cpp-only="true">
+        <span class="ovf-slot-label">実行エンジン</span>
+        <select id="engineSelect" class="lang-select" aria-label="実行エンジン" title="コンパイル・実行エンジンの切替">
+          <option value="auto">自動 (高速GCC)</option>
+          <option value="cloud">クラウド (GCC 14)</option>
+          <option value="wasm">ブラウザ (Clang 21)</option>
+        </select>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="lang" data-ovf-priority="9">
+        <span class="ovf-slot-label">言語選択</span>
+        <select id="langSelect" class="lang-select" aria-label="言語選択">
+          <option value="gnu++20">C++20 (gnu++20)</option>
+          <option value="gnu++23">C++23 (gnu++23)</option>
+          <option value="cpp20">C++20 (c++20)</option>
+          <option value="cpp17">C++17 (c++17)</option>
+          <option value="c17">C17</option>
+          <option value="html">HTML (Web プレビュー)</option>
+        </select>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="opt" data-ovf-priority="3" data-cpp-only="true">
+        <span class="ovf-slot-label">最適化レベル</span>
+        <select id="optSelect" class="lang-select" aria-label="最適化レベル" title="コンパイル最適化レベル">
+          <option value="-O2">-O2 (高速)</option>
+          <option value="-O1">-O1</option>
+          <option value="-O0">-O0 (最速)</option>
+        </select>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="dlocal" data-ovf-priority="2" data-cpp-only="true">
+        <span class="ovf-slot-label">デバッグマクロ</span>
+        <button type="button" id="dlocalToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-DLOCAL マクロを付与してコンパイル">-DLOCAL</button>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="sanitize" data-ovf-priority="2.5" data-cpp-only="true">
+        <span class="ovf-slot-label">メモリ検査</span>
+        <button type="button" id="sanitizeToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-fsanitize=address,undefined -fno-omit-frame-pointer を付与して配列外参照やオーバーフローを検出">Sanitizer</button>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="limits" data-ovf-priority="1.5" data-cpp-only="true">
+        <span class="ovf-slot-label">制限値</span>
+        <div class="limit-pill" title="実行の制限値">
+          <span>TL</span><input type="number" id="timeLimitInput" value="2000" min="100" max="30000" step="100"><span>ms</span>
+          <span class="sep">|</span>
+          <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
+        </div>
+      </div>
+
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="uicolor" data-ovf-priority="6">
+        <button type="button" id="openUiColorBtn" class="btn topbar-action-btn" title="UIカラーを細かく調整（ドラッグ・数値指定）" aria-label="UIカラー設定" aria-expanded="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+          </svg>
+          <span>UIカラー</span>
+          <span id="uiColorActiveDot" class="ui-color-active-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="settings" data-ovf-priority="7">
+        <button type="button" id="openSettingsBtn" class="btn topbar-action-btn" title="ページ全体の設定（テーマ・拡大倍率など）" aria-label="設定" aria-expanded="false">
+          <svg class="settings-gear-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>設定</span>
+        </button>
       </div>
     </div>
 
-    <div class="topbar-right">
-      <select id="engineSelect" class="lang-select" aria-label="実行エンジン" title="コンパイル・実行エンジンの切替">
-        <option value="auto">自動 (高速GCC)</option>
-        <option value="cloud">クラウド (GCC 14)</option>
-        <option value="wasm">ブラウザ (Clang 21)</option>
-      </select>
-
-      <select id="langSelect" class="lang-select" aria-label="言語選択">
-        <option value="gnu++20">C++20 (gnu++20)</option>
-        <option value="gnu++23">C++23 (gnu++23)</option>
-        <option value="cpp20">C++20 (c++20)</option>
-        <option value="cpp17">C++17 (c++17)</option>
-        <option value="c17">C17</option>
-        <option value="html">HTML (Web プレビュー)</option>
-      </select>
-
-      <select id="optSelect" class="lang-select" aria-label="最適化レベル" title="コンパイル最適化レベル">
-        <option value="-O2">-O2 (高速)</option>
-        <option value="-O1">-O1</option>
-        <option value="-O0">-O0 (最速)</option>
-      </select>
-
-      <button type="button" id="dlocalToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-DLOCAL マクロを付与してコンパイル">-DLOCAL</button>
-      <button type="button" id="sanitizeToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-fsanitize=address,undefined -fno-omit-frame-pointer を付与して配列外参照やオーバーフローを検出">Sanitizer</button>
-
-      <div class="limit-pill" title="実行の制限値">
-        <span>TL</span><input type="number" id="timeLimitInput" value="2000" min="100" max="30000" step="100"><span>ms</span>
-        <span class="sep">|</span>
-        <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
+    <div id="topbarOverflowWrap" class="overflow-menu-wrap" hidden>
+      <button type="button" id="topbarOverflowBtn" class="btn topbar-action-btn overflow-trigger-btn" title="画面幅に収まらない項目を表示" aria-label="その他のメニュー" aria-haspopup="true" aria-expanded="false">
+        <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <line x1="3" y1="4.5" x2="15" y2="4.5" />
+          <line x1="3" y1="9" x2="15" y2="9" />
+          <line x1="3" y1="13.5" x2="15" y2="13.5" />
+        </svg>
+        <span id="topbarOverflowBadge" class="overflow-count-badge">0</span>
+      </button>
+      <div id="topbarOverflowMenu" class="overflow-popover" role="region" aria-label="追加ツールメニュー">
+        <div class="overflow-popover-head">
+          <span>ツール・環境設定</span>
+          <span id="topbarOverflowMeta" class="overflow-popover-meta">0 項目</span>
+        </div>
+        <div id="topbarOverflowList" class="overflow-popover-list"></div>
       </div>
-
-      <button type="button" id="openUiColorBtn" class="btn btn-ghost" title="UIカラーを細かく調整（ドラッグ・数値指定）" aria-label="UIカラー設定" aria-expanded="false">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-          <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-          <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-          <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-        </svg>
-        <span>UIカラー</span>
-        <span id="uiColorActiveDot" class="ui-color-active-dot" aria-hidden="true"></span>
-      </button>
-
-      <button id="openSettingsBtn" class="btn btn-ghost" title="ページ全体の設定（テーマ・拡大倍率など）" aria-label="設定" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-        <span>設定</span>
-      </button>
     </div>
   </header>
 
@@ -3968,47 +4470,109 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
 
     <!-- Primary Editor + Bottom Dock -->
     <main class="main-stage">
-      <div class="editor-tabs">
+      <div id="editorTabs" class="editor-tabs">
         <div id="fileTabsStrip" class="file-tabs-strip"></div>
-        <div class="editor-actions">
-          <input type="file" id="openFileInput" accept=".cpp,.cc,.cxx,.c,.h,.hpp,.html,.htm,.txt" multiple style="display:none">
-          <select id="editorThemeSelect" aria-label="ソースコードテーマ切替" title="ソースコードのテーマ切替" style="padding:3px 7px;font-size:11.5px;">
-            <optgroup label="ダークテーマ">
-              <option value="dark-plus">Dark+ (VS Code)</option>
-              <option value="twilight">Twilight</option>
-              <option value="one-dark">One Dark Pro</option>
-              <option value="dracula">Dracula</option>
-              <option value="monokai">Monokai</option>
-              <option value="nord">Nord</option>
-              <option value="oled-aqua">OLED Black &amp; Aqua</option>
-            </optgroup>
-            <optgroup label="ライトテーマ">
-              <option value="light-plus">Light+ (VS Code)</option>
-              <option value="github-light">GitHub Light</option>
-              <option value="solarized-light">Solarized Light</option>
-              <option value="quiet-light">Quiet Light</option>
-            </optgroup>
-          </select>
-          <button type="button" id="openFindBtn" class="btn btn-mini" title="検索と置換 (Ctrl+F)">検索</button>
-          <button type="button" id="openFileBtn" class="btn btn-mini" title="ローカルの .cpp / .c / .html / .txt ファイルを開く（ドラッグ＆ドロップも可）">開く</button>
-          <button type="button" id="saveFileBtn" class="btn btn-mini" title="名前をつけて PC に保存 (Ctrl+S)">保存</button>
-          <button type="button" id="copySubmitBtn" class="btn btn-mini" title="コメント除去・連続空行圧縮済みの提出用コードをコピー">提出用コピー</button>
-          <div class="tpl-group">
-            <button type="button" id="loadTemplateBtn" class="btn btn-mini" title="保存済みテンプレートを現在のタブに読み込み">テンプレ読込</button>
-            <button type="button" id="tplMenuBtn" class="btn btn-mini" title="テンプレート管理メニュー" aria-haspopup="true" aria-expanded="false">▾</button>
-            <div id="tplMenu" class="tpl-menu" role="menu">
-              <button type="button" id="saveTemplateBtn" class="tpl-menu-item" role="menuitem">現在のコードをテンプレ保存</button>
-              <button type="button" id="openTemplateModalBtn" class="tpl-menu-item" role="menuitem">テンプレを確認・編集...</button>
-              <button type="button" id="resetTemplateBtn" class="tpl-menu-item" role="menuitem">初期テンプレに戻す</button>
+        <input type="file" id="openFileInput" accept=".cpp,.cc,.cxx,.c,.h,.hpp,.html,.htm,.txt" multiple style="display:none">
+        <div id="editorActionsMain" class="editor-actions">
+          <div class="ovf-slot" data-ovf-id="editor-theme" data-ovf-priority="2">
+            <span class="ovf-slot-label">コードテーマ</span>
+            <select id="editorThemeSelect" aria-label="ソースコードテーマ切替" title="ソースコードのテーマ切替">
+              <optgroup label="ダークテーマ">
+                <option value="dark-plus">Dark+ (VS Code)</option>
+                <option value="twilight">Twilight</option>
+                <option value="one-dark">One Dark Pro</option>
+                <option value="dracula">Dracula</option>
+                <option value="monokai">Monokai</option>
+                <option value="nord">Nord</option>
+                <option value="oled-aqua">OLED Black &amp; Aqua</option>
+              </optgroup>
+              <optgroup label="ライトテーマ">
+                <option value="light-plus">Light+ (VS Code)</option>
+                <option value="github-light">GitHub Light</option>
+                <option value="solarized-light">Solarized Light</option>
+                <option value="quiet-light">Quiet Light</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="find" data-ovf-priority="5">
+            <button type="button" id="openFindBtn" class="btn btn-mini" title="検索と置換 (Ctrl+F)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              </svg>
+              <span class="btn-label">検索</span>
+            </button>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="open-file" data-ovf-priority="3">
+            <button type="button" id="openFileBtn" class="btn btn-mini" title="ローカルの .cpp / .c / .html / .txt ファイルを開く（ドラッグ＆ドロップも可）">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7.5l-2-2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2z" />
+              </svg>
+              <span class="btn-label">開く</span>
+            </button>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="save-file" data-ovf-priority="4">
+            <button type="button" id="saveFileBtn" class="btn btn-mini" title="名前をつけて PC に保存 (Ctrl+S)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              <span class="btn-label">保存</span>
+            </button>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="copy-submit" data-ovf-priority="6">
+            <button type="button" id="copySubmitBtn" class="btn btn-mini" title="コメント除去・連続空行圧縮済みの提出用コードをコピー">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span class="btn-label">提出用コピー</span>
+            </button>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="template" data-ovf-priority="1">
+            <div class="tpl-group">
+              <button type="button" id="loadTemplateBtn" class="btn btn-mini" title="保存済みテンプレートを現在のタブに読み込み">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+                <span class="btn-label">テンプレ読込</span>
+              </button>
+              <button type="button" id="tplMenuBtn" class="btn btn-mini" title="テンプレート管理メニュー" aria-haspopup="true" aria-expanded="false">▾</button>
+              <div id="tplMenu" class="tpl-menu" role="menu">
+                <button type="button" id="saveTemplateBtn" class="tpl-menu-item" role="menuitem">現在のコードをテンプレ保存</button>
+                <button type="button" id="openTemplateModalBtn" class="tpl-menu-item" role="menuitem">テンプレを確認・編集...</button>
+                <button type="button" id="resetTemplateBtn" class="tpl-menu-item" role="menuitem">初期テンプレに戻す</button>
+              </div>
             </div>
           </div>
-          <button type="button" id="showTopbarBtn" class="btn btn-mini show-topbar-btn" title="上のバーを表示" aria-label="上のバーを表示">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-              <line x1="1.5" y1="6" x2="14.5" y2="6" />
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="show-topbar" data-ovf-priority="9" data-topbar-hidden-only="true">
+            <button type="button" id="showTopbarBtn" class="btn btn-mini show-topbar-btn" title="上のバーを表示" aria-label="上のバーを表示">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+                <line x1="1.5" y1="6" x2="14.5" y2="6" />
+              </svg>
+              <span class="btn-label">上のバー</span>
+            </button>
+          </div>
+        </div>
+        <div id="editorOverflowWrap" class="overflow-menu-wrap" hidden>
+          <button type="button" id="editorOverflowBtn" class="btn btn-mini overflow-trigger-btn editor-overflow-btn" title="隠れたエディタ操作を表示" aria-label="エディタ操作メニュー" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="5" x2="15" y2="5" />
+              <line x1="3" y1="9" x2="15" y2="9" />
+              <line x1="3" y1="13" x2="15" y2="13" />
             </svg>
-            <span>上のバー</span>
+            <span id="editorOverflowBadge" class="overflow-count-badge">0</span>
           </button>
+          <div id="editorOverflowMenu" class="overflow-popover" role="region" aria-label="エディタツールメニュー">
+            <div class="overflow-popover-head">
+              <span>エディタツール</span>
+              <span id="editorOverflowMeta" class="overflow-popover-meta">0 項目</span>
+            </div>
+            <div id="editorOverflowList" class="overflow-popover-list"></div>
+          </div>
         </div>
       </div>
 
@@ -4292,7 +4856,15 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" aria-hidden="true">
     <div class="save-modal settings-modal">
       <div class="save-modal-head">
-        <span id="settingsModalTitle">設定（ページ全体）</span>
+        <span class="save-modal-title-row">
+          <span class="modal-title-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </span>
+          <span id="settingsModalTitle">設定（ページ全体）</span>
+        </span>
         <button type="button" id="closeSettingsModalBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
       </div>
       <div class="save-modal-body">
@@ -4349,9 +4921,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="topbarVisibleSetting">上のバーを表示</label>
               <span class="setting-desc">上部ツールバー（エンジン・言語・設定ボタン等）の表示切替</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="topbarVisibleSetting" checked>
-              <span>表示</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="topbarVisibleSetting" checked aria-label="上のバーを表示">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -4360,9 +4932,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="drawerVisibleSetting">左サイドバーを表示</label>
               <span class="setting-desc">問題文メモ・監査ログドロワーの開閉</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="drawerVisibleSetting" checked>
-              <span>表示</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="drawerVisibleSetting" checked aria-label="左サイドバーを表示">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -4371,9 +4943,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="bottomDockVisibleSetting">下の入出力バーを表示</label>
               <span class="setting-desc">標準入力・出力結果・テストケース欄の表示切替（C/C++ モード）</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="bottomDockVisibleSetting" checked>
-              <span>表示</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="bottomDockVisibleSetting" checked aria-label="下の入出力バーを表示">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -4382,9 +4954,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="htmlPreviewVisibleSetting">HTML プレビューを表示</label>
               <span class="setting-desc">HTML モード時の右側ライブプレビュー・テスト欄の表示切替</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="htmlPreviewVisibleSetting" checked>
-              <span>表示</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="htmlPreviewVisibleSetting" checked aria-label="HTML プレビューを表示">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
         </div>
@@ -4397,9 +4969,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="autoSuggestSetting">入力中のコード補完</label>
               <span class="setting-desc">OFF 時も Ctrl+Space で手動呼び出し可能です</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="autoSuggestSetting" checked>
-              <span>有効</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="autoSuggestSetting" checked aria-label="入力中のコード補完">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -4408,9 +4980,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="autoCloseSetting">自動括弧・クォート補完</label>
               <span class="setting-desc">() [] {} &quot;&quot; &apos;&apos; テンプレート &lt;&gt; の自動閉じ</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="autoCloseSetting" checked>
-              <span>有効</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="autoCloseSetting" checked aria-label="自動括弧・クォート補完">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -4419,9 +4991,9 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="wordWrapSetting">コードの自動折り返し</label>
               <span class="setting-desc">右端より長い行を自動で折り返して表示します</span>
             </div>
-            <label class="setting-toggle">
-              <input type="checkbox" id="wordWrapSetting">
-              <span>有効</span>
+            <label class="ui-switch">
+              <input type="checkbox" id="wordWrapSetting" aria-label="コードの自動折り返し">
+              <span class="ui-switch-track" aria-hidden="true"></span>
             </label>
           </div>
 
@@ -4443,7 +5015,10 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <label class="setting-name" for="autoExtractSettingToggle">問題文からのサンプル自動反映</label>
               <span class="setting-desc">問題文メモに入出力例がある場合、自動で期待出力・標準入力へ登録します</span>
             </div>
-            <input type="checkbox" id="autoExtractSettingToggle" checked aria-label="問題文からのサンプル自動反映">
+            <label class="ui-switch">
+              <input type="checkbox" id="autoExtractSettingToggle" checked aria-label="問題文からのサンプル自動反映">
+              <span class="ui-switch-track" aria-hidden="true"></span>
+            </label>
           </div>
         </div>
 
@@ -5940,7 +6515,23 @@ int main() {
     uiColorImportCancelBtn: document.getElementById("uiColorImportCancelBtn"),
     uiColorExportBtn: document.getElementById("uiColorExportBtn"),
     uiColorImportBtn: document.getElementById("uiColorImportBtn"),
-    uiColorResetAllBtn: document.getElementById("uiColorResetAllBtn")
+    uiColorResetAllBtn: document.getElementById("uiColorResetAllBtn"),
+    topbar: document.getElementById("topbar"),
+    topbarMain: document.getElementById("topbarMain"),
+    topbarOverflowWrap: document.getElementById("topbarOverflowWrap"),
+    topbarOverflowBtn: document.getElementById("topbarOverflowBtn"),
+    topbarOverflowBadge: document.getElementById("topbarOverflowBadge"),
+    topbarOverflowMenu: document.getElementById("topbarOverflowMenu"),
+    topbarOverflowMeta: document.getElementById("topbarOverflowMeta"),
+    topbarOverflowList: document.getElementById("topbarOverflowList"),
+    editorTabs: document.getElementById("editorTabs"),
+    editorActionsMain: document.getElementById("editorActionsMain"),
+    editorOverflowWrap: document.getElementById("editorOverflowWrap"),
+    editorOverflowBtn: document.getElementById("editorOverflowBtn"),
+    editorOverflowBadge: document.getElementById("editorOverflowBadge"),
+    editorOverflowMenu: document.getElementById("editorOverflowMenu"),
+    editorOverflowMeta: document.getElementById("editorOverflowMeta"),
+    editorOverflowList: document.getElementById("editorOverflowList")
   };
 
   const OPT_STORAGE_KEY = "kcompiler_opt_level";
@@ -6011,6 +6602,306 @@ int main() {
   let htmlPreviewFullscreen = false;
   const compilerBlobUrl = URL.createObjectURL(new Blob([COMPILER_WORKER_SOURCE], { type: "application/javascript" }));
   const runnerBlobUrl = URL.createObjectURL(new Blob([RUNNER_WORKER_SOURCE], { type: "application/javascript" }));
+
+  // START PRIORITY OVERFLOW MATH
+  function computePriorityOverflow(items, availFull, availWithTrigger, gapPx = 6) {
+    const list = Array.isArray(items) ? items : [];
+    if (list.length === 0) {
+      return { inlineIds: [], overflowIds: [] };
+    }
+    const gap = Math.max(0, Number(gapPx) || 0);
+    const fullBudget = Math.max(0, Number(availFull) || 0);
+    const truncBudget = Math.max(0, Number(availWithTrigger) || 0);
+
+    const normalized = list.map((it, idx) => ({
+      id: String(it.id ?? ""),
+      width: Math.max(0, Math.ceil(Number(it.width) || 0)),
+      priority: Number.isFinite(Number(it.priority)) ? Number(it.priority) : 0,
+      idx
+    }));
+
+    const totalFull = normalized.reduce((sum, it) => sum + it.width, 0) + gap * Math.max(0, normalized.length - 1);
+    if (totalFull <= fullBudget) {
+      return {
+        inlineIds: normalized.map(it => it.id),
+        overflowIds: []
+      };
+    }
+
+    const inlineSet = new Set(normalized.map(it => it.id));
+    const sorted = [...normalized].sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return b.idx - a.idx;
+    });
+
+    for (const candidate of sorted) {
+      let remWidth = 0;
+      let remCount = 0;
+      for (const it of normalized) {
+        if (inlineSet.has(it.id)) {
+          remWidth += it.width;
+          remCount++;
+        }
+      }
+      if (remCount > 1) remWidth += gap * (remCount - 1);
+
+      if (inlineSet.size < normalized.length && remWidth <= truncBudget) {
+        break;
+      }
+      inlineSet.delete(candidate.id);
+    }
+
+    return {
+      inlineIds: normalized.filter(it => inlineSet.has(it.id)).map(it => it.id),
+      overflowIds: normalized.filter(it => !inlineSet.has(it.id)).map(it => it.id)
+    };
+  }
+  // END PRIORITY OVERFLOW MATH
+
+  let overflowBarConfigs = null;
+  let toolbarOvfRafId = 0;
+  let toolbarOvfForcePending = false;
+  let toolbarOvfObserver = null;
+  let toolbarOvfListenersBound = false;
+
+  function getOverflowBarConfigs() {
+    if (overflowBarConfigs) return overflowBarConfigs;
+    const collectSlots = (container) => (
+      container
+        ? Array.from(container.children).filter(n => n.classList && n.classList.contains("ovf-slot"))
+        : []
+    );
+    overflowBarConfigs = {
+      topbar: {
+        name: "topbar",
+        container: el.topbar,
+        mainContainer: el.topbarMain,
+        overflowWrap: el.topbarOverflowWrap,
+        overflowBtn: el.topbarOverflowBtn,
+        overflowMenu: el.topbarOverflowMenu,
+        overflowList: el.topbarOverflowList,
+        badge: el.topbarOverflowBadge,
+        meta: el.topbarOverflowMeta,
+        slots: collectSlots(el.topbarMain),
+        gapPx: 6,
+        lastInlineKey: null,
+        lastOverflowKey: null,
+        getBudgets: (totalW) => {
+          const leftEl = el.topbar ? el.topbar.querySelector(".topbar-left") : null;
+          const leftW = leftEl ? leftEl.offsetWidth : 0;
+          const innerW = Math.max(0, totalW - 24);
+          return {
+            availFull: Math.max(0, innerW - leftW - 12),
+            availWithTrigger: Math.max(0, innerW - leftW - 76)
+          };
+        }
+      },
+      editor: {
+        name: "editor",
+        container: el.editorTabs,
+        mainContainer: el.editorActionsMain,
+        overflowWrap: el.editorOverflowWrap,
+        overflowBtn: el.editorOverflowBtn,
+        overflowMenu: el.editorOverflowMenu,
+        overflowList: el.editorOverflowList,
+        badge: el.editorOverflowBadge,
+        meta: el.editorOverflowMeta,
+        slots: collectSlots(el.editorActionsMain),
+        gapPx: 5,
+        lastInlineKey: null,
+        lastOverflowKey: null,
+        getBudgets: (totalW) => {
+          const tabsNaturalW = el.fileTabsStrip
+            ? Array.from(el.fileTabsStrip.children).reduce((s, ch) => s + ch.offsetWidth, 0) + 14
+            : 148;
+          const innerW = Math.max(0, totalW - 8);
+          const minTabsW = Math.min(Math.max(tabsNaturalW, 148), Math.max(152, Math.floor(innerW * 0.44)));
+          const availFull = Math.max(0, innerW - minTabsW - 10);
+          return {
+            availFull,
+            availWithTrigger: Math.max(0, availFull - 56)
+          };
+        }
+      }
+    };
+    return overflowBarConfigs;
+  }
+
+  function closeOverflowBarMenu(cfg, restoreFocus = false) {
+    if (!cfg) return;
+    if (cfg.overflowMenu) cfg.overflowMenu.classList.remove("open");
+    if (cfg.overflowBtn) {
+      cfg.overflowBtn.classList.remove("open");
+      cfg.overflowBtn.setAttribute("aria-expanded", "false");
+      if (restoreFocus && !cfg.overflowWrap.hidden) cfg.overflowBtn.focus();
+    }
+    if (cfg.name === "editor" && typeof closeTplMenu === "function") {
+      closeTplMenu();
+    }
+  }
+
+  function closeTopbarOverflowMenu(restoreFocus = false) {
+    closeOverflowBarMenu(getOverflowBarConfigs().topbar, restoreFocus);
+  }
+
+  function closeEditorOverflowMenu(restoreFocus = false) {
+    closeOverflowBarMenu(getOverflowBarConfigs().editor, restoreFocus);
+  }
+
+  function closeAllOverflowMenus(restoreFocus = false) {
+    const cfgs = getOverflowBarConfigs();
+    const wasTopbarOpen = cfgs.topbar.overflowMenu && cfgs.topbar.overflowMenu.classList.contains("open");
+    const wasEditorOpen = cfgs.editor.overflowMenu && cfgs.editor.overflowMenu.classList.contains("open");
+    closeOverflowBarMenu(cfgs.topbar, restoreFocus && wasTopbarOpen);
+    closeOverflowBarMenu(cfgs.editor, restoreFocus && !wasTopbarOpen && wasEditorOpen);
+  }
+
+  function updateOverflowActiveIndicators() {
+    if (!el.topbarOverflowBtn || !el.topbarOverflowList) return;
+    const hasActive = !!el.topbarOverflowList.querySelector(
+      ".flag-toggle.active, #openUiColorBtn.customized, #openSettingsBtn.active"
+    );
+    el.topbarOverflowBtn.classList.toggle("has-active", hasActive);
+  }
+
+  function syncOverflowBar(cfg, forceRemeasure = false) {
+    if (!cfg || !cfg.container || !cfg.mainContainer || !cfg.overflowWrap || !cfg.overflowBtn || !cfg.overflowList) {
+      return;
+    }
+    const totalContainerW = cfg.container.clientWidth;
+    if (totalContainerW <= 0) return;
+
+    const allSlots = Array.from(cfg.slots || []);
+    const htmlMode = document.body.getAttribute("data-lang-mode") === "html";
+    const isTopbarHidden = document.body.classList.contains("topbar-hidden");
+    const eligibleSlots = allSlots.filter(slot => {
+      if (htmlMode && slot.dataset.cppOnly === "true") return false;
+      if (!isTopbarHidden && slot.dataset.topbarHiddenOnly === "true") return false;
+      return true;
+    });
+
+    for (const slot of allSlots) {
+      if (!eligibleSlots.includes(slot) && slot.parentElement !== cfg.mainContainer) {
+        cfg.mainContainer.appendChild(slot);
+      }
+    }
+
+    const needsMeasure = forceRemeasure || eligibleSlots.some(slot => !(slot._inlineWidth > 0));
+    if (needsMeasure) {
+      for (const slot of allSlots) {
+        cfg.mainContainer.appendChild(slot);
+      }
+      for (const slot of eligibleSlots) {
+        const w = Math.ceil(slot.offsetWidth);
+        if (w > 0) slot._inlineWidth = w;
+      }
+    }
+
+    const budgets = cfg.getBudgets(totalContainerW);
+    const items = eligibleSlots.map(slot => ({
+      id: slot.dataset.ovfId || "",
+      width: slot._inlineWidth || Math.ceil(slot.offsetWidth) || 64,
+      priority: Number(slot.dataset.ovfPriority) || 0,
+      slot
+    }));
+
+    const { inlineIds, overflowIds } = computePriorityOverflow(
+      items,
+      budgets.availFull,
+      budgets.availWithTrigger,
+      cfg.gapPx
+    );
+
+    const inlineKey = inlineIds.join(",");
+    const overflowKey = overflowIds.join(",");
+    if (needsMeasure || cfg.lastInlineKey !== inlineKey || cfg.lastOverflowKey !== overflowKey) {
+      const slotById = new Map(items.map(it => [it.id, it.slot]));
+      const inlineSet = new Set(inlineIds);
+      for (const slot of allSlots) {
+        const id = slot.dataset.ovfId || "";
+        if (!eligibleSlots.includes(slot) || inlineSet.has(id)) {
+          cfg.mainContainer.appendChild(slot);
+        }
+      }
+      for (const id of overflowIds) {
+        const s = slotById.get(id);
+        if (s) cfg.overflowList.appendChild(s);
+      }
+      cfg.lastInlineKey = inlineKey;
+      cfg.lastOverflowKey = overflowKey;
+    }
+
+    const ovfCount = overflowIds.length;
+    cfg.overflowWrap.hidden = ovfCount === 0;
+    if (cfg.badge) cfg.badge.textContent = String(ovfCount);
+    if (cfg.meta) cfg.meta.textContent = `${ovfCount} 項目`;
+    if (ovfCount === 0 && cfg.overflowMenu && cfg.overflowMenu.classList.contains("open")) {
+      closeOverflowBarMenu(cfg, false);
+    }
+    updateOverflowActiveIndicators();
+  }
+
+  function syncAllToolbarOverflows(forceRemeasure = false) {
+    const cfgs = getOverflowBarConfigs();
+    syncOverflowBar(cfgs.topbar, forceRemeasure);
+    syncOverflowBar(cfgs.editor, forceRemeasure);
+  }
+
+  function scheduleToolbarOverflowSync(forceRemeasure = false) {
+    if (forceRemeasure) toolbarOvfForcePending = true;
+    if (toolbarOvfRafId) return;
+    toolbarOvfRafId = requestAnimationFrame(() => {
+      toolbarOvfRafId = 0;
+      const force = toolbarOvfForcePending;
+      toolbarOvfForcePending = false;
+      syncAllToolbarOverflows(force);
+    });
+  }
+
+  function toggleOverflowBarMenu(cfg) {
+    if (!cfg || !cfg.overflowMenu || !cfg.overflowBtn) return;
+    const willOpen = !cfg.overflowMenu.classList.contains("open");
+    closeAllOverflowMenus(false);
+    if (typeof closeTplMenu === "function") closeTplMenu();
+    if (willOpen && !cfg.overflowWrap.hidden) {
+      cfg.overflowMenu.classList.add("open");
+      cfg.overflowBtn.classList.add("open");
+      cfg.overflowBtn.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function initToolbarOverflowObservers() {
+    const cfgs = getOverflowBarConfigs();
+    if (!toolbarOvfListenersBound) {
+      toolbarOvfListenersBound = true;
+      if (cfgs.topbar.overflowBtn) {
+        cfgs.topbar.overflowBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleOverflowBarMenu(cfgs.topbar);
+        });
+      }
+      if (cfgs.editor.overflowBtn) {
+        cfgs.editor.overflowBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleOverflowBarMenu(cfgs.editor);
+        });
+      }
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".overflow-menu-wrap")) {
+          closeAllOverflowMenus(false);
+        }
+      });
+      window.addEventListener("resize", () => scheduleToolbarOverflowSync(false));
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => scheduleToolbarOverflowSync(true)).catch(() => {});
+      }
+    }
+    if (typeof ResizeObserver !== "undefined" && !toolbarOvfObserver) {
+      toolbarOvfObserver = new ResizeObserver(() => scheduleToolbarOverflowSync(false));
+      if (el.topbar) toolbarOvfObserver.observe(el.topbar);
+      if (el.editorTabs) toolbarOvfObserver.observe(el.editorTabs);
+    }
+  }
 
   function isHtmlLang(lang) {
     return lang === "html";
@@ -7618,10 +8509,13 @@ int main() {
     if (el.drawerVisibleSetting) {
       el.drawerVisibleSetting.checked = !!open;
     }
+    scheduleToolbarOverflowSync();
+    setTimeout(() => scheduleToolbarOverflowSync(), 210);
   }
 
   function setTopbarVisible(visible, persist = true) {
     topbarVisible = !!visible;
+    closeAllOverflowMenus(false);
     document.body.classList.toggle("topbar-hidden", !topbarVisible);
     if (el.toggleTopbarBtn) {
       el.toggleTopbarBtn.classList.toggle("active", topbarVisible);
@@ -7633,6 +8527,7 @@ int main() {
     if (persist) {
       try { localStorage.setItem(TOPBAR_VISIBLE_KEY, topbarVisible ? "1" : "0"); } catch {}
     }
+    scheduleToolbarOverflowSync(true);
   }
 
   function setBottomDockVisible(visible, persist = true) {
@@ -7642,10 +8537,7 @@ int main() {
       el.toggleBottomDockBtn.classList.toggle("active", bottomDockVisible);
       el.toggleBottomDockBtn.setAttribute("aria-pressed", bottomDockVisible ? "true" : "false");
     }
-    if (el.topbarVisibleSetting) {
-    el.topbarVisibleSetting.addEventListener("change", () => setTopbarVisible(el.topbarVisibleSetting.checked));
-  }
-  if (el.bottomDockVisibleSetting) {
+    if (el.bottomDockVisibleSetting) {
       el.bottomDockVisibleSetting.checked = bottomDockVisible;
     }
     if (persist) {
@@ -7812,7 +8704,8 @@ int main() {
     document.body.setAttribute("data-lang-mode", htmlMode ? "html" : "cpp");
     refreshEngineStatusPill();
     if (el.copySubmitBtn) {
-      el.copySubmitBtn.textContent = htmlMode ? "HTMLコピー" : "提出用コピー";
+      const copyLabelNode = el.copySubmitBtn.querySelector(".btn-label") || el.copySubmitBtn;
+      copyLabelNode.textContent = htmlMode ? "HTMLコピー" : "提出用コピー";
       el.copySubmitBtn.title = htmlMode ? "HTML コードをコピー" : "コメント除去・連続空行圧縮済みの提出用コードをコピー";
     }
     if (htmlMode) {
@@ -7840,6 +8733,7 @@ int main() {
       htmlPreviewReadyWaiters = [];
       createFreshPreviewIframe(null);
     }
+    scheduleToolbarOverflowSync(true);
   }
 
   function syncActiveTabInputsToDom() {
@@ -7934,6 +8828,7 @@ int main() {
         inp.setSelectionRange(0, dot > 0 ? dot : inp.value.length);
       }
     }
+    scheduleToolbarOverflowSync();
   }
 
   function renderCaseBar() {
@@ -10171,9 +11066,10 @@ int main() {
       ta.remove();
     }
     if (btnEl) {
-      const orig = btnEl.textContent;
-      btnEl.textContent = "✓ コピー完了";
-      setTimeout(() => { btnEl.textContent = orig; }, 1400);
+      const labelNode = (btnEl.querySelector && btnEl.querySelector(".btn-label")) || btnEl;
+      const orig = labelNode.textContent;
+      labelNode.textContent = "✓ コピー完了";
+      setTimeout(() => { labelNode.textContent = orig; }, 1400);
     }
   }
 
@@ -11765,6 +12661,7 @@ int main() {
     if (el.openUiColorBtn) {
       el.openUiColorBtn.classList.toggle("customized", modCount > 0);
     }
+    updateOverflowActiveIndicators();
     renderSettingsColorPreviewDots();
   }
 
@@ -12305,6 +13202,7 @@ int main() {
   function openUiColorPanel() {
     if (!el.uiColorPanel) return;
     hideSuggest();
+    closeAllOverflowMenus();
     renderUiColorPresets();
     refreshUiColorPanel();
     el.uiColorPanel.classList.add("open");
@@ -12911,6 +13809,7 @@ int main() {
   function openSaveModal(targetTabId = null) {
     if (!el.saveModal || !el.saveFilenameInput) return;
     hideSuggest();
+    closeAllOverflowMenus();
     const tab = (typeof targetTabId === "string" && workspace)
       ? (workspace.tabs.find(t => t.id === targetTabId) || getActiveTab())
       : getActiveTab();
@@ -12941,6 +13840,7 @@ int main() {
       el.dlocalToggleBtn.classList.toggle("active", dlocalEnabled);
       el.dlocalToggleBtn.setAttribute("aria-pressed", dlocalEnabled ? "true" : "false");
     }
+    updateOverflowActiveIndicators();
     try { localStorage.setItem(DLOCAL_STORAGE_KEY, dlocalEnabled ? "1" : "0"); } catch {}
   }
 
@@ -12950,6 +13850,7 @@ int main() {
       el.sanitizeToggleBtn.classList.toggle("active", sanitizeEnabled);
       el.sanitizeToggleBtn.setAttribute("aria-pressed", sanitizeEnabled ? "true" : "false");
     }
+    updateOverflowActiveIndicators();
     try { localStorage.setItem(SANITIZE_STORAGE_KEY, sanitizeEnabled ? "1" : "0"); } catch {}
   }
 
@@ -13118,6 +14019,7 @@ int main() {
   function openTemplateModal() {
     if (!el.templateModal || !el.templateEditorTextarea) return;
     closeTplMenu();
+    closeAllOverflowMenus();
     el.templateEditorTextarea.value = getEffectiveTemplate(getActiveLang());
     el.templateModal.classList.add("open");
     el.templateModal.setAttribute("aria-hidden", "false");
@@ -13147,6 +14049,7 @@ int main() {
   if (el.saveTemplateBtn) {
     el.saveTemplateBtn.addEventListener("click", () => {
       closeTplMenu();
+      closeAllOverflowMenus();
       saveCustomTemplate(el.codeEditor.value, getActiveLang());
     });
   }
@@ -13156,6 +14059,7 @@ int main() {
   if (el.resetTemplateBtn) {
     el.resetTemplateBtn.addEventListener("click", () => {
       closeTplMenu();
+      closeAllOverflowMenus();
       resetCustomTemplate(getActiveLang());
     });
   }
@@ -13256,6 +14160,7 @@ int main() {
   function openFindBar() {
     if (!el.findBar || !el.findInput) return;
     hideSuggest();
+    closeAllOverflowMenus();
     el.findBar.classList.add("open");
     const sel = el.codeEditor.value.slice(el.codeEditor.selectionStart, el.codeEditor.selectionEnd);
     if (sel && !sel.includes("\n") && sel.length <= 80) {
@@ -13365,6 +14270,7 @@ int main() {
     if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
       clampUiColorPanelPosition();
     }
+    scheduleToolbarOverflowSync();
     try { localStorage.setItem(ZOOM_STORAGE_KEY, String(clamped)); } catch {}
     return clamped;
   }
@@ -13398,10 +14304,11 @@ int main() {
   function openSettingsModal() {
     if (!el.settingsModal) return;
     hideSuggest();
+    closeAllOverflowMenus();
+    if (el.topbarVisibleSetting) el.topbarVisibleSetting.checked = topbarVisible;
     if (el.drawerVisibleSetting) {
       el.drawerVisibleSetting.checked = !el.sideDrawer.classList.contains("collapsed");
     }
-    if (el.topbarVisibleSetting) el.topbarVisibleSetting.checked = topbarVisible;
     if (el.bottomDockVisibleSetting) el.bottomDockVisibleSetting.checked = bottomDockVisible;
     if (el.htmlPreviewVisibleSetting) el.htmlPreviewVisibleSetting.checked = htmlPreviewVisible;
     if (el.autoSuggestSetting) el.autoSuggestSetting.checked = autoSuggestEnabled;
@@ -13411,6 +14318,10 @@ int main() {
     renderSettingsColorPreviewDots();
     el.settingsModal.classList.add("open");
     el.settingsModal.setAttribute("aria-hidden", "false");
+    if (el.openSettingsBtn) {
+      el.openSettingsBtn.classList.add("active");
+      el.openSettingsBtn.setAttribute("aria-expanded", "true");
+    }
     if (el.pageThemeSelect) el.pageThemeSelect.focus();
   }
 
@@ -13418,6 +14329,10 @@ int main() {
     if (!el.settingsModal) return;
     el.settingsModal.classList.remove("open");
     el.settingsModal.setAttribute("aria-hidden", "true");
+    if (el.openSettingsBtn) {
+      el.openSettingsBtn.classList.remove("active");
+      el.openSettingsBtn.setAttribute("aria-expanded", "false");
+    }
     if (restoreFocus && el.codeEditor) el.codeEditor.focus();
   }
 
@@ -13473,11 +14388,11 @@ int main() {
   if (el.zoomResetBtn) {
     el.zoomResetBtn.addEventListener("click", () => applyPageZoom(100));
   }
-  if (el.drawerVisibleSetting) {
-    el.drawerVisibleSetting.addEventListener("change", () => setDrawerOpen(el.drawerVisibleSetting.checked));
-  }
   if (el.topbarVisibleSetting) {
     el.topbarVisibleSetting.addEventListener("change", () => setTopbarVisible(el.topbarVisibleSetting.checked));
+  }
+  if (el.drawerVisibleSetting) {
+    el.drawerVisibleSetting.addEventListener("change", () => setDrawerOpen(el.drawerVisibleSetting.checked));
   }
   if (el.bottomDockVisibleSetting) {
     el.bottomDockVisibleSetting.addEventListener("change", () => setBottomDockVisible(el.bottomDockVisibleSetting.checked));
@@ -13539,6 +14454,14 @@ int main() {
       return;
     }
     if (e.key === "Escape") {
+      if (
+        (el.topbarOverflowMenu && el.topbarOverflowMenu.classList.contains("open")) ||
+        (el.editorOverflowMenu && el.editorOverflowMenu.classList.contains("open"))
+      ) {
+        e.preventDefault();
+        closeAllOverflowMenus(true);
+        return;
+      }
       if (el.tabContextMenu && el.tabContextMenu.classList.contains("open")) {
         e.preventDefault();
         closeTabContextMenu();
@@ -13587,6 +14510,7 @@ int main() {
   });
 
   el.loadTemplateBtn.addEventListener("click", () => {
+    closeAllOverflowMenus();
     const tpl = getEffectiveTemplate(getActiveLang());
     el.codeEditor.value = tpl;
     const tab = getActiveTab();
@@ -14375,6 +15299,7 @@ int main() {
   // File Open & Drag-and-Drop
   if (el.openFileBtn && el.openFileInput) {
     el.openFileBtn.addEventListener("click", () => {
+      closeAllOverflowMenus();
       el.openFileInput.value = "";
       el.openFileInput.click();
     });
@@ -14418,6 +15343,7 @@ int main() {
 
   if (el.copySubmitBtn) {
     el.copySubmitBtn.addEventListener("click", () => {
+      closeAllOverflowMenus();
       const orig = el.codeEditor.value;
       if (isHtmlLang(getActiveLang())) {
         const cleaned = cleanHtmlForCopy(orig);
@@ -14430,6 +15356,7 @@ int main() {
       if (el.dockMetrics) {
         el.dockMetrics.textContent = `提出用コードをコピー (${orig.length} → ${cleaned.length} chars)`;
       }
+      showToast("✓ 提出用コードをコピーしました");
     });
   }
 
@@ -14855,6 +15782,8 @@ int main() {
     getCompilerWorker().postMessage({ type: "preload" });
   }
   refreshEngineStatusPill();
+  initToolbarOverflowObservers();
+  syncAllToolbarOverflows(true);
 })();
   </script>
 </body>
