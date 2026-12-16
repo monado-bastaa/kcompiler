@@ -2041,7 +2041,21 @@ mark.diff-act {
 }
 
 .settings-modal {
-  max-width: 490px;
+  max-width: 500px;
+  max-height: calc((100vh - 32px) / var(--page-zoom, 1));
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-modal .save-modal-head,
+.settings-modal .save-modal-actions {
+  flex-shrink: 0;
+}
+
+.settings-modal .save-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .template-modal {
@@ -2384,6 +2398,59 @@ body.html-preview-fullscreen .html-preview-pane {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--cyan);
+}
+
+.layout-toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.layout-toggle-btn {
+  padding: 5px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#toggleHtmlPreviewBtn {
+  display: none;
+}
+
+body[data-lang-mode="html"] #toggleBottomDockBtn {
+  display: none !important;
+}
+
+body[data-lang-mode="html"] #toggleHtmlPreviewBtn {
+  display: inline-flex;
+}
+
+.dock-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dock-header-right .drawer-close,
+.html-preview-head-right .drawer-close {
+  margin-left: 0;
+  padding: 3px 6px;
+}
+
+body.bottom-dock-hidden #bottomDock,
+body.bottom-dock-hidden #resizeHandle {
+  display: none !important;
+}
+
+body.html-preview-hidden #htmlPreviewPane,
+body.html-preview-hidden #previewResizeHandle {
+  display: none !important;
+}
+
+body.html-preview-fullscreen #closeHtmlPreviewBtn {
+  display: none !important;
 }
 
 .html-preview-header {
@@ -3592,12 +3659,28 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   <!-- Slim Top Bar -->
   <header class="topbar">
     <div class="topbar-left">
-      <button id="toggleDrawerBtn" class="btn btn-ghost" title="サイドバーを表示 / 非表示" aria-label="サイドバーを表示 / 非表示" style="padding:5px 7px;display:inline-flex;align-items:center;justify-content:center;">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-          <line x1="6" y1="2.5" x2="6" y2="13.5" />
-        </svg>
-      </button>
+      <div class="layout-toggles" role="group" aria-label="パネル表示切替">
+        <button id="toggleDrawerBtn" class="btn btn-ghost layout-toggle-btn" title="サイドバーを表示 / 非表示" aria-label="サイドバーを表示 / 非表示" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+            <line x1="6" y1="2.5" x2="6" y2="13.5" />
+          </svg>
+        </button>
+
+        <button type="button" id="toggleBottomDockBtn" class="btn btn-ghost layout-toggle-btn active" title="下の入出力バーを表示 / 非表示" aria-label="下の入出力バーを表示 / 非表示" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+            <line x1="1.5" y1="9.5" x2="14.5" y2="9.5" />
+          </svg>
+        </button>
+
+        <button type="button" id="toggleHtmlPreviewBtn" class="btn btn-ghost layout-toggle-btn active" title="HTML プレビューを表示 / 非表示" aria-label="HTML プレビューを表示 / 非表示" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+            <line x1="10" y1="2.5" x2="10" y2="13.5" />
+          </svg>
+        </button>
+      </div>
 
       <div class="brand">
         <span class="brand-mark">K</span>
@@ -3788,6 +3871,7 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               </select>
               <button type="button" id="htmlOpenNewTabBtn" class="btn btn-mini" title="現在の HTML を新しいタブで開く">別タブ</button>
               <button type="button" id="htmlFullscreenBtn" class="btn btn-mini html-fs-btn" aria-pressed="false" title="プレビューを全画面表示 (Esc で解除)">⛶ 全画面</button>
+              <button type="button" id="closeHtmlPreviewBtn" class="drawer-close" title="HTML プレビューを非表示にする" aria-label="HTML プレビューを非表示">✕</button>
             </div>
           </div>
 
@@ -3866,7 +3950,10 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
             <button class="dock-tab" data-dock-tab="compilerPane">コンパイラ / セキュリティ</button>
             <button class="dock-tab" data-dock-tab="stressPane">ストレステスト</button>
           </div>
-          <div class="dock-metrics" id="dockMetrics">Ready</div>
+          <div class="dock-header-right">
+            <div class="dock-metrics" id="dockMetrics">Ready</div>
+            <button type="button" id="closeBottomDockBtn" class="drawer-close" title="下の入出力バーを非表示にする" aria-label="入出力バーを非表示">✕</button>
+          </div>
         </div>
 
         <div class="dock-body">
@@ -4072,6 +4159,28 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
             </div>
             <label class="setting-toggle">
               <input type="checkbox" id="drawerVisibleSetting" checked>
+              <span>表示</span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="bottomDockVisibleSetting">下の入出力バーを表示</label>
+              <span class="setting-desc">標準入力・出力結果・テストケース欄の表示切替（C/C++ モード）</span>
+            </div>
+            <label class="setting-toggle">
+              <input type="checkbox" id="bottomDockVisibleSetting" checked>
+              <span>表示</span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="htmlPreviewVisibleSetting">HTML プレビューを表示</label>
+              <span class="setting-desc">HTML モード時の右側ライブプレビュー・テスト欄の表示切替</span>
+            </div>
+            <label class="setting-toggle">
+              <input type="checkbox" id="htmlPreviewVisibleSetting" checked>
               <span>表示</span>
             </label>
           </div>
@@ -5431,7 +5540,13 @@ int main() {
     runCustomBtn: document.getElementById("runCustomBtn"),
     runAllCasesBtn: document.getElementById("runAllCasesBtn"),
     toggleDrawerBtn: document.getElementById("toggleDrawerBtn"),
+    toggleBottomDockBtn: document.getElementById("toggleBottomDockBtn"),
+    toggleHtmlPreviewBtn: document.getElementById("toggleHtmlPreviewBtn"),
     closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+    closeBottomDockBtn: document.getElementById("closeBottomDockBtn"),
+    closeHtmlPreviewBtn: document.getElementById("closeHtmlPreviewBtn"),
+    bottomDockVisibleSetting: document.getElementById("bottomDockVisibleSetting"),
+    htmlPreviewVisibleSetting: document.getElementById("htmlPreviewVisibleSetting"),
     sideDrawer: document.getElementById("sideDrawer"),
     problemMemo: document.getElementById("problemMemo"),
     extractSamplesBtn: document.getElementById("extractSamplesBtn"),
@@ -5634,6 +5749,8 @@ int main() {
   const HTML_TEMPLATE_STORAGE_KEY = "kcompiler_custom_html_template_v1";
   const HTML_PREVIEW_WIDTH_KEY = "kcompiler_html_preview_width_v1";
   const HTML_AUTO_RELOAD_KEY = "kcompiler_html_auto_reload_v1";
+  const BOTTOM_DOCK_VISIBLE_KEY = "kcompiler_bottom_dock_visible_v1";
+  const HTML_PREVIEW_VISIBLE_KEY = "kcompiler_html_preview_visible_v1";
   const DLOCAL_STORAGE_KEY = "kcompiler_dlocal";
   const SANITIZE_STORAGE_KEY = "kcompiler_sanitize";
   const EPS_STORAGE_KEY = "kcompiler_eps_mode";
@@ -5653,6 +5770,8 @@ int main() {
   let dlocalEnabled = false;
   let sanitizeEnabled = false;
   let epsMode = "exact";
+  let bottomDockVisible = true;
+  let htmlPreviewVisible = true;
   let customTemplate = null;
   let customHtmlTemplate = null;
   let workspace = null;
@@ -7287,8 +7406,54 @@ int main() {
   function setDrawerOpen(open) {
     el.sideDrawer.classList.toggle("collapsed", !open);
     el.toggleDrawerBtn.classList.toggle("active", open);
+    el.toggleDrawerBtn.setAttribute("aria-pressed", open ? "true" : "false");
     if (el.drawerVisibleSetting) {
       el.drawerVisibleSetting.checked = !!open;
+    }
+  }
+
+  function setBottomDockVisible(visible, persist = true) {
+    bottomDockVisible = !!visible;
+    document.body.classList.toggle("bottom-dock-hidden", !bottomDockVisible);
+    if (el.toggleBottomDockBtn) {
+      el.toggleBottomDockBtn.classList.toggle("active", bottomDockVisible);
+      el.toggleBottomDockBtn.setAttribute("aria-pressed", bottomDockVisible ? "true" : "false");
+    }
+    if (el.bottomDockVisibleSetting) {
+      el.bottomDockVisibleSetting.checked = bottomDockVisible;
+    }
+    if (persist) {
+      try { localStorage.setItem(BOTTOM_DOCK_VISIBLE_KEY, bottomDockVisible ? "1" : "0"); } catch {}
+    }
+  }
+
+  function setHtmlPreviewVisible(visible, persist = true) {
+    htmlPreviewVisible = !!visible;
+    if (!htmlPreviewVisible && htmlPreviewFullscreen) {
+      setHtmlPreviewFullscreen(false);
+    }
+    document.body.classList.toggle("html-preview-hidden", !htmlPreviewVisible);
+    if (el.toggleHtmlPreviewBtn) {
+      el.toggleHtmlPreviewBtn.classList.toggle("active", htmlPreviewVisible);
+      el.toggleHtmlPreviewBtn.setAttribute("aria-pressed", htmlPreviewVisible ? "true" : "false");
+    }
+    if (el.htmlPreviewVisibleSetting) {
+      el.htmlPreviewVisibleSetting.checked = htmlPreviewVisible;
+    }
+    if (persist) {
+      try { localStorage.setItem(HTML_PREVIEW_VISIBLE_KEY, htmlPreviewVisible ? "1" : "0"); } catch {}
+    }
+    if (htmlPreviewVisible) {
+      if (isHtmlLang(getActiveLang())) {
+        renderHtmlPreview(true);
+      }
+    } else {
+      clearTimeout(htmlPreviewTimer);
+      htmlPreviewToken++;
+      htmlPreviewReady = false;
+      htmlPreviewReadyWaiters = [];
+      htmlPreviewDirty = true;
+      createFreshPreviewIframe(null);
     }
   }
 
@@ -7434,7 +7599,13 @@ int main() {
       if (el.htmlTestResults) {
         el.htmlTestResults.innerHTML = `<div class="empty-msg">「▶ テスト実行」または <code>Ctrl+Shift+Enter</code> でプレビュー内の DOM / JS をその場でテストできます。</div>`;
       }
-      renderHtmlPreview(true);
+      if (htmlPreviewVisible) {
+        renderHtmlPreview(true);
+      } else {
+        htmlPreviewDirty = true;
+        htmlPreviewReady = false;
+        runHtmlStaticLint();
+      }
     } else {
       if (htmlPreviewFullscreen) setHtmlPreviewFullscreen(false);
       clearTimeout(htmlPreviewTimer);
@@ -9224,9 +9395,11 @@ int main() {
   async function execute(runScope = "single") {
     if (isHtmlLang(getActiveLang())) {
       if (runScope === "all") {
+        if (!htmlPreviewVisible) setHtmlPreviewVisible(true);
         await runHtmlTests();
       } else {
-        renderHtmlPreview(true);
+        if (!htmlPreviewVisible) setHtmlPreviewVisible(true);
+        else renderHtmlPreview(true);
         showToast("▶ プレビューを更新しました");
       }
       return;
@@ -9236,6 +9409,7 @@ int main() {
     const activeCase = getActiveCase(tab);
     if (!tab || !activeCase) return;
 
+    if (!bottomDockVisible) setBottomDockVisible(true);
     isRunning = true;
     el.runCustomBtn.disabled = true;
     if (el.runAllCasesBtn) el.runAllCasesBtn.disabled = true;
@@ -10442,6 +10616,10 @@ int main() {
 
   function renderHtmlPreview(force = false) {
     if (!isHtmlLang(getActiveLang()) || !el.htmlPreviewFrameWrap) return;
+    if (!htmlPreviewVisible) {
+      htmlPreviewDirty = true;
+      return;
+    }
     htmlPreviewToken++;
     htmlPreviewReady = false;
     htmlPreviewReadyWaiters = [];
@@ -10519,7 +10697,9 @@ int main() {
   }
 
   async function runHtmlTests() {
-    if (!isHtmlLang(getActiveLang()) || !el.htmlPreviewFrame) return;
+    if (!isHtmlLang(getActiveLang()) || !el.htmlPreviewFrameWrap) return;
+    if (!htmlPreviewVisible) setHtmlPreviewVisible(true);
+    if (!el.htmlPreviewFrame) return;
     switchHtmlToolTab("htmlTestTabPane");
     const testCode = el.htmlTestEditor ? el.htmlTestEditor.value : "";
     if (!testCode.trim()) {
@@ -12282,6 +12462,18 @@ int main() {
     setDrawerOpen(el.sideDrawer.classList.contains("collapsed"));
   });
   el.closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+  if (el.toggleBottomDockBtn) {
+    el.toggleBottomDockBtn.addEventListener("click", () => setBottomDockVisible(!bottomDockVisible));
+  }
+  if (el.closeBottomDockBtn) {
+    el.closeBottomDockBtn.addEventListener("click", () => setBottomDockVisible(false));
+  }
+  if (el.toggleHtmlPreviewBtn) {
+    el.toggleHtmlPreviewBtn.addEventListener("click", () => setHtmlPreviewVisible(!htmlPreviewVisible));
+  }
+  if (el.closeHtmlPreviewBtn) {
+    el.closeHtmlPreviewBtn.addEventListener("click", () => setHtmlPreviewVisible(false));
+  }
 
   document.querySelectorAll(".dtab").forEach(btn => {
     btn.addEventListener("click", () => switchDrawerTab(btn.dataset.drawerTab));
@@ -12847,6 +13039,8 @@ int main() {
     if (el.drawerVisibleSetting) {
       el.drawerVisibleSetting.checked = !el.sideDrawer.classList.contains("collapsed");
     }
+    if (el.bottomDockVisibleSetting) el.bottomDockVisibleSetting.checked = bottomDockVisible;
+    if (el.htmlPreviewVisibleSetting) el.htmlPreviewVisibleSetting.checked = htmlPreviewVisible;
     if (el.autoSuggestSetting) el.autoSuggestSetting.checked = autoSuggestEnabled;
     if (el.autoCloseSetting) el.autoCloseSetting.checked = autoCloseEnabled;
     if (el.wordWrapSetting) el.wordWrapSetting.checked = wordWrapEnabled;
@@ -12874,10 +13068,14 @@ int main() {
     applyWordWrap(false);
     applyEpsMode("exact");
     setDrawerOpen(true);
+    setBottomDockVisible(true);
+    setHtmlPreviewVisible(true);
     if (el.sideDrawer) el.sideDrawer.style.width = "";
     if (el.htmlPreviewPane) el.htmlPreviewPane.style.width = "";
     try { localStorage.removeItem("aegis_drawer_width"); } catch {}
     try { localStorage.removeItem(HTML_PREVIEW_WIDTH_KEY); } catch {}
+    try { localStorage.removeItem(BOTTOM_DOCK_VISIBLE_KEY); } catch {}
+    try { localStorage.removeItem(HTML_PREVIEW_VISIBLE_KEY); } catch {}
     if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
       refreshUiColorPanel();
     }
@@ -12911,6 +13109,12 @@ int main() {
   }
   if (el.drawerVisibleSetting) {
     el.drawerVisibleSetting.addEventListener("change", () => setDrawerOpen(el.drawerVisibleSetting.checked));
+  }
+  if (el.bottomDockVisibleSetting) {
+    el.bottomDockVisibleSetting.addEventListener("change", () => setBottomDockVisible(el.bottomDockVisibleSetting.checked));
+  }
+  if (el.htmlPreviewVisibleSetting) {
+    el.htmlPreviewVisibleSetting.addEventListener("change", () => setHtmlPreviewVisible(el.htmlPreviewVisibleSetting.checked));
   }
   if (el.autoSuggestSetting) {
     el.autoSuggestSetting.addEventListener("change", () => applyAutoSuggest(el.autoSuggestSetting.checked));
@@ -13297,7 +13501,7 @@ int main() {
       clearTimeout(htmlPreviewTimer);
       htmlPreviewTimer = setTimeout(() => {
         if (isHtmlLang(getActiveLang())) {
-          if (htmlAutoReload) renderHtmlPreview(false);
+          if (htmlAutoReload && htmlPreviewVisible) renderHtmlPreview(false);
           else runHtmlStaticLint();
         }
       }, 300);
@@ -14212,6 +14416,8 @@ int main() {
     if (savedAutoClose !== null) applyAutoClose(savedAutoClose !== "0");
     const savedWordWrap = localStorage.getItem(WORDWRAP_STORAGE_KEY);
     applyWordWrap(savedWordWrap === "1");
+    setBottomDockVisible(localStorage.getItem(BOTTOM_DOCK_VISIBLE_KEY) !== "0", false);
+    setHtmlPreviewVisible(localStorage.getItem(HTML_PREVIEW_VISIBLE_KEY) !== "0", false);
 
     if (el.stressGenEditor) {
       el.stressGenEditor.value = localStorage.getItem(STRESS_GEN_CPP_KEY) || DEFAULT_STRESS_GEN_CPP;
