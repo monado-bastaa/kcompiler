@@ -2591,6 +2591,22 @@ body[data-lang-mode="html"] #toggleHtmlPreviewBtn {
   padding: 3px 6px;
 }
 
+body.topbar-hidden .topbar {
+  display: none !important;
+}
+
+.show-topbar-btn {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+body.topbar-hidden .show-topbar-btn {
+  display: inline-flex;
+}
+
 body.bottom-dock-hidden #bottomDock,
 body.bottom-dock-hidden #resizeHandle {
   display: none !important;
@@ -3821,6 +3837,13 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   <header class="topbar">
     <div class="topbar-left">
       <div class="layout-toggles" role="group" aria-label="パネル表示切替">
+        <button type="button" id="toggleTopbarBtn" class="btn btn-ghost layout-toggle-btn active" title="上のバーを表示 / 非表示" aria-label="上のバーを表示 / 非表示" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+            <line x1="1.5" y1="6" x2="14.5" y2="6" />
+          </svg>
+        </button>
+
         <button id="toggleDrawerBtn" class="btn btn-ghost layout-toggle-btn" title="サイドバーを表示 / 非表示" aria-label="サイドバーを表示 / 非表示" aria-pressed="true">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
@@ -3979,6 +4002,13 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <button type="button" id="resetTemplateBtn" class="tpl-menu-item" role="menuitem">初期テンプレに戻す</button>
             </div>
           </div>
+          <button type="button" id="showTopbarBtn" class="btn btn-mini show-topbar-btn" title="上のバーを表示" aria-label="上のバーを表示">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+              <line x1="1.5" y1="6" x2="14.5" y2="6" />
+            </svg>
+            <span>上のバー</span>
+          </button>
         </div>
       </div>
 
@@ -4312,6 +4342,17 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
               <button type="button" id="zoomInBtn" class="btn btn-mini zoom-btn" title="拡大 (+5%)" aria-label="拡大">＋</button>
               <button type="button" id="zoomResetBtn" class="btn btn-mini btn-ghost" title="100% に戻す">100%</button>
             </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="topbarVisibleSetting">上のバーを表示</label>
+              <span class="setting-desc">上部ツールバー（エンジン・言語・設定ボタン等）の表示切替</span>
+            </div>
+            <label class="setting-toggle">
+              <input type="checkbox" id="topbarVisibleSetting" checked>
+              <span>表示</span>
+            </label>
           </div>
 
           <div class="setting-row">
@@ -5701,12 +5742,15 @@ int main() {
     memLimitInput: document.getElementById("memLimitInput"),
     runCustomBtn: document.getElementById("runCustomBtn"),
     runAllCasesBtn: document.getElementById("runAllCasesBtn"),
+    toggleTopbarBtn: document.getElementById("toggleTopbarBtn"),
+    showTopbarBtn: document.getElementById("showTopbarBtn"),
     toggleDrawerBtn: document.getElementById("toggleDrawerBtn"),
     toggleBottomDockBtn: document.getElementById("toggleBottomDockBtn"),
     toggleHtmlPreviewBtn: document.getElementById("toggleHtmlPreviewBtn"),
     closeDrawerBtn: document.getElementById("closeDrawerBtn"),
     closeBottomDockBtn: document.getElementById("closeBottomDockBtn"),
     closeHtmlPreviewBtn: document.getElementById("closeHtmlPreviewBtn"),
+    topbarVisibleSetting: document.getElementById("topbarVisibleSetting"),
     bottomDockVisibleSetting: document.getElementById("bottomDockVisibleSetting"),
     htmlPreviewVisibleSetting: document.getElementById("htmlPreviewVisibleSetting"),
     sideDrawer: document.getElementById("sideDrawer"),
@@ -5911,6 +5955,7 @@ int main() {
   const HTML_TEMPLATE_STORAGE_KEY = "kcompiler_custom_html_template_v1";
   const HTML_PREVIEW_WIDTH_KEY = "kcompiler_html_preview_width_v1";
   const HTML_AUTO_RELOAD_KEY = "kcompiler_html_auto_reload_v1";
+  const TOPBAR_VISIBLE_KEY = "kcompiler_topbar_visible_v1";
   const BOTTOM_DOCK_VISIBLE_KEY = "kcompiler_bottom_dock_visible_v1";
   const HTML_PREVIEW_VISIBLE_KEY = "kcompiler_html_preview_visible_v1";
   const DLOCAL_STORAGE_KEY = "kcompiler_dlocal";
@@ -5932,6 +5977,7 @@ int main() {
   let dlocalEnabled = false;
   let sanitizeEnabled = false;
   let epsMode = "exact";
+  let topbarVisible = true;
   let bottomDockVisible = true;
   let htmlPreviewVisible = true;
   let customTemplate = null;
@@ -7574,6 +7620,21 @@ int main() {
     }
   }
 
+  function setTopbarVisible(visible, persist = true) {
+    topbarVisible = !!visible;
+    document.body.classList.toggle("topbar-hidden", !topbarVisible);
+    if (el.toggleTopbarBtn) {
+      el.toggleTopbarBtn.classList.toggle("active", topbarVisible);
+      el.toggleTopbarBtn.setAttribute("aria-pressed", topbarVisible ? "true" : "false");
+    }
+    if (el.topbarVisibleSetting) {
+      el.topbarVisibleSetting.checked = topbarVisible;
+    }
+    if (persist) {
+      try { localStorage.setItem(TOPBAR_VISIBLE_KEY, topbarVisible ? "1" : "0"); } catch {}
+    }
+  }
+
   function setBottomDockVisible(visible, persist = true) {
     bottomDockVisible = !!visible;
     document.body.classList.toggle("bottom-dock-hidden", !bottomDockVisible);
@@ -7581,7 +7642,10 @@ int main() {
       el.toggleBottomDockBtn.classList.toggle("active", bottomDockVisible);
       el.toggleBottomDockBtn.setAttribute("aria-pressed", bottomDockVisible ? "true" : "false");
     }
-    if (el.bottomDockVisibleSetting) {
+    if (el.topbarVisibleSetting) {
+    el.topbarVisibleSetting.addEventListener("change", () => setTopbarVisible(el.topbarVisibleSetting.checked));
+  }
+  if (el.bottomDockVisibleSetting) {
       el.bottomDockVisibleSetting.checked = bottomDockVisible;
     }
     if (persist) {
@@ -12750,6 +12814,12 @@ int main() {
   applyUiColorOverrides();
 
   // Event bindings
+  if (el.toggleTopbarBtn) {
+    el.toggleTopbarBtn.addEventListener("click", () => setTopbarVisible(!topbarVisible));
+  }
+  if (el.showTopbarBtn) {
+    el.showTopbarBtn.addEventListener("click", () => setTopbarVisible(true));
+  }
   el.toggleDrawerBtn.addEventListener("click", () => {
     setDrawerOpen(el.sideDrawer.classList.contains("collapsed"));
   });
@@ -13331,6 +13401,7 @@ int main() {
     if (el.drawerVisibleSetting) {
       el.drawerVisibleSetting.checked = !el.sideDrawer.classList.contains("collapsed");
     }
+    if (el.topbarVisibleSetting) el.topbarVisibleSetting.checked = topbarVisible;
     if (el.bottomDockVisibleSetting) el.bottomDockVisibleSetting.checked = bottomDockVisible;
     if (el.htmlPreviewVisibleSetting) el.htmlPreviewVisibleSetting.checked = htmlPreviewVisible;
     if (el.autoSuggestSetting) el.autoSuggestSetting.checked = autoSuggestEnabled;
@@ -13361,12 +13432,14 @@ int main() {
     applyWordWrap(false);
     applyEpsMode("exact");
     setDrawerOpen(true);
+    setTopbarVisible(true);
     setBottomDockVisible(true);
     setHtmlPreviewVisible(true);
     if (el.sideDrawer) el.sideDrawer.style.width = "";
     if (el.htmlPreviewPane) el.htmlPreviewPane.style.width = "";
     try { localStorage.removeItem("aegis_drawer_width"); } catch {}
     try { localStorage.removeItem(HTML_PREVIEW_WIDTH_KEY); } catch {}
+    try { localStorage.removeItem(TOPBAR_VISIBLE_KEY); } catch {}
     try { localStorage.removeItem(BOTTOM_DOCK_VISIBLE_KEY); } catch {}
     try { localStorage.removeItem(HTML_PREVIEW_VISIBLE_KEY); } catch {}
     if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
@@ -13402,6 +13475,9 @@ int main() {
   }
   if (el.drawerVisibleSetting) {
     el.drawerVisibleSetting.addEventListener("change", () => setDrawerOpen(el.drawerVisibleSetting.checked));
+  }
+  if (el.topbarVisibleSetting) {
+    el.topbarVisibleSetting.addEventListener("change", () => setTopbarVisible(el.topbarVisibleSetting.checked));
   }
   if (el.bottomDockVisibleSetting) {
     el.bottomDockVisibleSetting.addEventListener("change", () => setBottomDockVisible(el.bottomDockVisibleSetting.checked));
@@ -14709,6 +14785,7 @@ int main() {
     if (savedAutoClose !== null) applyAutoClose(savedAutoClose !== "0");
     const savedWordWrap = localStorage.getItem(WORDWRAP_STORAGE_KEY);
     applyWordWrap(savedWordWrap === "1");
+    setTopbarVisible(localStorage.getItem(TOPBAR_VISIBLE_KEY) !== "0", false);
     setBottomDockVisible(localStorage.getItem(BOTTOM_DOCK_VISIBLE_KEY) !== "0", false);
     setHtmlPreviewVisible(localStorage.getItem(HTML_PREVIEW_VISIBLE_KEY) !== "0", false);
 
