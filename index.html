@@ -28,6 +28,10 @@ body[data-page-theme="dark"] {
   --purple: #a855f7;
   --red: #ef4444;
   --rose: #f43f5e;
+  --neon-start: #03fca9;
+  --neon-mid: #06b6d4;
+  --neon-end: #10b981;
+  --neon-glow: rgba(3, 252, 169, 0.22);
   --mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
 }
 
@@ -45,6 +49,154 @@ body[data-page-theme="light"] {
   --accent-border: #0284c7;
   --brand-bg: #0284c7;
   --btn-run-bg: #0284c7;
+  --neon-start: #0284c7;
+  --neon-mid: #38bdf8;
+  --neon-end: #6366f1;
+  --neon-glow: rgba(2, 132, 199, 0.18);
+}
+
+body[data-page-theme="neon"] {
+  --bg-canvas: #120820;
+  --bg-surface: #1a0d2e;
+  --bg-elev: #2a1545;
+  --bg-tabbar: #170b28;
+  --bg-card: #211038;
+  --border: #4a2870;
+  --text: #fdf4ff;
+  --text-dim: #d6b6ec;
+  --cyan: #f472b6;
+  --accent-soft: rgba(236, 72, 153, 0.20);
+  --accent-border: #ec4899;
+  --brand-bg: #7c3aed;
+  --btn-run-bg: #db2777;
+  --blue: #c084fc;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --orange: #ff7a3d;
+  --purple: #a855f7;
+  --red: #fb7185;
+  --rose: #f43f5e;
+  --neon-start: #7c3aed;
+  --neon-mid: #ec4899;
+  --neon-end: #ff7a3d;
+  --neon-glow: rgba(236, 72, 153, 0.34);
+  color-scheme: dark;
+  padding: 6px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(ellipse at 12% 16%, color-mix(in srgb, var(--neon-start) 34%, transparent) 0%, transparent 48%),
+    radial-gradient(ellipse at 88% 84%, color-mix(in srgb, var(--neon-end) 26%, transparent) 0%, transparent 50%),
+    radial-gradient(circle at 50% 4%, var(--neon-glow) 0%, transparent 56%),
+    var(--bg-canvas);
+}
+
+body[data-page-theme="neon"] .app-viewport {
+  border-radius: 14px;
+  border: 2px solid transparent;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--bg-surface) 94%, var(--neon-start) 6%),
+      color-mix(in srgb, var(--bg-canvas) 94%, var(--neon-end) 6%)
+    ) padding-box,
+    linear-gradient(125deg, var(--neon-start), var(--neon-mid), var(--neon-end)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 28px color-mix(in srgb, var(--neon-start) 16%, transparent),
+    0 0 24px var(--neon-glow),
+    0 0 52px color-mix(in srgb, var(--neon-start) 26%, transparent);
+}
+
+body[data-page-theme="neon"].html-preview-fullscreen {
+  padding: 0;
+}
+
+body[data-page-theme="neon"].html-preview-fullscreen .app-viewport {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body[data-page-theme="neon"] .topbar {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bg-surface) 90%, var(--neon-start) 10%),
+    color-mix(in srgb, var(--bg-surface) 88%, var(--neon-mid) 12%),
+    color-mix(in srgb, var(--bg-surface) 90%, var(--neon-end) 10%)
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--neon-mid) 36%, var(--border));
+  backdrop-filter: blur(12px);
+}
+
+body[data-page-theme="neon"] .brand-mark {
+  background: linear-gradient(135deg, var(--neon-start), var(--neon-mid), var(--neon-end));
+  color: #ffffff;
+  box-shadow: 0 0 14px var(--neon-glow);
+}
+
+body[data-page-theme="neon"] .btn-run {
+  background: linear-gradient(135deg, var(--neon-mid), var(--neon-end));
+  border-color: color-mix(in srgb, var(--neon-end) 65%, #ffffff 35%);
+  color: #ffffff;
+  box-shadow: 0 0 14px var(--neon-glow);
+}
+
+body[data-page-theme="neon"] .btn-run:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 0 18px var(--neon-glow);
+}
+
+body[data-page-theme="neon"] .btn-submit {
+  background: linear-gradient(135deg, var(--neon-start), var(--neon-mid));
+  border-color: color-mix(in srgb, var(--neon-mid) 60%, #ffffff 40%);
+  color: #ffffff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neon-start) 38%, transparent);
+}
+
+body[data-page-theme="neon"] .btn-ghost {
+  background: color-mix(in srgb, var(--bg-elev) 72%, transparent);
+  border-color: color-mix(in srgb, var(--neon-start) 34%, var(--border));
+}
+
+body[data-page-theme="neon"] .btn-ghost:hover:not(:disabled) {
+  border-color: var(--neon-mid);
+  box-shadow: 0 0 10px var(--neon-glow);
+}
+
+body[data-page-theme="neon"] .file-tabs-bar,
+body[data-page-theme="neon"] .dock-tabs {
+  background: color-mix(in srgb, var(--bg-tabbar) 90%, var(--neon-start) 10%);
+  border-color: color-mix(in srgb, var(--neon-start) 30%, var(--border));
+}
+
+body[data-page-theme="neon"] .file-tab.active,
+body[data-page-theme="neon"] .dock-tab.active {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--neon-mid) 22%, var(--bg-elev)),
+    color-mix(in srgb, var(--neon-start) 16%, var(--bg-surface))
+  );
+  border-bottom-color: var(--neon-mid);
+  box-shadow: inset 0 -2px 10px color-mix(in srgb, var(--neon-mid) 26%, transparent);
+}
+
+body[data-page-theme="neon"] .side-drawer,
+body[data-page-theme="neon"] .bottom-dock,
+body[data-page-theme="neon"] .html-preview-pane,
+body[data-page-theme="neon"] .ui-color-panel,
+body[data-page-theme="neon"] .save-modal,
+body[data-page-theme="neon"] .settings-modal {
+  border-color: color-mix(in srgb, var(--neon-mid) 34%, var(--border));
+  box-shadow: 0 8px 30px rgba(7, 2, 16, 0.55), 0 0 24px color-mix(in srgb, var(--neon-start) 22%, transparent);
+}
+
+body[data-page-theme="neon"] #toastNotice {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--bg-elev), var(--bg-elev)) padding-box,
+    linear-gradient(90deg, var(--neon-start), var(--neon-mid), var(--neon-end)) border-box;
+  box-shadow: 0 6px 20px var(--neon-glow);
 }
 
 /* Source Code Editor Themes (applied only to .editor-wrap) */
@@ -3474,6 +3626,15 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
   color: var(--cyan);
 }
 
+.ui-color-neon-bar {
+  height: 6px;
+  border-radius: 999px;
+  margin: 2px 2px 5px;
+  background: linear-gradient(90deg, var(--neon-start), var(--neon-mid), var(--neon-end));
+  box-shadow: 0 0 10px var(--neon-glow);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
 .ui-color-row {
   display: flex;
   align-items: center;
@@ -4115,6 +4276,7 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
             </div>
             <select id="pageThemeSelect" aria-label="ページテーマ">
               <option value="dark">ダーク（黒 × 水翠色）</option>
+              <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
               <option value="light">ライト</option>
             </select>
           </div>
@@ -4280,7 +4442,7 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
         <span>UI カラー設定</span>
       </div>
       <div class="ui-color-panel-head-actions">
-        <button type="button" id="uiColorThemeToggleBtn" class="ui-color-theme-pill" title="クリックしてダーク/ライト切替">ダーク編集中</button>
+        <button type="button" id="uiColorThemeToggleBtn" class="ui-color-theme-pill" title="クリックしてテーマ切替（ダーク / ネオン / ライト）">ダーク編集中</button>
         <button type="button" id="closeUiColorPanelBtn" class="drawer-close" title="閉じる (Esc)" aria-label="閉じる">✕</button>
       </div>
     </div>
@@ -10881,7 +11043,11 @@ int main() {
       "--green": "#10b981",
       "--amber": "#f59e0b",
       "--purple": "#a855f7",
-      "--red": "#ef4444"
+      "--red": "#ef4444",
+      "--neon-start": "#03fca9",
+      "--neon-mid": "#06b6d4",
+      "--neon-end": "#10b981",
+      "--neon-glow": "rgba(3, 252, 169, 0.22)"
     },
     light: {
       "--bg-canvas": "#f8fafc",
@@ -10901,7 +11067,35 @@ int main() {
       "--green": "#10b981",
       "--amber": "#f59e0b",
       "--purple": "#a855f7",
-      "--red": "#ef4444"
+      "--red": "#ef4444",
+      "--neon-start": "#0284c7",
+      "--neon-mid": "#38bdf8",
+      "--neon-end": "#6366f1",
+      "--neon-glow": "rgba(2, 132, 199, 0.18)"
+    },
+    neon: {
+      "--bg-canvas": "#120820",
+      "--bg-surface": "#1a0d2e",
+      "--bg-elev": "#2a1545",
+      "--bg-tabbar": "#170b28",
+      "--bg-card": "#211038",
+      "--border": "#4a2870",
+      "--text": "#fdf4ff",
+      "--text-dim": "#d6b6ec",
+      "--cyan": "#f472b6",
+      "--accent-soft": "rgba(236, 72, 153, 0.20)",
+      "--accent-border": "#ec4899",
+      "--brand-bg": "#7c3aed",
+      "--btn-run-bg": "#db2777",
+      "--blue": "#c084fc",
+      "--green": "#34d399",
+      "--amber": "#fbbf24",
+      "--purple": "#a855f7",
+      "--red": "#fb7185",
+      "--neon-start": "#7c3aed",
+      "--neon-mid": "#ec4899",
+      "--neon-end": "#ff7a3d",
+      "--neon-glow": "rgba(236, 72, 153, 0.34)"
     }
   };
 
@@ -10921,6 +11115,14 @@ int main() {
       "--text-editor": "#000000",
       "--text-gutter": "#6e7681",
       "--editor-sel": "rgba(173, 214, 255, 0.65)"
+    },
+    neon: {
+      "--bg-editor": "#160b29",
+      "--bg-gutter": "#160b29",
+      "--gutter-border": "#361c5c",
+      "--text-editor": "#f3e8ff",
+      "--text-gutter": "#a78bfa",
+      "--editor-sel": "rgba(236, 72, 153, 0.30)"
     }
   };
 
@@ -10938,6 +11140,10 @@ int main() {
     { varName: "--accent-soft", label: "アクセント薄塗 (透過対応)", group: "アクセント・ボタン", target: "body" },
     { varName: "--brand-bg", label: "ブランドバッジ背景", group: "アクセント・ボタン", target: "body" },
     { varName: "--btn-run-bg", label: "実行・決定ボタン背景", group: "アクセント・ボタン", target: "body" },
+    { varName: "--neon-start", label: "グラデーション始点 (左)", group: "ネオン・グラデーション", target: "body" },
+    { varName: "--neon-mid", label: "グラデーション中間 (中央)", group: "ネオン・グラデーション", target: "body" },
+    { varName: "--neon-end", label: "グラデーション終点 (右)", group: "ネオン・グラデーション", target: "body" },
+    { varName: "--neon-glow", label: "ネオン発光・グロー (透過対応)", group: "ネオン・グラデーション", target: "body" },
     { varName: "--green", label: "成功 / AC カラー", group: "ステータス・判定色", target: "body" },
     { varName: "--amber", label: "警告 / WA 注意色", group: "ステータス・判定色", target: "body" },
     { varName: "--red", label: "エラー / RE カラー", group: "ステータス・判定色", target: "body" },
@@ -10956,6 +11162,13 @@ int main() {
   const UI_COLOR_PRESETS = [
     { id: "default-dark", name: "初期ダーク", chip: "#03fca9", pageTheme: "dark", colors: {} },
     { id: "default-light", name: "初期ライト", chip: "#0284c7", pageTheme: "light", colors: {} },
+    {
+      id: "default-neon",
+      name: "初期ネオン",
+      chip: "linear-gradient(135deg, #7c3aed, #ec4899, #ff7a3d)",
+      pageTheme: "neon",
+      colors: {}
+    },
     {
       id: "midnight-blue",
       name: "ミッドナイト",
@@ -11038,6 +11251,31 @@ int main() {
         "--accent-soft": "rgba(219, 39, 119, 0.13)",
         "--brand-bg": "#db2777",
         "--btn-run-bg": "#be185d"
+      }
+    },
+    {
+      id: "cyber-neon",
+      name: "サイバーネオン",
+      chip: "linear-gradient(135deg, #06b6d4, #6366f1, #ec4899)",
+      pageTheme: "neon",
+      colors: {
+        "--bg-canvas": "#060b1c",
+        "--bg-surface": "#0b142d",
+        "--bg-card": "#101c3d",
+        "--bg-elev": "#182854",
+        "--bg-tabbar": "#091024",
+        "--border": "#26427a",
+        "--text": "#eefaff",
+        "--text-dim": "#8fd3ff",
+        "--cyan": "#22d3ee",
+        "--accent-border": "#22d3ee",
+        "--accent-soft": "rgba(34, 211, 238, 0.20)",
+        "--brand-bg": "#0284c7",
+        "--btn-run-bg": "#0ea5e9",
+        "--neon-start": "#06b6d4",
+        "--neon-mid": "#6366f1",
+        "--neon-end": "#ec4899",
+        "--neon-glow": "rgba(34, 211, 238, 0.34)"
       }
     }
   ];
@@ -11261,23 +11499,40 @@ int main() {
     return `rgba(${r}, ${g}, ${b}, ${a})`;
   }
 
+  function normalizePageTheme(theme) {
+    if (theme === "light" || theme === "neon" || theme === "dark") return theme;
+    return "dark";
+  }
+
   function deriveAccentPalette(rgba, pageTheme = "dark") {
+    const pt = normalizePageTheme(pageTheme);
     const r = Math.round(clampNum(rgba.r, 0, 255));
     const g = Math.round(clampNum(rgba.g, 0, 255));
     const b = Math.round(clampNum(rgba.b, 0, 255));
     const accentHex = rgbaToHex(r, g, b, 1, false);
     const hsv = rgbaToHsva(r, g, b, 1);
-    const solidV = pageTheme === "light" ? clampNum(hsv.v, 28, 76) : clampNum(hsv.v, 36, 72);
+    const solidV = pt === "light"
+      ? clampNum(hsv.v, 28, 76)
+      : (pt === "neon" ? clampNum(hsv.v, 44, 82) : clampNum(hsv.v, 36, 72));
     const solidRgba = hsvaToRgba(hsv.h, hsv.s, solidV, 1);
     const solidHex = rgbaToHex(solidRgba.r, solidRgba.g, solidRgba.b, 1, false);
-    const softAlpha = pageTheme === "light" ? 0.14 : 0.16;
-    return {
+    const softAlpha = pt === "light" ? 0.14 : (pt === "neon" ? 0.20 : 0.16);
+    const basePalette = {
       "--cyan": accentHex,
       "--accent-border": accentHex,
       "--accent-soft": `rgba(${r}, ${g}, ${b}, ${softAlpha})`,
       "--brand-bg": solidHex,
       "--btn-run-bg": solidHex
     };
+    if (pt === "neon") {
+      const startRgba = hsvaToRgba((hsv.h + 320) % 360, clampNum(Math.max(hsv.s, 70), 60, 96), clampNum(hsv.v, 74, 98), 1);
+      const endRgba = hsvaToRgba((hsv.h + 42) % 360, clampNum(Math.max(hsv.s, 74), 65, 98), clampNum(Math.max(hsv.v, 82), 78, 100), 1);
+      basePalette["--neon-start"] = rgbaToHex(startRgba.r, startRgba.g, startRgba.b, 1, false);
+      basePalette["--neon-mid"] = accentHex;
+      basePalette["--neon-end"] = rgbaToHex(endRgba.r, endRgba.g, endRgba.b, 1, false);
+      basePalette["--neon-glow"] = `rgba(${r}, ${g}, ${b}, 0.34)`;
+    }
+    return basePalette;
   }
 
   function toggleUiColorSelection(selectedSet, activeVar, targetVar) {
@@ -11325,7 +11580,7 @@ int main() {
     return out;
   }
 
-  let uiColorOverrides = { dark: {}, light: {} };
+  let uiColorOverrides = { dark: {}, light: {}, neon: {} };
   let uiColorActiveVar = "--cyan";
   let uiColorSelectedVars = new Set(["--cyan"]);
   let uiColorAnchorVar = "--cyan";
@@ -11362,7 +11617,7 @@ int main() {
   }
 
   function getCurrentPageTheme() {
-    return document.body.getAttribute("data-page-theme") === "light" ? "light" : "dark";
+    return normalizePageTheme(document.body.getAttribute("data-page-theme"));
   }
 
   function sanitizeColorOverrideMap(rawMap) {
@@ -11384,11 +11639,12 @@ int main() {
       if (parsed && typeof parsed === "object") {
         uiColorOverrides = {
           dark: sanitizeColorOverrideMap(parsed.dark),
-          light: sanitizeColorOverrideMap(parsed.light)
+          light: sanitizeColorOverrideMap(parsed.light),
+          neon: sanitizeColorOverrideMap(parsed.neon)
         };
       }
     } catch {
-      uiColorOverrides = { dark: {}, light: {} };
+      uiColorOverrides = { dark: {}, light: {}, neon: {} };
     }
   }
 
@@ -11399,7 +11655,7 @@ int main() {
   }
 
   function getDefaultTokenColor(varName, pageTheme = getCurrentPageTheme()) {
-    const pt = pageTheme === "light" ? "light" : "dark";
+    const pt = normalizePageTheme(pageTheme);
     const meta = UI_COLOR_TOKEN_MAP.get(varName);
     if (!meta) return "#000000";
     if (meta.target === "body") {
@@ -11416,7 +11672,7 @@ int main() {
   }
 
   function getEffectiveTokenColor(varName, pageTheme = getCurrentPageTheme()) {
-    const pt = pageTheme === "light" ? "light" : "dark";
+    const pt = normalizePageTheme(pageTheme);
     const overrides = uiColorOverrides[pt] || {};
     if (Object.prototype.hasOwnProperty.call(overrides, varName)) {
       return overrides[varName];
@@ -11425,7 +11681,7 @@ int main() {
   }
 
   function isTokenModified(varName, pageTheme = getCurrentPageTheme()) {
-    const pt = pageTheme === "light" ? "light" : "dark";
+    const pt = normalizePageTheme(pageTheme);
     return Object.prototype.hasOwnProperty.call(uiColorOverrides[pt] || {}, varName);
   }
 
@@ -11451,7 +11707,9 @@ int main() {
   function renderSettingsColorPreviewDots() {
     if (!el.settingsColorPreviewDots) return;
     const pt = getCurrentPageTheme();
-    const sampleVars = ["--bg-canvas", "--bg-surface", "--text", "--cyan", "--green"];
+    const sampleVars = pt === "neon"
+      ? ["--bg-canvas", "--neon-start", "--neon-mid", "--neon-end", "--text"]
+      : ["--bg-canvas", "--bg-surface", "--text", "--cyan", "--green"];
     el.settingsColorPreviewDots.innerHTML = "";
     for (const varName of sampleVars) {
       const dot = document.createElement("span");
@@ -11487,7 +11745,7 @@ int main() {
     const varListStr = selList.join(", ");
 
     if (el.uiColorThemeToggleBtn) {
-      el.uiColorThemeToggleBtn.textContent = pt === "light" ? "ライト編集中" : "ダーク編集中";
+      el.uiColorThemeToggleBtn.textContent = pt === "light" ? "ライト編集中" : (pt === "neon" ? "ネオン編集中" : "ダーク編集中");
     }
     if (el.uiColorTargetLabel) {
       el.uiColorTargetLabel.textContent = isMulti ? `${selList.length} 項目を同時編集中` : meta.label;
@@ -11710,7 +11968,16 @@ int main() {
       groups.get(token.group).push(token);
     }
 
-    for (const [groupName, tokens] of groups.entries()) {
+    const groupEntries = Array.from(groups.entries());
+    if (pt === "neon") {
+      groupEntries.sort(([a], [b]) => {
+        if (a === "ネオン・グラデーション") return -1;
+        if (b === "ネオン・グラデーション") return 1;
+        return 0;
+      });
+    }
+
+    for (const [groupName, tokens] of groupEntries) {
       const grp = document.createElement("div");
       grp.className = "ui-color-group";
 
@@ -11732,6 +11999,14 @@ int main() {
       grpHead.appendChild(title);
       grpHead.appendChild(grpBtn);
       grp.appendChild(grpHead);
+
+      if (pt === "neon" && groupName === "ネオン・グラデーション") {
+        const previewBar = document.createElement("div");
+        previewBar.className = "ui-color-neon-bar";
+        previewBar.setAttribute("aria-hidden", "true");
+        previewBar.title = "現在のネオン・グラデーション（左 → 中央 → 右）";
+        grp.appendChild(previewBar);
+      }
 
       for (const token of tokens) {
         const effective = getEffectiveTokenColor(token.varName, pt);
@@ -11912,13 +12187,14 @@ int main() {
     if (parsed) setPickerFromRgba(parsed, false);
     renderColorPicker(false);
     renderUiColorTokenList();
-    showToast(`${pt === "light" ? "ライト" : "ダーク"}テーマのUIカラーを初期化しました`);
+    const label = pt === "light" ? "ライト" : (pt === "neon" ? "ネオン" : "ダーク");
+    showToast(`${label}テーマのUIカラーを初期化しました`);
   }
 
   function applyUiColorPreset(presetId) {
     const preset = UI_COLOR_PRESETS.find(p => p.id === presetId);
     if (!preset) return;
-    const pt = preset.pageTheme === "light" ? "light" : "dark";
+    const pt = normalizePageTheme(preset.pageTheme);
     uiColorOverrides[pt] = sanitizeColorOverrideMap(preset.colors || {});
     saveUiColorOverrides();
     if (getCurrentPageTheme() !== pt) {
@@ -11939,7 +12215,7 @@ int main() {
     saveUiColorOverrides();
     applyUiColorOverrides();
     refreshUiColorPanel();
-    showToast("現在の色を基準にアクセント系5色を統一しました");
+    showToast(`現在の色を基準にアクセント系${Object.keys(harmony).length}色を統一しました`);
   }
 
   function refreshUiColorPanel() {
@@ -12035,7 +12311,7 @@ int main() {
       return false;
     }
     const pt = getCurrentPageTheme();
-    const mapSource = (parsed.dark || parsed.light) ? (parsed[pt] || {}) : parsed;
+    const mapSource = (parsed.dark || parsed.light || parsed.neon) ? (parsed[pt] || {}) : parsed;
     const sanitized = sanitizeColorOverrideMap(mapSource);
     const count = Object.keys(sanitized).length;
     if (count === 0) {
@@ -12150,7 +12426,8 @@ int main() {
   }
   if (el.uiColorThemeToggleBtn) {
     el.uiColorThemeToggleBtn.addEventListener("click", () => {
-      const next = getCurrentPageTheme() === "light" ? "dark" : "light";
+      const cur = getCurrentPageTheme();
+      const next = cur === "dark" ? "neon" : (cur === "neon" ? "light" : "dark");
       applyPageTheme(next, true);
     });
   }
@@ -12393,16 +12670,18 @@ int main() {
 
   let lastDarkEditor = "dark-plus";
   let lastLightEditor = "light-plus";
+  let lastDarkPageTheme = "dark";
 
   function applyPageTheme(theme, syncEditor = true) {
-    const pt = theme === "light" ? "light" : "dark";
+    const pt = normalizePageTheme(theme);
+    if (pt !== "light") lastDarkPageTheme = pt;
     document.body.setAttribute("data-page-theme", pt);
     el.pageThemeSelect.value = pt;
     try { localStorage.setItem("aegis_page_theme", pt); } catch {}
 
     if (syncEditor) {
       const curEditor = el.editorWrap.getAttribute("data-editor-theme") || "dark-plus";
-      if (pt === "dark" && !DARK_EDITOR_THEMES.has(curEditor)) {
+      if (pt !== "light" && !DARK_EDITOR_THEMES.has(curEditor)) {
         applyEditorTheme(lastDarkEditor, false);
       } else if (pt === "light" && !LIGHT_EDITOR_THEMES.has(curEditor)) {
         applyEditorTheme(lastLightEditor, false);
@@ -12430,9 +12709,13 @@ int main() {
     } catch {}
 
     if (syncPage) {
-      const targetPage = isDark ? "dark" : "light";
-      if (document.body.getAttribute("data-page-theme") !== targetPage) {
-        applyPageTheme(targetPage, false);
+      const curPage = getCurrentPageTheme();
+      if (isDark) {
+        if (curPage === "light") {
+          applyPageTheme(lastDarkPageTheme === "neon" ? "neon" : "dark", false);
+        }
+      } else if (curPage !== "light") {
+        applyPageTheme("light", false);
       }
     }
     applyUiColorOverrides();
@@ -12450,9 +12733,18 @@ int main() {
     const ll = localStorage.getItem("aegis_last_light_editor");
     if (ld && DARK_EDITOR_THEMES.has(ld)) lastDarkEditor = ld;
     if (ll && LIGHT_EDITOR_THEMES.has(ll)) lastLightEditor = ll;
+    const savedPageRaw = localStorage.getItem("aegis_page_theme");
+    if (savedPageRaw === "neon" || savedPageRaw === "dark") {
+      lastDarkPageTheme = savedPageRaw;
+    }
     const savedEditor = localStorage.getItem("aegis_editor_theme") || "dark-plus";
+    const initialPage = savedPageRaw
+      ? normalizePageTheme(savedPageRaw)
+      : (DARK_EDITOR_THEMES.has(savedEditor) ? "dark" : "light");
+    applyPageTheme(initialPage, false);
     applyEditorTheme(savedEditor, true);
   } catch {
+    applyPageTheme("dark", false);
     applyEditorTheme("dark-plus", true);
   }
   applyUiColorOverrides();
@@ -13059,7 +13351,8 @@ int main() {
   }
 
   function resetAllPageSettings() {
-    uiColorOverrides = { dark: {}, light: {} };
+    uiColorOverrides = { dark: {}, light: {}, neon: {} };
+    lastDarkPageTheme = "dark";
     try { localStorage.removeItem(UI_COLORS_STORAGE_KEY); } catch {}
     applyPageZoom(100);
     applyPageTheme("dark", true);
