@@ -5075,6 +5075,7 @@ body[data-page-theme="neon"] .overflow-popover {
         <span id="uiColorTargetVar" class="ui-color-target-var">--cyan</span>
       </div>
       <div class="ui-color-target-btns">
+        <button type="button" id="uiColorUndoBtn" class="btn btn-mini btn-ghost" disabled title="1つ前の色に戻す (Ctrl+Z)" aria-label="1つ前の色に戻す">↶</button>
         <button type="button" id="uiColorTargetResetBtn" class="btn btn-mini btn-ghost" title="この色のみ初期値に戻す">↺ リセット</button>
         <button type="button" id="uiCpCopyBtn" class="btn btn-mini" title="現在のカラーコードをコピー">コピー</button>
       </div>
@@ -6485,6 +6486,7 @@ int main() {
     closeUiColorPanelBtn: document.getElementById("closeUiColorPanelBtn"),
     uiColorTargetLabel: document.getElementById("uiColorTargetLabel"),
     uiColorTargetVar: document.getElementById("uiColorTargetVar"),
+    uiColorUndoBtn: document.getElementById("uiColorUndoBtn"),
     uiColorTargetResetBtn: document.getElementById("uiColorTargetResetBtn"),
     uiCpCopyBtn: document.getElementById("uiCpCopyBtn"),
     uiCpSvPad: document.getElementById("uiCpSvPad"),
@@ -12554,6 +12556,111 @@ int main() {
   let uiCpState = { h: 160, s: 99, v: 99, a: 1 };
   let uiCpDrag = null;
   let uiPanelDrag = null;
+  const UI_COLOR_HISTORY_LIMIT = 80;
+  let uiColorUndoStack = [];
+  let uiColorRedoStack = [];
+  let uiCpDragStartSnapshot = null;
+
+  function cloneColorMap(mapObj) {
+    const out = {};
+    if (!mapObj || typeof mapObj !== "object") return out;
+    for (const [k, v] of Object.entries(mapObj)) {
+      out[k] = v;
+    }
+    return out;
+  }
+
+  function captureUiColorSnapshot() {
+    ensureValidUiSelection();
+    const pt = getCurrentPageTheme();
+    return {
+      pageTheme: pt,
+      overrides: cloneColorMap(uiColorOverrides[pt] || {}),
+      activeVar: uiColorActiveVar,
+      selectedVars: Array.from(uiColorSelectedVars),
+      anchorVar: uiColorAnchorVar
+    };
+  }
+
+  function areUiColorSnapshotsEqual(a, b) {
+    if (!a || !b) return false;
+    if (a.pageTheme !== b.pageTheme) return false;
+    const keysA = Object.keys(a.overrides || {});
+    const keysB = Object.keys(b.overrides || {});
+    if (keysA.length !== keysB.length) return false;
+    for (const k of keysA) {
+      if (a.overrides[k] !== b.overrides[k]) return false;
+    }
+    return true;
+  }
+
+  function syncUiColorUndoBtn() {
+    if (!el.uiColorUndoBtn) return;
+    el.uiColorUndoBtn.disabled = uiColorUndoStack.length === 0;
+    el.uiColorUndoBtn.title = uiColorUndoStack.length > 0
+      ? `1つ前の色に戻す (Ctrl+Z / 残り${uiColorUndoStack.length}件)`
+      : "1つ前の色に戻す (Ctrl+Z)";
+  }
+
+  function pushUiColorUndoSnapshot(beforeSnap) {
+    if (!beforeSnap) return false;
+    const curSnap = captureUiColorSnapshot();
+    if (areUiColorSnapshotsEqual(beforeSnap, curSnap)) return false;
+    const top = uiColorUndoStack[uiColorUndoStack.length - 1];
+    if (top && areUiColorSnapshotsEqual(top, beforeSnap)) {
+      uiColorRedoStack = [];
+      syncUiColorUndoBtn();
+      return false;
+    }
+    uiColorUndoStack.push(beforeSnap);
+    if (uiColorUndoStack.length > UI_COLOR_HISTORY_LIMIT) {
+      uiColorUndoStack.shift();
+    }
+    uiColorRedoStack = [];
+    syncUiColorUndoBtn();
+    return true;
+  }
+
+  function restoreUiColorSnapshot(snap) {
+    if (!snap) return;
+    const pt = normalizePageTheme(snap.pageTheme);
+    uiColorOverrides[pt] = sanitizeColorOverrideMap(snap.overrides || {});
+    if (Array.isArray(snap.selectedVars) && snap.selectedVars.length > 0) {
+      uiColorSelectedVars = new Set(snap.selectedVars);
+    }
+    if (snap.activeVar) uiColorActiveVar = snap.activeVar;
+    if (snap.anchorVar) uiColorAnchorVar = snap.anchorVar;
+    ensureValidUiSelection();
+    saveUiColorOverrides();
+    if (getCurrentPageTheme() !== pt) {
+      applyPageTheme(pt, true);
+    } else {
+      applyUiColorOverrides();
+      refreshUiColorPanel();
+    }
+    syncUiColorUndoBtn();
+  }
+
+  function undoUiColorChange() {
+    if (uiColorUndoStack.length === 0) return false;
+    const prev = uiColorUndoStack.pop();
+    uiColorRedoStack.push(captureUiColorSnapshot());
+    restoreUiColorSnapshot(prev);
+    showToast("↶ カラー変更を1つ前に戻しました");
+    return true;
+  }
+
+  function redoUiColorChange() {
+    if (uiColorRedoStack.length === 0) return false;
+    const next = uiColorRedoStack.pop();
+    uiColorUndoStack.push(captureUiColorSnapshot());
+    if (uiColorUndoStack.length > UI_COLOR_HISTORY_LIMIT) {
+      uiColorUndoStack.shift();
+    }
+    restoreUiColorSnapshot(next);
+    showToast("↷ カラー変更をやり直しました");
+    return true;
+  }
 
   function ensureValidUiSelection() {
     if (!(uiColorSelectedVars instanceof Set)) {
@@ -12726,6 +12833,7 @@ int main() {
       el.uiColorTargetResetBtn.disabled = !anyModified;
       el.uiColorTargetResetBtn.title = isMulti ? "選択中の項目をすべて初期値に戻す" : "この色のみ初期値に戻す";
     }
+    syncUiColorUndoBtn();
     if (el.uiColorSelStatus) {
       el.uiColorSelStatus.textContent = isMulti ? `${selList.length} 件選択中（同じ色で同時反映）` : "チェック / Ctrl・Shiftで複数選択";
       el.uiColorSelStatus.classList.toggle("multi", isMulti);
@@ -13088,13 +13196,15 @@ int main() {
     renderUiColorTokenList();
   }
 
-  function commitPickerColor(skipFocusedInput = false) {
+  function commitPickerColor(skipFocusedInput = false, recordUndo = true) {
     ensureValidUiSelection();
+    const beforeSnap = (!uiCpDrag && recordUndo) ? captureUiColorSnapshot() : null;
     const pt = getCurrentPageTheme();
     const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a);
     const formatted = formatCssColor(rgba);
     if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
     applyColorToSelectionMap(uiColorOverrides[pt], uiColorSelectedVars, formatted);
+    if (beforeSnap) pushUiColorUndoSnapshot(beforeSnap);
     saveUiColorOverrides();
     applyUiColorOverrides();
     renderColorPicker(skipFocusedInput);
@@ -13103,16 +13213,18 @@ int main() {
 
   function applySameColorToSelected() {
     ensureValidUiSelection();
-    commitPickerColor(false);
+    commitPickerColor(false, true);
     const css = formatCssColor(hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, uiCpState.a));
     showToast(`${uiColorSelectedVars.size} 件の項目に同じ色 (${css}) を適用しました`);
   }
 
   function resetSingleUiColor(varName) {
+    const beforeSnap = captureUiColorSnapshot();
     const pt = getCurrentPageTheme();
     if (uiColorOverrides[pt]) {
       delete uiColorOverrides[pt][varName];
     }
+    pushUiColorUndoSnapshot(beforeSnap);
     saveUiColorOverrides();
     applyUiColorOverrides();
     if (varName === uiColorActiveVar) {
@@ -13127,6 +13239,7 @@ int main() {
 
   function resetSelectedUiColors() {
     ensureValidUiSelection();
+    const beforeSnap = captureUiColorSnapshot();
     const pt = getCurrentPageTheme();
     const targets = getOrderedSelectedUiVars();
     if (uiColorOverrides[pt]) {
@@ -13134,6 +13247,7 @@ int main() {
         delete uiColorOverrides[pt][v];
       }
     }
+    pushUiColorUndoSnapshot(beforeSnap);
     saveUiColorOverrides();
     applyUiColorOverrides();
     const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
@@ -13146,8 +13260,10 @@ int main() {
   }
 
   function resetAllUiColorsForCurrentTheme() {
+    const beforeSnap = captureUiColorSnapshot();
     const pt = getCurrentPageTheme();
     uiColorOverrides[pt] = {};
+    pushUiColorUndoSnapshot(beforeSnap);
     saveUiColorOverrides();
     applyUiColorOverrides();
     const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
@@ -13161,6 +13277,7 @@ int main() {
   function applyUiColorPreset(presetId) {
     const preset = UI_COLOR_PRESETS.find(p => p.id === presetId);
     if (!preset) return;
+    const beforeSnap = captureUiColorSnapshot();
     const pt = normalizePageTheme(preset.pageTheme);
     uiColorOverrides[pt] = sanitizeColorOverrideMap(preset.colors || {});
     saveUiColorOverrides();
@@ -13170,15 +13287,18 @@ int main() {
       applyUiColorOverrides();
       refreshUiColorPanel();
     }
+    pushUiColorUndoSnapshot(beforeSnap);
     showToast(`プリセット「${preset.name}」を適用しました`);
   }
 
   function applyAccentHarmonyFromPicker() {
+    const beforeSnap = captureUiColorSnapshot();
     const pt = getCurrentPageTheme();
     const rgba = hsvaToRgba(uiCpState.h, uiCpState.s, uiCpState.v, 1);
     const harmony = deriveAccentPalette(rgba, pt);
     if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
     Object.assign(uiColorOverrides[pt], harmony);
+    pushUiColorUndoSnapshot(beforeSnap);
     saveUiColorOverrides();
     applyUiColorOverrides();
     refreshUiColorPanel();
@@ -13286,8 +13406,10 @@ int main() {
       showToast("有効なUIカラー項目が見つかりません");
       return false;
     }
+    const beforeSnap = captureUiColorSnapshot();
     if (!uiColorOverrides[pt]) uiColorOverrides[pt] = {};
     Object.assign(uiColorOverrides[pt], sanitized);
+    pushUiColorUndoSnapshot(beforeSnap);
     saveUiColorOverrides();
     applyUiColorOverrides();
     refreshUiColorPanel();
@@ -13398,6 +13520,9 @@ int main() {
       const next = cur === "dark" ? "neon" : (cur === "neon" ? "light" : "dark");
       applyPageTheme(next, true);
     });
+  }
+  if (el.uiColorUndoBtn) {
+    el.uiColorUndoBtn.addEventListener("click", undoUiColorChange);
   }
   if (el.uiColorTargetResetBtn) {
     el.uiColorTargetResetBtn.addEventListener("click", resetSelectedUiColors);
@@ -13512,6 +13637,7 @@ int main() {
       if (e.button !== 0) return;
       e.preventDefault();
       item.el.focus();
+      uiCpDragStartSnapshot = captureUiColorSnapshot();
       uiCpDrag = { kind: item.kind };
       try { item.el.setPointerCapture(e.pointerId); } catch {}
       updatePickerFromPointer(item.kind, e.clientX, e.clientY);
@@ -13566,6 +13692,7 @@ int main() {
       else if (target === "1" && el.uiCpCh1Input) startVal = Number(el.uiCpCh1Input.value) || 0;
       else if (target === "2" && el.uiCpCh2Input) startVal = Number(el.uiCpCh2Input.value) || 0;
       else if (target === "3" && el.uiCpCh3Input) startVal = Number(el.uiCpCh3Input.value) || 0;
+      uiCpDragStartSnapshot = captureUiColorSnapshot();
       uiCpDrag = { kind: "scrub", target, startX: e.clientX, startVal };
       document.body.style.userSelect = "none";
     });
@@ -13614,6 +13741,10 @@ int main() {
     if (uiCpDrag) {
       uiCpDrag = null;
       document.body.style.userSelect = "";
+      if (uiCpDragStartSnapshot) {
+        pushUiColorUndoSnapshot(uiCpDragStartSnapshot);
+        uiCpDragStartSnapshot = null;
+      }
     }
     if (uiPanelDrag) {
       uiPanelDrag = null;
@@ -13622,7 +13753,13 @@ int main() {
   });
 
   window.addEventListener("pointercancel", () => {
-    uiCpDrag = null;
+    if (uiCpDrag) {
+      uiCpDrag = null;
+      if (uiCpDragStartSnapshot) {
+        pushUiColorUndoSnapshot(uiCpDragStartSnapshot);
+        uiCpDragStartSnapshot = null;
+      }
+    }
     uiPanelDrag = null;
     document.body.style.userSelect = "";
   });
@@ -14429,6 +14566,36 @@ int main() {
   }
 
   window.addEventListener("keydown", (e) => {
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      !e.altKey &&
+      el.uiColorPanel &&
+      el.uiColorPanel.classList.contains("open") &&
+      !(el.saveModal && el.saveModal.classList.contains("open")) &&
+      !(el.templateModal && el.templateModal.classList.contains("open")) &&
+      !(el.settingsModal && el.settingsModal.classList.contains("open")) &&
+      !(el.codeDiffModal && el.codeDiffModal.classList.contains("open"))
+    ) {
+      const k = e.key.toLowerCase();
+      if (k === "z" || k === "y") {
+        const tgt = e.target;
+        const inExternalTextInput = tgt &&
+          tgt !== el.uiColorImportTextarea &&
+          !el.uiColorPanel.contains(tgt) &&
+          tgt.matches &&
+          tgt.matches("input, textarea, [contenteditable]");
+        const inImportTextarea = tgt === el.uiColorImportTextarea;
+        if (!inExternalTextInput && !inImportTextarea) {
+          e.preventDefault();
+          if (k === "y" || (k === "z" && e.shiftKey)) {
+            redoUiColorChange();
+          } else {
+            undoUiColorChange();
+          }
+          return;
+        }
+      }
+    }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
       openSaveModal();
