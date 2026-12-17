@@ -2866,10 +2866,17 @@ body:not(.topbar-hidden) .ovf-slot[data-topbar-hidden-only="true"] {
   display: none !important;
 }
 
-.show-topbar-btn {
+.editor-actions .show-topbar-btn {
+  width: 26px;
+  padding: 0;
   border-color: color-mix(in srgb, var(--accent-border) 55%, var(--border));
   background: var(--accent-soft);
   color: var(--cyan);
+}
+
+.editor-actions .show-topbar-btn:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-border) 30%, transparent);
 }
 
 body.bottom-dock-hidden #bottomDock,
