@@ -4296,6 +4296,898 @@ body[data-page-theme="neon"] .overflow-popover {
   align-items: center;
   gap: 5px;
 }
+
+/* =========================================================================
+   KCompiler Upgrade Suite (UI 1-5 + F1-F10)
+   ========================================================================= */
+
+/* UI 1: Typography & spacing tokens + tabular-nums */
+:root {
+  --fs-xs: 10.5px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --lh-tight: 1.3;
+  --lh-base: 1.5;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#dockMetrics,
+.limit-pill input,
+.gutter,
+.case-pill,
+.case-table td,
+.badge,
+.verdict-pill,
+.diag-jump-link,
+.cmd-kbd,
+.hist-table td,
+.hist-metric,
+.stress-progress-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* UI 2: Splitter polish & focus/keyboard highlight */
+.resize-handle,
+.drawer-resize-handle,
+.preview-resize-handle,
+.html-tools-resize-handle {
+  position: relative;
+  transition: background-color 0.16s var(--ease-snappy), box-shadow 0.16s var(--ease-snappy);
+  outline: none;
+}
+
+.resize-handle:hover,
+.resize-handle:focus-visible,
+.drawer-resize-handle:hover,
+.drawer-resize-handle:focus-visible,
+.preview-resize-handle:hover,
+.preview-resize-handle:focus-visible,
+.html-tools-resize-handle:hover,
+.html-tools-resize-handle:focus-visible,
+body.dragging-split .resize-handle:hover,
+body.dragging-split .drawer-resize-handle:hover {
+  background: var(--accent-border) !important;
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.empty-state-rich {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  text-align: center;
+  color: var(--text-dim);
+  min-height: 88px;
+}
+
+.empty-state-icon {
+  font-size: 20px;
+  opacity: 0.72;
+  line-height: 1;
+}
+
+.empty-state-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state-desc {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  max-width: 440px;
+  line-height: var(--lh-base);
+}
+
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* UI 3: Unified bottom-right glass toast + motion refinement */
+#toastNotice {
+  position: fixed !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  left: auto !important;
+  top: auto !important;
+  transform: translateY(10px) scale(0.98) !important;
+  max-width: min(380px, calc(100vw - 32px));
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: opacity 0.18s var(--ease-snappy), transform 0.2s var(--ease-snappy), border-color 0.18s ease;
+}
+
+#toastNotice.show {
+  opacity: 1 !important;
+  transform: translateY(0) scale(1) !important;
+  pointer-events: auto !important;
+}
+
+#toastNotice[data-toast-type="success"] { border-color: rgba(16, 185, 129, 0.6); }
+#toastNotice[data-toast-type="warn"]    { border-color: rgba(245, 158, 11, 0.65); }
+#toastNotice[data-toast-type="error"]   { border-color: rgba(244, 63, 94, 0.7); }
+#toastNotice[data-toast-type="info"]    { border-color: var(--accent-border); }
+
+body[data-page-theme="light"] #toastNotice {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.btn, .dock-tab, .dtab, .file-tab, .overflow-popover, .modal-backdrop > div {
+  transition-timing-function: var(--ease-snappy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* UI 4: Density presets & Zen Mode */
+body[data-ui-density="compact"] .topbar { min-height: 36px; padding-top: 3px; padding-bottom: 3px; }
+body[data-ui-density="compact"] .dock-tab { padding: 4px 8px; font-size: 11px; }
+body[data-ui-density="compact"] .dtab { padding: 5px 8px; font-size: 11px; }
+body[data-ui-density="compact"] .file-tab { height: 24px; padding: 0 7px; font-size: 11px; }
+body[data-ui-density="compact"] .case-bar { padding: 3px 8px; }
+body[data-ui-density="compact"] .io-col textarea,
+body[data-ui-density="compact"] .out-box pre { font-size: 11.5px; }
+
+body[data-ui-density="comfortable"] .topbar { min-height: 52px; padding-top: 7px; padding-bottom: 7px; }
+body[data-ui-density="comfortable"] .dock-tab { padding: 8px 13px; font-size: 13px; }
+body[data-ui-density="comfortable"] .dtab { padding: 9px 13px; font-size: 13px; }
+body[data-ui-density="comfortable"] .file-tab { height: 32px; padding: 0 11px; font-size: 12.5px; }
+body[data-ui-density="comfortable"] .case-bar { padding: 7px 12px; }
+
+body.zen-mode #topbar,
+body.zen-mode #sideDrawer,
+body.zen-mode #drawerResizeHandle {
+  display: none !important;
+}
+
+#exitZenBtn {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 9000;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--bg-elev) 85%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.42;
+  transition: opacity 0.16s var(--ease-snappy), transform 0.16s var(--ease-snappy);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+#exitZenBtn:hover,
+#exitZenBtn:focus-visible {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+body.zen-mode #exitZenBtn {
+  display: inline-flex;
+}
+
+/* F1: Command Palette */
+#cmdPaletteModal .cmd-palette-box {
+  width: min(620px, calc(100vw - 24px));
+  max-height: min(74vh, 520px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+}
+
+.cmd-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.cmd-palette-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.cmd-palette-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmd-item:hover,
+.cmd-item.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.cmd-item-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cmd-item-cat {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-dim);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.cmd-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.cmd-palette-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* F2: Tab Drag & Drop */
+.file-tab.drag-over-left {
+  box-shadow: inset 3px 0 0 var(--accent-border);
+}
+.file-tab.drag-over-right {
+  box-shadow: inset -3px 0 0 var(--accent-border);
+}
+.file-tab.dragging {
+  opacity: 0.5;
+}
+
+/* F3: Diagnostics Filter & Pulse */
+.diag-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.diag-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.diag-filter-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.diag-filter-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.diag-item.note {
+  border-left-color: #38bdf8;
+}
+
+.diag-jump-pulse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--accent-soft);
+  border-top: 1px solid var(--accent-border);
+  border-bottom: 1px solid var(--accent-border);
+  pointer-events: none;
+  animation: kcompJumpPulse 0.9s var(--ease-snappy) forwards;
+}
+
+@keyframes kcompJumpPulse {
+  0%   { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* F4: Inline & Char-Level Diff */
+.wa-diff-mode-btns {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.diff-mode-btn {
+  padding: 1px 7px;
+  font-size: 10.5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.diff-mode-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.diff-char-del {
+  background: rgba(244, 63, 94, 0.36);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.diff-char-ins {
+  background: rgba(16, 185, 129, 0.32);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.diff-eol-mark {
+  opacity: 0.65;
+  font-size: 0.85em;
+  color: #f59e0b;
+  margin-left: 2px;
+}
+
+.wa-diff-inline-line {
+  display: flex;
+  gap: 8px;
+  padding: 2px 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.wa-diff-inline-line.del { background: rgba(244, 63, 94, 0.14); }
+.wa-diff-inline-line.ins { background: rgba(16, 185, 129, 0.14); }
+.wa-diff-inline-ln {
+  min-width: 28px;
+  text-align: right;
+  color: var(--text-dim);
+  user-select: none;
+}
+
+/* F5: Stress Test Progress & Saved Counterexamples */
+.stress-progress-wrap {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  margin-bottom: 6px;
+}
+
+.stress-progress-wrap.active {
+  display: flex;
+}
+
+.stress-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.stress-progress-bar {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.stress-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  transition: width 0.15s linear;
+}
+
+.stress-saved-wrap {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  padding: 6px 8px;
+}
+
+.stress-saved-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.stress-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.stress-saved-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  font-size: 11px;
+}
+
+/* UI 5: Sticky Judge Summary Bar, Unified Badges, ANSI & Log Controls */
+.judge-summary-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.judge-summary-left,
+.judge-summary-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.badge-MLE {
+  background: rgba(168, 85, 247, 0.2);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+}
+
+.badge-NOTE {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.out-box-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.out-pre.wrap-on {
+  white-space: pre-wrap !important;
+  word-break: break-word;
+}
+
+.out-collapse-bar {
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+  border-top: 1px dashed var(--border);
+  background: var(--bg-card);
+}
+
+.ansi-bold { font-weight: 700; }
+.ansi-fg-30 { color: #64748b; } .ansi-fg-31 { color: #fb7185; } .ansi-fg-32 { color: #34d399; }
+.ansi-fg-33 { color: #fbbf24; } .ansi-fg-34 { color: #60a5fa; } .ansi-fg-35 { color: #c084fc; }
+.ansi-fg-36 { color: #22d3ee; } .ansi-fg-37 { color: #e2e8f0; }
+.ansi-fg-90 { color: #94a3b8; } .ansi-fg-91 { color: #fda4af; } .ansi-fg-92 { color: #6ee7b7; }
+.ansi-fg-93 { color: #fde68a; } .ansi-fg-94 { color: #93c5fd; } .ansi-fg-95 { color: #e9d5ff; }
+.ansi-fg-96 { color: #67e8f9; } .ansi-fg-97 { color: #ffffff; }
+.ansi-bg-40 { background: rgba(15, 23, 42, 0.65); } .ansi-bg-41 { background: rgba(190, 18, 60, 0.35); }
+.ansi-bg-42 { background: rgba(4, 120, 87, 0.35); } .ansi-bg-43 { background: rgba(180, 83, 9, 0.35); }
+.ansi-bg-44 { background: rgba(29, 78, 216, 0.35); } .ansi-bg-45 { background: rgba(126, 34, 206, 0.35); }
+.ansi-bg-46 { background: rgba(14, 116, 144, 0.35); } .ansi-bg-47 { background: rgba(226, 232, 240, 0.25); }
+
+/* F6: Snippet Drawer Tab */
+.snippet-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.snippet-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.snippet-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.snippet-search {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.snippet-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.snippet-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.snippet-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.snippet-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.snippet-card-meta {
+  font-size: 10px;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+.snippet-card-preview {
+  margin: 0;
+  max-height: 62px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  white-space: pre;
+}
+
+.snippet-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* F7: History & Benchmark Compare */
+.hist-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hist-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.hist-compare-card {
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+
+.hist-metric {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.hist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.hist-table th,
+.hist-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* F8 & F9: Pre-Submit / Snapshot Modals */
+.lint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.lint-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  border-left: 3px solid #f59e0b;
+  background: var(--bg-card);
+  font-size: 12px;
+}
+
+.snap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.snap-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 12px;
+}
+
+/* F10: Assembly / -E Preview */
+.asm-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+}
+
+.asm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.asm-controls select {
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.asm-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.asm-output-pre {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  overflow: auto;
+  max-height: 420px;
+  white-space: pre;
+}
+
+.asm-src-mark {
+  color: var(--text-dim);
+  opacity: 0.72;
+}
+
+.asm-line-num {
+  color: var(--text-dim);
+  opacity: 0.45;
+  display: inline-block;
+  min-width: 36px;
+  text-align: right;
+  margin-right: 10px;
+  user-select: none;
+}
+
+
+#outputContainer.empty-msg {
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+#outputContainer .empty-state-rich {
+  padding: 6px 8px;
+  gap: 4px;
+  min-height: 0;
+}
+#outputContainer .empty-state-icon {
+  font-size: 16px;
+}
+#outputContainer .empty-state-desc {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.dock-header {
+  gap: 8px;
+}
+.dock-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
+}
+.dock-tabs::-webkit-scrollbar {
+  display: none;
+}
+.dock-tabs .dock-tab,
+.dock-tabs .dock-run-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.dock-header-right {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 240px;
+}
+#dockMetrics {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 195px;
+}
+
+/* Neon theme border/accent polish for new components */
+body[data-page-theme="neon"] .judge-summary-bar,
+body[data-page-theme="neon"] #cmdPaletteModal .cmd-palette-box,
+body[data-page-theme="neon"] .hist-compare-card {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--neon-glow, rgba(168,85,247,0.4)) 45%, transparent);
+}
+
   </style>
 </head>
 <body>
@@ -4372,7 +5264,8 @@ body[data-page-theme="neon"] .overflow-popover {
       <div class="ovf-slot" data-ovf-id="opt" data-ovf-priority="3" data-cpp-only="true">
         <span class="ovf-slot-label">最適化レベル</span>
         <select id="optSelect" class="lang-select" aria-label="最適化レベル" title="コンパイル最適化レベル">
-          <option value="-O2">-O2 (高速)</option>
+          <option value="-O3">-O3 (最大)</option>
+          <option value="-O2" selected>-O2 (高速)</option>
           <option value="-O1">-O1</option>
           <option value="-O0">-O0 (最速)</option>
         </select>
@@ -4395,6 +5288,16 @@ body[data-page-theme="neon"] .overflow-popover {
           <span class="sep">|</span>
           <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
         </div>
+      </div>
+
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="cmdpalette" data-ovf-priority="5">
+        <button type="button" id="openCmdPaletteBtn" class="btn topbar-action-btn" title="コマンドパレット (Ctrl+K / Ctrl+Shift+P)" aria-label="コマンドパレット">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" />
+          </svg>
+          <span>コマンド</span>
+        </button>
       </div>
 
       <div class="ovf-slot ovf-slot-action" data-ovf-id="uicolor" data-ovf-priority="6">
@@ -4447,6 +5350,7 @@ body[data-page-theme="neon"] .overflow-popover {
     <aside id="sideDrawer" class="side-drawer">
       <div class="drawer-tabs">
         <button class="dtab active" data-drawer-tab="problemTab">問題文</button>
+        <button class="dtab" data-drawer-tab="snippetTab">スニペット</button>
         <button class="dtab" data-drawer-tab="auditTab">監査ログ</button>
         <button id="closeDrawerBtn" class="drawer-close" title="閉じる">✕</button>
       </div>
@@ -4465,6 +5369,32 @@ body[data-page-theme="neon"] .overflow-popover {
         </div>
       </div>
 
+      <div id="snippetTab" class="drawer-content" style="overflow:hidden;">
+        <div class="snippet-wrap">
+          <div class="snippet-controls">
+            <div class="snippet-row">
+              <input type="search" id="snippetSearchInput" class="snippet-search" placeholder="スニペット検索 (例: dsu, seg, mod)..." aria-label="スニペット検索">
+              <button type="button" id="addSnippetBtn" class="btn btn-mini btn-run" title="新規スニペット登録">+ 追加</button>
+            </div>
+            <div class="snippet-row">
+              <select id="snippetCategoryFilter" class="snippet-search" aria-label="カテゴリ絞り込み">
+                <option value="all">すべて</option>
+                <option value="データ構造">データ構造</option>
+                <option value="グラフ">グラフ</option>
+                <option value="数学">数学</option>
+                <option value="テンプレート">テンプレート</option>
+                <option value="HTML">HTML</option>
+                <option value="カスタム">カスタム</option>
+              </select>
+              <button type="button" id="exportSnippetsBtn" class="btn btn-mini" title="カスタムスニペットを JSON エクスポート">書出</button>
+              <button type="button" id="importSnippetsBtn" class="btn btn-mini" title="JSON からインポート">読込</button>
+              <input type="file" id="importSnippetsInput" accept=".json" style="display:none">
+            </div>
+          </div>
+          <div id="snippetList" class="snippet-list"></div>
+        </div>
+      </div>
+
       <div id="auditTab" class="drawer-content">
         <div class="audit-bar">
           <span>直近の実行・ブロック履歴</span>
@@ -4473,7 +5403,7 @@ body[data-page-theme="neon"] .overflow-popover {
         <div id="auditTableWrap"></div>
       </div>
     </aside>
-    <div id="drawerResizeHandle" class="drawer-resize-handle" title="ドラッグしてサイドバーの幅を調整"></div>
+    <div id="drawerResizeHandle" class="drawer-resize-handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="サイドバー幅の調整" title="ドラッグしてサイドバーの幅を調整（ダブルクリックでリセット / 矢印キー操作可）"></div>
 
     <!-- Primary Editor + Bottom Dock -->
     <main class="main-stage">
@@ -4526,6 +5456,25 @@ body[data-page-theme="neon"] .overflow-popover {
                 <polyline points="7 3 7 8 15 8" />
               </svg>
               <span class="btn-label">保存</span>
+            </button>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="format-code" data-ovf-priority="4">
+            <button type="button" id="formatCodeBtn" class="btn btn-mini" title="コードを自動整形 (Shift+Alt+F)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="8" y1="12" x2="20" y2="12" />
+                <line x1="6" y1="18" x2="18" y2="18" />
+              </svg>
+              <span class="btn-label">整形</span>
+            </button>
+          </div>
+          <div class="ovf-slot ovf-slot-action" data-ovf-id="share-link" data-ovf-priority="3">
+            <button type="button" id="shareLinkBtn" class="btn btn-mini" title="現在のコードを URL ハッシュ共有リンクとしてコピー">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+              <span class="btn-label">共有</span>
             </button>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="copy-submit" data-ovf-priority="6">
@@ -4611,7 +5560,7 @@ body[data-page-theme="neon"] .overflow-popover {
           <div id="dropOverlay" class="drop-overlay" aria-hidden="true">ファイルをドロップして開く (.cpp / .c / .html / .txt)</div>
         </div>
 
-        <div id="previewResizeHandle" class="preview-resize-handle" title="ドラッグしてプレビュー幅を調整"></div>
+        <div id="previewResizeHandle" class="preview-resize-handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="プレビュー幅の調整" title="ドラッグしてプレビュー幅を調整（ダブルクリックでリセット / 矢印キー操作可）"></div>
 
         <section id="htmlPreviewPane" class="html-preview-pane" aria-label="HTML ライブプレビューとテスト">
           <div class="html-preview-header">
@@ -4642,7 +5591,7 @@ body[data-page-theme="neon"] .overflow-popover {
             </div>
           </div>
 
-          <div id="htmlToolsResizeHandle" class="html-tools-resize-handle" title="ドラッグしてテスト/コンソール領域の高さを調整"></div>
+          <div id="htmlToolsResizeHandle" class="html-tools-resize-handle" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="HTMLツール高さの調整" title="ドラッグして高さを調整（ダブルクリックでリセット / 矢印キー操作可）"></div>
 
           <div id="htmlToolsPane" class="html-tools-pane">
             <div class="html-tools-header">
@@ -4698,7 +5647,7 @@ body[data-page-theme="neon"] .overflow-popover {
         </section>
       </div>
 
-      <div id="resizeHandle" class="resize-handle" title="ドラッグしてコンソールの高さを調整"></div>
+      <div id="resizeHandle" class="resize-handle" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="コンソール高さの調整" title="ドラッグしてコンソールの高さを調整（ダブルクリックでリセット / 矢印キー操作可）"></div>
 
       <section id="bottomDock" class="bottom-dock">
         <div class="dock-header">
@@ -4710,6 +5659,8 @@ body[data-page-theme="neon"] .overflow-popover {
             <button class="dock-tab" data-dock-tab="judgePane">テストケース詳細 <span id="caseCountBadge"></span></button>
             <button class="dock-tab" data-dock-tab="compilerPane">コンパイラ / セキュリティ</button>
             <button class="dock-tab" data-dock-tab="stressPane">ストレステスト</button>
+            <button class="dock-tab" data-dock-tab="historyPane">履歴 / 比較</button>
+            <button class="dock-tab" data-dock-tab="asmPane">ASM / -E</button>
           </div>
           <div class="dock-header-right">
             <div class="dock-metrics" id="dockMetrics">Ready</div>
@@ -4746,7 +5697,15 @@ body[data-page-theme="neon"] .overflow-popover {
               <div class="io-col">
                 <div class="io-label">出力結果</div>
                 <div id="outputContainer" class="empty-msg">
-                  <div>まだ実行されていません。「▶ 実行」または <code>Ctrl+Enter</code> で実行できます。</div>
+                  <div class="empty-state-rich">
+                    <div class="empty-state-icon">▶</div>
+                    <div class="empty-state-title">まだ実行されていません</div>
+                    <div class="empty-state-desc">「▶ 実行」または <span class="cmd-kbd">Ctrl+Enter</span> で実行、<span class="cmd-kbd">Ctrl+K</span> で全コマンドを検索できます。</div>
+                    <div class="empty-state-actions">
+                      <button type="button" class="btn btn-mini btn-run" data-quick-cmd="run-single">▶ 実行する</button>
+                      <button type="button" class="btn btn-mini" data-quick-cmd="open-palette">⌘ コマンド</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4767,13 +5726,25 @@ body[data-page-theme="neon"] .overflow-popover {
 
           <div id="judgePane" class="dock-pane">
             <div id="judgeContainer" class="empty-msg">
-              「▶▶ 全ケース実行」でテストケース別の判定・実行時間・Diff がここに表示されます。
+              <div class="empty-state-rich">
+                <div class="empty-state-icon">✓</div>
+                <div class="empty-state-title">テストケース結果がまだありません</div>
+                <div class="empty-state-desc"><span class="cmd-kbd">Ctrl+Shift+Enter</span> で全ケースを一括実行し、AC/WA/TLE/RE・実行時間・Diff を確認できます。</div>
+                <div class="empty-state-actions">
+                  <button type="button" class="btn btn-mini btn-run" data-quick-cmd="run-all">▶▶ 全ケース実行</button>
+                  <button type="button" class="btn btn-mini" data-quick-cmd="add-case">+ ケース追加</button>
+                </div>
+              </div>
             </div>
           </div>
 
           <div id="compilerPane" class="dock-pane">
             <div id="compilerContainer" class="empty-msg">
-              <div>コンパイル警告・エラー、または静的セキュリティ検査のブロック詳細がここに表示されます。</div>
+              <div class="empty-state-rich">
+                <div class="empty-state-icon">⌘</div>
+                <div class="empty-state-title">診断・セキュリティ違反はありません</div>
+                <div class="empty-state-desc">コンパイル時の Error / Warning / Note がここへ一覧表示され、<span class="cmd-kbd">F8</span> / <span class="cmd-kbd">Shift+F8</span> で該当行へジャンプできます。</div>
+              </div>
             </div>
           </div>
 
@@ -4801,9 +5772,64 @@ body[data-page-theme="neon"] .overflow-popover {
                   <textarea id="stressNaiveEditor" spellcheck="false"></textarea>
                 </div>
               </div>
+              <div id="stressProgressWrap" class="stress-progress-wrap" aria-live="polite">
+                <div class="stress-progress-meta">
+                  <span id="stressProgressText">準備中...</span>
+                  <span id="stressProgressElapsed">0.0 s</span>
+                </div>
+                <div class="stress-progress-bar"><div id="stressProgressFill" class="stress-progress-fill"></div></div>
+              </div>
               <div id="stressResultContainer" class="empty-msg">
                 ジェネレータ・愚直解・対象コードを指定して「▶ テスト開始」を押すと、ランダム入力での連続比較を実行し、最初の反例で自動停止します。
               </div>
+              <div id="stressSavedWrap" class="stress-saved-wrap" style="display:none;">
+                <div class="stress-saved-head">
+                  <span>保存済み反例 (<span id="stressSavedCount">0</span>)</span>
+                  <button type="button" id="clearStressSavedBtn" class="btn btn-mini btn-ghost">履歴クリア</button>
+                </div>
+                <div id="stressSavedList" class="stress-saved-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="historyPane" class="dock-pane">
+            <div class="hist-wrap">
+              <div class="hist-toolbar">
+                <span style="font-size:12px;font-weight:600;">このタブの実行履歴 &amp; ベンチマーク比較（2件選択で速度差を表示）</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="clearHistoryBtn" class="btn btn-mini btn-ghost">履歴クリア</button>
+                </div>
+              </div>
+              <div id="historyCompareCard"></div>
+              <div id="historyTableWrap"></div>
+            </div>
+          </div>
+
+          <div id="asmPane" class="dock-pane">
+            <div class="asm-wrap">
+              <div class="asm-controls">
+                <select id="asmModeSelect" aria-label="出力モード">
+                  <option value="asm">Assembly (アセンブリ)</option>
+                  <option value="preprocess">Preprocessor (-E 展開)</option>
+                </select>
+                <select id="asmSyntaxSelect" aria-label="アセンブリ記法">
+                  <option value="intel">Intel 記法</option>
+                  <option value="att">AT&amp;T 記法</option>
+                </select>
+                <select id="asmOptSelect" aria-label="最適化フラグ">
+                  <option value="current">現在の最適化設定</option>
+                  <option value="-O0">-O0</option>
+                  <option value="-O2">-O2</option>
+                  <option value="-O3">-O3</option>
+                </select>
+                <label class="asm-chk"><input type="checkbox" id="asmDemangleChk" checked> Demangle</label>
+                <label class="asm-chk"><input type="checkbox" id="asmFilterDirectivesChk" checked> 指令省略</label>
+                <label class="asm-chk"><input type="checkbox" id="asmFilterCommentsChk" checked> コメント省略</label>
+                <button type="button" id="runAsmBtn" class="btn btn-mini btn-run">▶ 生成</button>
+                <button type="button" id="copyAsmBtn" class="btn btn-mini">コピー</button>
+                <span id="asmStatusText" style="font-size:11.5px;color:var(--text-dim);"></span>
+              </div>
+              <div id="asmOutputContainer" class="empty-msg">「▶ 生成」を押すと Godbolt API 経由でアセンブリ出力または <code>-E</code> 前処理結果を表示します。</div>
             </div>
           </div>
         </div>
@@ -5018,6 +6044,51 @@ body[data-page-theme="neon"] .overflow-popover {
 
           <div class="setting-row">
             <div class="setting-info">
+              <label class="setting-name" for="uiDensitySelect">UI 表示密度</label>
+              <span class="setting-desc">余白・タブ高さ・情報密度を切り替えます</span>
+            </div>
+            <select id="uiDensitySelect" aria-label="UI 表示密度">
+              <option value="compact">Compact (コンパクト)</option>
+              <option value="default" selected>Default (標準)</option>
+              <option value="comfortable">Comfortable (ゆったり)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="submitStripCommentsToggle">提出用コピー: コメント除去</label>
+              <span class="setting-desc">提出用コピー時に // と /* */ コメントを取り除きます</span>
+            </div>
+            <label class="ui-switch">
+              <input type="checkbox" id="submitStripCommentsToggle" checked aria-label="提出用コピーでコメント除去">
+              <span class="ui-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="submitStripLocalToggle">提出用コピー: #ifdef LOCAL 除去</label>
+              <span class="setting-desc">デバッグ用の #ifdef LOCAL ブロックを自動で削除してコピーします</span>
+            </div>
+            <label class="ui-switch">
+              <input type="checkbox" id="submitStripLocalToggle" aria-label="提出用コピーでLOCAL除去">
+              <span class="ui-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="submitPreCheckToggle">提出用コピー: 提出前チェック警告</label>
+              <span class="setting-desc">debug( 残り・endl 多用・オーバーフロー危険等を非破壊で通知します</span>
+            </div>
+            <label class="ui-switch">
+              <input type="checkbox" id="submitPreCheckToggle" checked aria-label="提出前チェック警告">
+              <span class="ui-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <label class="setting-name" for="autoExtractSettingToggle">問題文からのサンプル自動反映</label>
               <span class="setting-desc">問題文メモに入出力例がある場合、自動で期待出力・標準入力へ登録します</span>
             </div>
@@ -5040,6 +6111,10 @@ body[data-page-theme="neon"] .overflow-popover {
             <div><code>F2</code> タブ名変更</div>
             <div><code>Ctrl+Space</code> コード補完</div>
             <div><code>Ctrl+S</code> PC に保存</div>
+            <div><code>Ctrl+K</code> / <code>Ctrl+Shift+P</code> コマンドパレット</div>
+            <div><code>Alt+Z</code> Zen (集中) モード</div>
+            <div><code>F8</code> / <code>Shift+F8</code> 次/前のエラー・警告</div>
+            <div><code>Shift+Alt+F</code> 自動整形</div>
             <div><code>タブ右クリック</code> プログラムメニュー</div>
           </div>
         </div>
@@ -5230,6 +6305,12 @@ body[data-page-theme="neon"] .overflow-popover {
     <button type="button" class="tab-ctx-item" role="menuitem" data-ctx-action="rename">
       <span>名前を変更</span><span class="tab-ctx-kbd">F2</span>
     </button>
+    <button type="button" class="tab-ctx-item" role="menuitem" data-ctx-action="move-left">
+      <span>← 左へ移動</span>
+    </button>
+    <button type="button" class="tab-ctx-item" role="menuitem" data-ctx-action="move-right">
+      <span>→ 右へ移動</span>
+    </button>
     <button type="button" class="tab-ctx-item" role="menuitem" data-ctx-action="duplicate">
       <span>タブを複製（ケース込み）</span>
     </button>
@@ -5261,6 +6342,88 @@ body[data-page-theme="neon"] .overflow-popover {
       </div>
       <div class="save-modal-actions">
         <button type="button" id="doneCodeDiffModalBtn" class="btn btn-mini btn-run">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+
+  <button type="button" id="exitZenBtn" title="Zen モードを終了 (Alt+Z / Esc)">Zen 終了 <span class="cmd-kbd">Alt+Z</span></button>
+
+  <div id="cmdPaletteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="コマンドパレット" aria-hidden="true">
+    <div class="cmd-palette-box">
+      <div class="cmd-palette-head">
+        <span aria-hidden="true" style="color:var(--text-dim);">⌘</span>
+        <input type="text" id="cmdPaletteInput" class="cmd-palette-input" placeholder="コマンドを検索... (例: 実行, O3, 整形, スニペット, Zen, 共有)" autocomplete="off" spellcheck="false">
+        <button type="button" id="closeCmdPaletteBtn" class="drawer-close" title="閉じる (Esc)" aria-label="閉じる">✕</button>
+      </div>
+      <div id="cmdPaletteList" class="cmd-palette-list" role="listbox"></div>
+      <div class="cmd-palette-foot">
+        <span>↑↓ 移動 / Enter 実行 / Esc 閉じる</span>
+        <span id="cmdPaletteCount">0 件</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="snippetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snippetModalTitle" aria-hidden="true">
+    <div class="save-modal template-modal">
+      <div class="save-modal-head">
+        <span id="snippetModalTitle">スニペットを登録 / 編集</span>
+        <button type="button" id="closeSnippetModalBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
+      </div>
+      <div class="save-modal-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="snippetTitleInput" class="save-modal-input" placeholder="タイトル (例: Binary Search)" style="flex:1;">
+          <select id="snippetCatInput" class="save-modal-input" style="width:140px;">
+            <option value="カスタム">カスタム</option>
+            <option value="データ構造">データ構造</option>
+            <option value="グラフ">グラフ</option>
+            <option value="数学">数学</option>
+            <option value="テンプレート">テンプレート</option>
+            <option value="HTML">HTML</option>
+          </select>
+        </div>
+        <textarea id="snippetCodeTextarea" spellcheck="false" style="min-height:220px;font-family:var(--mono);font-size:12px;" placeholder="#include <bits/stdc++.h>&#10;// 挿入するコード..."></textarea>
+      </div>
+      <div class="save-modal-actions">
+        <button type="button" id="cancelSnippetModalBtn" class="btn btn-mini btn-ghost">キャンセル</button>
+        <button type="button" id="saveSnippetModalBtn" class="btn btn-mini btn-run">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="preSubmitModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="preSubmitModalTitle" aria-hidden="true">
+    <div class="save-modal template-modal">
+      <div class="save-modal-head">
+        <span id="preSubmitModalTitle">提出前チェック (非破壊リント)</span>
+        <button type="button" id="closePreSubmitModalBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
+      </div>
+      <div class="save-modal-body">
+        <div id="preSubmitSummary" style="font-size:12.5px;margin-bottom:8px;"></div>
+        <div id="preSubmitList" class="lint-list"></div>
+      </div>
+      <div class="save-modal-actions">
+        <button type="button" id="preSubmitCopyBtn" class="btn btn-mini">そのまま提出用コピー</button>
+        <button type="button" id="donePreSubmitModalBtn" class="btn btn-mini btn-run">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="snapshotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle" aria-hidden="true">
+    <div class="save-modal template-modal">
+      <div class="save-modal-head">
+        <span id="snapshotModalTitle">ローカル・スナップショット (世代管理)</span>
+        <button type="button" id="closeSnapshotModalBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
+      </div>
+      <div class="save-modal-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+          <span style="font-size:11.5px;color:var(--text-dim);">実行・整形・共有時に自動保存されます（最大 30 世代）</span>
+          <button type="button" id="createSnapshotBtn" class="btn btn-mini btn-run">+ 今すぐ保存</button>
+        </div>
+        <div id="snapshotList" class="snap-list"></div>
+      </div>
+      <div class="save-modal-actions">
+        <button type="button" id="clearSnapshotsBtn" class="btn btn-mini btn-ghost">全削除</button>
+        <button type="button" id="doneSnapshotModalBtn" class="btn btn-mini btn-run">閉じる</button>
       </div>
     </div>
   </div>
@@ -7618,6 +8781,17 @@ int main() {
     const desiredScroll = Math.max(0, lineTop - el.codeEditor.clientHeight / 2 + lineH / 2);
     el.codeEditor.scrollTop = desiredScroll;
     syncEditorScroll();
+    const diagInner = document.getElementById("diagBackdropInner");
+    if (diagInner) {
+      const oldPulse = diagInner.querySelector(".diag-jump-pulse");
+      if (oldPulse) oldPulse.remove();
+      const pulse = document.createElement("div");
+      pulse.className = "diag-jump-pulse";
+      pulse.style.top = `${Math.max(0, 14 + (targetLine - 1) * lineH)}px`;
+      pulse.style.height = `${lineH}px`;
+      diagInner.appendChild(pulse);
+      setTimeout(() => pulse.remove(), 950);
+    }
   }
 
   function updateLineNumbers() {
@@ -8587,6 +9761,7 @@ int main() {
     document.querySelectorAll(".dtab").forEach(b => b.classList.toggle("active", b.dataset.drawerTab === tabId));
     document.querySelectorAll(".drawer-content").forEach(c => c.classList.toggle("active", c.id === tabId));
     if (tabId === "auditTab") renderAudit();
+    if (tabId === "snippetTab" && typeof renderSnippetList === "function") renderSnippetList();
   }
 
   function switchDockTab(tabId) {
@@ -8597,7 +9772,9 @@ int main() {
     }
     if (tabId === "stressPane") {
       populateStressSelectors();
+      if (typeof renderStressSavedList === "function") renderStressSavedList();
     }
+    if (tabId === "historyPane" && typeof renderHistoryPane === "function") renderHistoryPane();
   }
 
   function recordAudit(entry) {
@@ -8641,6 +9818,16 @@ int main() {
     return { id: makeUid("case"), name, input, expected, lastVerdict: "" };
   }
 
+  function captureCurrentExecSettings() {
+    return {
+      optFlag: el.optSelect ? el.optSelect.value : "-O2",
+      dlocal: !!dlocalEnabled,
+      sanitize: !!sanitizeEnabled,
+      timeLimitMs: el.timeLimitInput ? Math.max(100, Math.min(30000, Number(el.timeLimitInput.value) || 2000)) : 2000,
+      memoryLimitMb: el.memLimitInput ? Math.max(16, Math.min(512, Number(el.memLimitInput.value) || 256)) : 256
+    };
+  }
+
   function createDefaultTab(name = "main.cpp", lang = "gnu++20", code = null) {
     const c1 = createDefaultCase("Case 1");
     return {
@@ -8651,7 +9838,8 @@ int main() {
       activeCaseId: c1.id,
       cases: [c1],
       diagnostics: [],
-      htmlTests: isHtmlLang(lang) ? DEFAULT_HTML_TESTS : ""
+      htmlTests: isHtmlLang(lang) ? DEFAULT_HTML_TESTS : "",
+      execSettings: captureCurrentExecSettings()
     };
   }
 
@@ -8698,7 +9886,8 @@ int main() {
             expected: c.expected,
             lastVerdict: c.lastVerdict || ""
           })),
-          htmlTests: typeof t.htmlTests === "string" ? t.htmlTests : ""
+          htmlTests: typeof t.htmlTests === "string" ? t.htmlTests : "",
+          execSettings: t.execSettings || null
         }))
       };
       localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(slim));
@@ -8758,23 +9947,52 @@ int main() {
     if (el.stdinInput) el.stdinInput.value = tc ? (tc.input || "") : "";
     if (el.expectedStdinMirror) el.expectedStdinMirror.value = tc ? (tc.input || "") : "";
     if (el.expectedInput) el.expectedInput.value = tc ? (tc.expected || "") : "";
+    if (tab.execSettings) {
+      const es = tab.execSettings;
+      if (el.optSelect && ["-O0", "-O1", "-O2", "-O3"].includes(es.optFlag)) {
+        el.optSelect.value = es.optFlag;
+      }
+      if (typeof es.dlocal === "boolean" && typeof applyDlocal === "function") applyDlocal(es.dlocal, true);
+      if (typeof es.sanitize === "boolean" && typeof applySanitize === "function") applySanitize(es.sanitize, true);
+      if (el.timeLimitInput && es.timeLimitMs) el.timeLimitInput.value = String(es.timeLimitMs);
+      if (el.memLimitInput && es.memoryLimitMb) el.memLimitInput.value = String(es.memoryLimitMb);
+    }
     applyLanguageModeUi(tab.lang);
     updateLineNumbers();
     renderFileTabs();
     renderCaseBar();
     populateStressSelectors();
+    if (typeof renderHistoryPane === "function") renderHistoryPane();
   }
 
-  function showToast(msg) {
-    if (el.dockMetrics) el.dockMetrics.textContent = msg;
-    if (!el.toastNotice) return;
-    el.toastNotice.textContent = msg;
-    el.toastNotice.classList.add("show");
+  let toastRemainingMs = 2600;
+  let toastStartedAt = 0;
+  let toastPaused = false;
+  function inferToastType(msg) {
+    const s = String(msg ?? "");
+    if (/エラー|失敗|ブロック|error|failed/i.test(s)) return "error";
+    if (/注意|警告|警告|warn|最大|大き/i.test(s)) return "warn";
+    if (/^✓|完了|保存|コピー|復元|作成|追加|挿入/.test(s)) return "success";
+    return "info";
+  }
+  function scheduleToastHide(ms) {
     if (toastTimer) clearTimeout(toastTimer);
+    toastRemainingMs = ms;
+    toastStartedAt = Date.now();
     toastTimer = setTimeout(() => {
       if (el.toastNotice) el.toastNotice.classList.remove("show");
       toastTimer = null;
-    }, 2400);
+    }, Math.max(400, ms));
+  }
+  function showToast(msg, type = null, durationMs = 2600) {
+    const tType = type || inferToastType(msg);
+    if (el.dockMetrics) el.dockMetrics.textContent = msg;
+    if (!el.toastNotice) return;
+    el.toastNotice.textContent = msg;
+    el.toastNotice.dataset.toastType = tType;
+    el.toastNotice.classList.add("show");
+    toastPaused = false;
+    scheduleToastHide(durationMs);
   }
 
   function focusTabElement(tabId) {
@@ -8812,7 +10030,7 @@ int main() {
       const isAct = tab.id === workspace.activeTabId;
       const isRenaming = tab.id === renamingTabId;
       const isCtx = tab.id === contextMenuTabId;
-      html += `<div class="file-tab${isAct ? " active" : ""}${isCtx ? " ctx-target" : ""}" data-tab-id="${escapeHtml(tab.id)}" role="tab" tabindex="${isRenaming ? "-1" : "0"}" aria-selected="${isAct ? "true" : "false"}" title="${escapeHtml(tab.name)} (F2: 名前変更 / 右クリック: メニュー)">`;
+      html += `<div class="file-tab${isAct ? " active" : ""}${isCtx ? " ctx-target" : ""}" data-tab-id="${escapeHtml(tab.id)}" draggable="${isRenaming ? "false" : "true"}" role="tab" tabindex="${isRenaming ? "-1" : "0"}" aria-selected="${isAct ? "true" : "false"}" title="${escapeHtml(tab.name)} (ドラッグで並び替え / F2: 名前変更 / 右クリック: メニュー)">`;
       html += `<span class="file-dot"></span>`;
       if (isRenaming) {
         html += `<input type="text" class="tab-rename-input" data-rename-id="${escapeHtml(tab.id)}" value="${escapeHtml(tab.name)}" aria-label="ファイル名変更">`;
@@ -9327,6 +10545,10 @@ int main() {
       createContestTabSet(tab.id);
     } else if (action === "rename") {
       startRenameTab(tab.id);
+    } else if (action === "move-left") {
+      moveTabOrder(tab.id, -1);
+    } else if (action === "move-right") {
+      moveTabOrder(tab.id, 1);
     } else if (action === "duplicate") {
       const copyTab = duplicateTab(tab.id);
       if (copyTab) showToast(`📄 ${copyTab.name} を複製しました`);
@@ -9877,17 +11099,51 @@ int main() {
     return html === "" ? "&nbsp;" : html;
   }
 
-  function buildWaDiffHtml(actual, expected, mode = epsMode) {
+  let waDiffViewMode = (() => {
+    try { return localStorage.getItem("kcompiler_wa_diff_mode_v1") === "inline" ? "inline" : "side"; } catch { return "side"; }
+  })();
+
+  function buildCharDiffPairHtml(expLine, actLine) {
+    const a = String(expLine ?? "");
+    const b = String(actLine ?? "");
+    const vis = (s) => escapeHtml(s).replace(/ /g, "·").replace(/\t/g, "→");
+    let pre = 0;
+    const minLen = Math.min(a.length, b.length);
+    while (pre < minLen && a[pre] === b[pre]) pre++;
+    let suf = 0;
+    while (suf < minLen - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
+    const aMid = a.slice(pre, a.length - suf);
+    const bMid = b.slice(pre, b.length - suf);
+    const expHtml = vis(a.slice(0, pre))
+      + (aMid ? `<mark class="diff-char-del">${vis(aMid)}</mark>` : "")
+      + vis(a.slice(a.length - suf));
+    const actHtml = vis(b.slice(0, pre))
+      + (bMid ? `<mark class="diff-char-ins">${vis(bMid)}</mark>` : "")
+      + vis(b.slice(b.length - suf));
+    return {
+      expHtml: expHtml || "&nbsp;",
+      actHtml: actHtml || "&nbsp;"
+    };
+  }
+
+  function buildWaDiffHtml(actual, expected, mode = epsMode, viewMode = waDiffViewMode) {
     const epsVal = (!mode || mode === "exact") ? null : Number(mode);
-    const actLines = String(actual ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
-    const expLines = String(expected ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
-    if (actLines.length === 1 && actLines[0] === "" && !String(actual ?? "").trim()) actLines.length = 0;
-    if (expLines.length === 1 && expLines[0] === "" && !String(expected ?? "").trim()) expLines.length = 0;
+    const rawAct = String(actual ?? "");
+    const rawExp = String(expected ?? "");
+    const actHasCrlf = rawAct.includes("\r\n");
+    const expHasCrlf = rawExp.includes("\r\n");
+    const eolMismatch = actHasCrlf !== expHasCrlf;
+    const actLines = rawAct.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+    const expLines = rawExp.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+    if (actLines.length === 1 && actLines[0] === "" && !rawAct.trim()) actLines.length = 0;
+    if (expLines.length === 1 && expLines[0] === "" && !rawExp.trim()) expLines.length = 0;
 
     const total = Math.max(actLines.length, expLines.length);
     const cap = Math.min(120, total);
-    let rowsHtml = "";
     let diffCount = 0;
+    let bodyHtml = "";
+    let inlineHtml = "";
+
     for (let i = 0; i < cap; i++) {
       const al = actLines[i];
       const eline = expLines[i];
@@ -9902,29 +11158,59 @@ int main() {
         }
       }
       if (!lineMatch) diffCount++;
-      rowsHtml += `
-        <tr class="${lineMatch ? "" : "diff-row-mismatch"}">
-          <td class="diff-ln">${eline !== undefined ? i + 1 : "-"}</td>
-          <td>${formatDiffLineHtml(eline, al, "exp", epsVal)}</td>
-          <td class="diff-ln">${al !== undefined ? i + 1 : "-"}</td>
-          <td>${formatDiffLineHtml(al, eline, "act", epsVal)}</td>
-        </tr>
-      `;
+      const expEolMark = eolMismatch ? `<span class="diff-eol-mark">${expHasCrlf ? "␍↵" : "↵"}</span>` : "";
+      const actEolMark = eolMismatch ? `<span class="diff-eol-mark">${actHasCrlf ? "␍↵" : "↵"}</span>` : "";
+      if (viewMode === "inline") {
+        if (lineMatch) {
+          inlineHtml += `<div class="wa-diff-inline-line"><span class="wa-diff-inline-ln">${i + 1}</span><span>${escapeHtml(eline ?? "") || "&nbsp;"}</span></div>`;
+        } else {
+          const pair = buildCharDiffPairHtml(eline ?? "", al ?? "");
+          if (eline !== undefined) inlineHtml += `<div class="wa-diff-inline-line del"><span class="wa-diff-inline-ln">-${i + 1}</span><span>${pair.expHtml}${expEolMark}</span></div>`;
+          if (al !== undefined) inlineHtml += `<div class="wa-diff-inline-line ins"><span class="wa-diff-inline-ln">+${i + 1}</span><span>${pair.actHtml}${actEolMark}</span></div>`;
+        }
+      } else {
+        let expCell = formatDiffLineHtml(eline, al, "exp", epsVal);
+        let actCell = formatDiffLineHtml(al, eline, "act", epsVal);
+        if (!lineMatch && epsVal === null && eline !== undefined && al !== undefined) {
+          const pair = buildCharDiffPairHtml(eline, al);
+          expCell = pair.expHtml;
+          actCell = pair.actHtml;
+        }
+        bodyHtml += `
+          <tr class="${lineMatch ? "" : "diff-row-mismatch"}">
+            <td class="diff-ln">${eline !== undefined ? i + 1 : "-"}</td>
+            <td>${expCell}${eline !== undefined ? expEolMark : ""}</td>
+            <td class="diff-ln">${al !== undefined ? i + 1 : "-"}</td>
+            <td>${actCell}${al !== undefined ? actEolMark : ""}</td>
+          </tr>
+        `;
+      }
+    }
+    const eolBadge = eolMismatch ? ` <span class="badge badge-WA" style="font-size:10px;padding:0 5px;">CRLF/LF差</span>` : "";
+    const head = `
+      <div class="wa-diff-head">
+        <span>期待出力との Diff (${diffCount} 行不一致 / モード: ${escapeHtml(mode || "exact")})${eolBadge}</span>
+        <div class="wa-diff-mode-btns">
+          <span style="font-size:10.5px;color:var(--text-dim);">·空白 →TAB</span>
+          <button type="button" class="diff-mode-btn${viewMode === "side" ? " active" : ""}" data-wa-diff-mode="side">並列</button>
+          <button type="button" class="diff-mode-btn${viewMode === "inline" ? " active" : ""}" data-wa-diff-mode="inline">インライン</button>
+        </div>
+      </div>`;
+    if (viewMode === "inline") {
+      if (total > cap) inlineHtml += `<div class="wa-diff-inline-line" style="color:var(--text-dim);">… 他 ${total - cap} 行を省略 …</div>`;
+      return `<div class="wa-diff-box">${head}<div class="wa-diff-inline-body">${inlineHtml}</div></div>`;
     }
     if (total > cap) {
-      rowsHtml += `<tr><td colspan="4" style="text-align:center;color:var(--text-dim);">… 他 ${total - cap} 行を省略 …</td></tr>`;
+      bodyHtml += `<tr><td colspan="4" style="text-align:center;color:var(--text-dim);">… 他 ${total - cap} 行を省略 …</td></tr>`;
     }
     return `
       <div class="wa-diff-box">
-        <div class="wa-diff-head">
-          <span>期待出力との Diff (${diffCount} 行不一致 / モード: ${escapeHtml(mode || "exact")})</span>
-          <span style="font-size:10.5px;color:var(--text-dim);">· = 空白文字</span>
-        </div>
+        ${head}
         <table class="wa-diff-table">
           <thead>
             <tr><th style="width:36px;">#</th><th>期待出力</th><th style="width:36px;">#</th><th>実際の出力</th></tr>
           </thead>
-          <tbody>${rowsHtml}</tbody>
+          <tbody>${bodyHtml}</tbody>
         </table>
       </div>
     `;
@@ -9935,32 +11221,34 @@ int main() {
     const diags = [];
     const seen = new Set();
 
-    const addDiag = (line, col, severity, message) => {
+    const addDiag = (line, col, severity, message, file = "") => {
       const ln = Math.max(1, Math.min(totalLines, Number(line) || 1));
       const cl = Math.max(1, Number(col) || 1);
-      const sev = severity === "warning" ? "warning" : "error";
-      const key = `${ln}:${cl}:${sev}:${message}`;
+      const sev = severity === "warning" ? "warning" : (severity === "note" ? "note" : "error");
+      const key = `${file}:${ln}:${cl}:${sev}:${message}`;
       if (seen.has(key)) return;
       seen.add(key);
-      diags.push({ line: ln, col: cl, severity: sev, message });
+      diags.push({ file: file || "main", line: ln, col: cl, severity: sev, message });
     };
 
     if (compilerOut) {
-      const re = /^(?:main\.cpp|main\.c|<source>|[^:\n]*?example\.(?:cpp|c)):(\d+):(?:(\d+):)?\s*(fatal error|error|warning):\s*(.*)$/gm;
+      const re = /^(main\.cpp|main\.c|<source>|[^:\n]*?example\.(?:cpp|c)|[^:\n]+\.(?:cpp|cc|cxx|c|hpp|h)):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.*)$/gm;
       let m;
       while ((m = re.exec(compilerOut)) !== null) {
-        addDiag(m[1], m[2] || 1, m[3] === "warning" ? "warning" : "error", m[4]);
+        const rawSev = m[4];
+        const sev = rawSev === "warning" ? "warning" : (rawSev === "note" ? "note" : "error");
+        addDiag(m[2], m[3] || 1, sev, m[5], m[1]);
       }
       const secRe = /^Line\s+(\d+):\s*(.*)$/gm;
       while ((m = secRe.exec(compilerOut)) !== null) {
-        addDiag(m[1], 1, "error", m[2]);
+        addDiag(m[1], 1, "error", m[2], "security");
       }
     }
     if (stderrOut) {
-      const sanRe = /\/app\/example\.(?:cpp|c):(\d+)(?::(\d+))?/g;
+      const sanRe = /\/app\/(example\.(?:cpp|c)):(\d+)(?::(\d+))?/g;
       let m;
       while ((m = sanRe.exec(stderrOut)) !== null) {
-        addDiag(m[1], m[2] || 1, "error", "Sanitizer / 実行時エラー箇所");
+        addDiag(m[2], m[3] || 1, "error", "Sanitizer / 実行時エラー箇所", m[1]);
       }
     }
     return diags;
@@ -10269,7 +11557,7 @@ int main() {
       "gnu++23": "-std=gnu++23"
     };
     const stdFlag = stdMap[lang] || "-std=gnu++20";
-    const safeOpt = ["-O0", "-O1", "-O2"].includes(optFlag) ? optFlag : "-O2";
+    const safeOpt = ["-O0", "-O1", "-O2", "-O3"].includes(optFlag) ? optFlag : "-O2";
     const extraFlags = [
       stdFlag,
       safeOpt,
@@ -10561,6 +11849,7 @@ int main() {
 
     const jobId = "job_" + Math.random().toString(16).slice(2, 10);
     const codeHash = await sha256Short(code);
+    if (typeof saveSnapshot === "function") saveSnapshot("実行前自動保存", code, lang, true);
     const timestamp = new Date().toTimeString().slice(0, 8);
 
     const buildMsgMap = (passed, total) => ({
@@ -10909,12 +12198,92 @@ int main() {
     }
   }
 
+  let outputWrapEnabled = false;
+  let lastRenderedResult = null;
+  let lastRenderedScope = "single";
+  let diagFilterSeverity = "all";
+
+  function verdictIcon(v) {
+    if (v === "AC" || v === "OK") return "✓ ";
+    if (v === "WA") return "✕ ";
+    if (v === "TLE") return "⏱ ";
+    if (v === "MLE") return "▤ ";
+    if (v === "RE") return "⚠ ";
+    if (v === "CE") return "⛔ ";
+    if (v === "BLOCKED") return "🛡 ";
+    return "";
+  }
+
+  function renderAnsiToHtml(raw) {
+    const str = String(raw ?? "");
+    const re = /\x1b\[([0-9;]*)m/g;
+    let out = "";
+    let last = 0;
+    let open = false;
+    let curFg = "";
+    let curBg = "";
+    let curBold = false;
+    const applySpan = () => {
+      if (open) { out += "</span>"; open = false; }
+      const cls = [];
+      if (curBold) cls.push("ansi-bold");
+      if (curFg) cls.push(curFg);
+      if (curBg) cls.push(curBg);
+      if (cls.length) {
+        out += `<span class="${cls.join(" ")}">`;
+        open = true;
+      }
+    };
+    let m;
+    while ((m = re.exec(str)) !== null) {
+      if (m.index > last) out += escapeHtml(str.slice(last, m.index));
+      const codes = m[1] ? m[1].split(";").map(Number) : [0];
+      for (const c of codes) {
+        if (c === 0) { curFg = ""; curBg = ""; curBold = false; }
+        else if (c === 1) curBold = true;
+        else if (c === 22) curBold = false;
+        else if (c === 39) curFg = "";
+        else if (c === 49) curBg = "";
+        else if ((c >= 30 && c <= 37) || (c >= 90 && c <= 97)) curFg = `ansi-fg-${c}`;
+        else if (c >= 40 && c <= 47) curBg = `ansi-bg-${c}`;
+      }
+      applySpan();
+      last = re.lastIndex;
+    }
+    if (last < str.length) out += escapeHtml(str.slice(last));
+    if (open) out += "</span>";
+    return out;
+  }
+
+  function buildLogBoxHtml(title, text, isErr = false) {
+    const raw = String(text ?? "");
+    const lines = raw.split("\n");
+    const isLong = lines.length > 200 || raw.length > 16384;
+    const shown = isLong ? lines.slice(0, 120).join("\n") : raw;
+    const copyId = isErr ? "copyStderrBtn" : "copyStdoutBtn";
+    const wrapCls = outputWrapEnabled ? "out-pre wrap-on" : "out-pre";
+    const colorStyle = isErr ? "color:#fda4af;" : "";
+    return `
+      <div class="out-box" style="margin-bottom:${isErr ? "0" : "8px"};">
+        <div class="out-box-head">
+          <h5>${escapeHtml(title)}${isLong ? ` (${lines.length} 行)` : ""}</h5>
+          <div class="out-box-tools">
+            <button type="button" class="btn btn-mini out-wrap-toggle-btn">${outputWrapEnabled ? "折り返しON" : "折り返し"}</button>
+            <button type="button" id="${copyId}" class="btn btn-mini" title="全文をクリップボードにコピー">全文コピー</button>
+          </div>
+        </div>
+        <pre class="${wrapCls}" style="${colorStyle}">${renderAnsiToHtml(shown || (isErr ? "" : "(空)"))}</pre>
+        ${isLong ? `<div class="out-collapse-bar"><button type="button" class="btn btn-mini out-expand-btn" data-expanded="0">すべて表示 (残り ${lines.length - 120} 行)</button></div>` : ""}
+      </div>
+    `;
+  }
+
   function renderSingleOutputPane(data, visible) {
     const v = data.verdict || "IE";
     let outHtml = `
       <div class="summary-strip">
         <div>
-          <span class="badge badge-${escapeHtml(v)}">${escapeHtml(v)}</span>
+          <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(v)}</span>
           <span style="margin-left:10px;font-size:13px;">${escapeHtml(data.message || "")}</span>
         </div>
         ${data.total ? `<span class="chip">${data.passed}/${data.total} Passed</span>` : ""}
@@ -10922,33 +12291,50 @@ int main() {
     `;
 
     if (visible) {
-      outHtml += `
-        <div class="out-box" style="margin-bottom:${visible.stderr ? "8px" : "0"};">
-          <div class="out-box-head">
-            <h5>標準出力 (stdout)</h5>
-            <button type="button" id="copyStdoutBtn" class="btn btn-mini" title="標準出力をクリップボードにコピー">コピー</button>
-          </div>
-          <pre>${escapeHtml(visible.stdout || "(空)")}</pre>
-        </div>
-        ${visible.stderr ? `
-          <div class="out-box">
-            <h5>標準エラー出力 (stderr)</h5>
-            <pre style="color:#fda4af;">${escapeHtml(visible.stderr)}</pre>
-          </div>
-        ` : ""}
-      `;
+      outHtml += buildLogBoxHtml("標準出力 (stdout)", visible.stdout || "", false);
+      if (visible.stderr) {
+        outHtml += buildLogBoxHtml("標準エラー出力 (stderr)", visible.stderr, true);
+      }
       if (visible.verdict === "WA" && (visible.expected || "").trim() !== "") {
-        outHtml += buildWaDiffHtml(visible.stdout || "", visible.expected || "", epsMode);
+        outHtml += buildWaDiffHtml(visible.stdout || "", visible.expected || "", epsMode, waDiffViewMode);
       }
     }
     el.outputContainer.innerHTML = outHtml;
 
     const copyBtn = document.getElementById("copyStdoutBtn");
     if (copyBtn && visible) {
-      copyBtn.addEventListener("click", () => {
-        copyTextToClipboard(visible.stdout || "", copyBtn);
-      });
+      copyBtn.addEventListener("click", () => copyTextToClipboard(stripAnsi(visible.stdout || ""), copyBtn));
     }
+    const copyErrBtn = document.getElementById("copyStderrBtn");
+    if (copyErrBtn && visible) {
+      copyErrBtn.addEventListener("click", () => copyTextToClipboard(stripAnsi(visible.stderr || ""), copyErrBtn));
+    }
+    el.outputContainer.querySelectorAll(".out-wrap-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        outputWrapEnabled = !outputWrapEnabled;
+        el.outputContainer.querySelectorAll(".out-pre").forEach(p => p.classList.toggle("wrap-on", outputWrapEnabled));
+        el.outputContainer.querySelectorAll(".out-wrap-toggle-btn").forEach(b => b.textContent = outputWrapEnabled ? "折り返しON" : "折り返し");
+      });
+    });
+    el.outputContainer.querySelectorAll(".out-expand-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pre = btn.closest(".out-box")?.querySelector(".out-pre");
+        if (!pre || !visible) return;
+        const isStderr = !!btn.closest(".out-box")?.querySelector("#copyStderrBtn");
+        const fullText = isStderr ? (visible.stderr || "") : (visible.stdout || "");
+        const expanded = btn.dataset.expanded === "1";
+        if (expanded) {
+          const lines = fullText.split("\n");
+          pre.innerHTML = renderAnsiToHtml(lines.slice(0, 120).join("\n"));
+          btn.dataset.expanded = "0";
+          btn.textContent = `すべて表示 (残り ${Math.max(0, lines.length - 120)} 行)`;
+        } else {
+          pre.innerHTML = renderAnsiToHtml(fullText);
+          btn.dataset.expanded = "1";
+          btn.textContent = "折りたたむ";
+        }
+      });
+    });
   }
 
   function renderResult(data, runScope = "single") {
@@ -10980,7 +12366,26 @@ int main() {
 
     if (Array.isArray(data.results) && data.results.length > 0) {
       el.caseCountBadge.textContent = `(${data.passed ?? 0}/${data.total ?? data.results.length})`;
+      const vCounts = {};
+      let maxCaseMs = 0;
+      for (const r of data.results) {
+        vCounts[r.verdict] = (vCounts[r.verdict] || 0) + 1;
+        if (Number(r.time_ms) > maxCaseMs) maxCaseMs = Number(r.time_ms);
+      }
+      const breakdownHtml = Object.entries(vCounts).map(([vk, cnt]) =>
+        `<span class="badge badge-${escapeHtml(vk)}" style="font-size:10.5px;padding:1px 6px;">${verdictIcon(vk)}${escapeHtml(vk)}: ${cnt}</span>`
+      ).join("");
       let judgeHtml = `
+        <div id="judgeSummaryBar" class="judge-summary-bar">
+          <div class="judge-summary-left">
+            <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(v)}</span>
+            <strong>${data.passed ?? 0} / ${data.total ?? data.results.length} Passed</strong>
+            ${breakdownHtml}
+          </div>
+          <div class="judge-summary-right">
+            <span class="chip">max ${maxCaseMs} ms</span>
+          </div>
+        </div>
         <table class="case-table">
           <thead>
             <tr><th>テストケース</th><th>判定</th><th>実行時間</th><th>ピークメモリ</th><th>詳細</th><th>操作</th></tr>
@@ -11025,13 +12430,32 @@ int main() {
 
     let compHtml = "";
     if (diags.length > 0) {
-      compHtml += `<div class="diag-list">` + diags.map(d => `
-        <div class="diag-item${d.severity === "warning" ? " warn" : ""}">
-          <span class="badge ${d.severity === "warning" ? "badge-WA" : "badge-RE"}" style="font-size:10px;padding:1px 6px;">${d.severity === "warning" ? "WARN" : "ERR"}</span>
-          <button type="button" class="diag-jump-link" data-line="${d.line}" data-col="${d.col}">Line ${d.line}:${d.col}</button>
-          <span style="color:var(--text);word-break:break-word;">${escapeHtml(d.message)}</span>
+      const errN = diags.filter(d => d.severity === "error").length;
+      const warnN = diags.filter(d => d.severity === "warning").length;
+      const noteN = diags.filter(d => d.severity === "note").length;
+      const filteredDiags = diagFilterSeverity === "all" ? diags : diags.filter(d => d.severity === diagFilterSeverity);
+      compHtml += `
+        <div class="diag-toolbar">
+          <div class="diag-filter-group">
+            <button type="button" class="diag-filter-btn${diagFilterSeverity === "all" ? " active" : ""}" data-diag-filter="all">すべて (${diags.length})</button>
+            <button type="button" class="diag-filter-btn${diagFilterSeverity === "error" ? " active" : ""}" data-diag-filter="error">Error (${errN})</button>
+            <button type="button" class="diag-filter-btn${diagFilterSeverity === "warning" ? " active" : ""}" data-diag-filter="warning">Warning (${warnN})</button>
+            <button type="button" class="diag-filter-btn${diagFilterSeverity === "note" ? " active" : ""}" data-diag-filter="note">Note (${noteN})</button>
+          </div>
+          <span style="font-size:11px;color:var(--text-dim);">F8 / Shift+F8 で前後ジャンプ</span>
         </div>
-      `).join("") + `</div>`;
+        <div class="diag-list">` + filteredDiags.map(d => {
+          const bCls = d.severity === "warning" ? "badge-WA" : (d.severity === "note" ? "badge-NOTE" : "badge-RE");
+          const bLbl = d.severity === "warning" ? "WARN" : (d.severity === "note" ? "NOTE" : "ERR");
+          const itemCls = d.severity === "warning" ? " warn" : (d.severity === "note" ? " note" : "");
+          return `
+            <div class="diag-item${itemCls}">
+              <span class="badge ${bCls}" style="font-size:10px;padding:1px 6px;">${bLbl}</span>
+              <button type="button" class="diag-jump-link" data-line="${d.line}" data-col="${d.col}">${escapeHtml(d.file || "main")}:${d.line}:${d.col}</button>
+              <span style="color:var(--text);word-break:break-word;">${escapeHtml(d.message)}</span>
+            </div>
+          `;
+        }).join("") + `</div>`;
     }
     if (data.security_rule) {
       compHtml += `
@@ -11051,12 +12475,19 @@ int main() {
     }
     el.compilerContainer.innerHTML = compHtml || `<div class="empty-msg">コンパイル警告・セキュリティ違反はありません。</div>`;
 
-    if (v === "CE" || v === "BLOCKED") {
-      switchDockTab("compilerPane");
-    } else if (runScope === "all") {
-      switchDockTab("judgePane");
-    } else {
-      switchDockTab("stdinPane");
+    lastRenderedResult = data;
+    lastRenderedScope = runScope;
+    if (tab && typeof recordRunHistoryEntry === "function" && runScope !== "replay") {
+      recordRunHistoryEntry(tab, data, runScope);
+    }
+    if (runScope !== "replay") {
+      if (v === "CE" || v === "BLOCKED") {
+        switchDockTab("compilerPane");
+      } else if (runScope === "all") {
+        switchDockTab("judgePane");
+      } else {
+        switchDockTab("stdinPane");
+      }
     }
   }
 
@@ -11206,6 +12637,12 @@ int main() {
         return;
       }
 
+      const stressStartMs = performance.now();
+      const progWrap = document.getElementById("stressProgressWrap");
+      const progText = document.getElementById("stressProgressText");
+      const progElapsed = document.getElementById("stressProgressElapsed");
+      const progFill = document.getElementById("stressProgressFill");
+      if (progWrap) progWrap.classList.add("active");
       const baseSeed = Math.floor(Math.random() * 100000) + 1;
       for (let t = 1; t <= maxTrials; t++) {
         if (stressAbortRequested) {
@@ -11214,6 +12651,10 @@ int main() {
           return;
         }
 
+        const elapsedSec = ((performance.now() - stressStartMs) / 1000).toFixed(1);
+        if (progText) progText.textContent = `試行 ${t} / ${maxTrials} (${targetSrc.label} vs ${naiveSrc.label})`;
+        if (progElapsed) progElapsed.textContent = `${elapsedSec} s`;
+        if (progFill) progFill.style.width = `${Math.round((t / maxTrials) * 100)}%`;
         el.dockMetrics.textContent = `Stress Test: ${t}/${maxTrials} 実行中...`;
         el.stressResultContainer.innerHTML = `<div class="empty-msg">試行 ${t} / ${maxTrials} 実行中... (${escapeHtml(targetSrc.label)} vs ${escapeHtml(naiveSrc.label)})</div>`;
 
@@ -11245,6 +12686,9 @@ int main() {
 
         if (!tr.ok || !cmp.ok) {
           const failV = !tr.ok ? tr.verdict : "WA";
+          if (typeof saveStressCounterexample === "function") {
+            saveStressCounterexample({ verdict: failV, input: genInput, expected: nr.stdout || "", actual: tr.stdout || "", detail: cmp.detail || "", target: targetSrc.label, trial: t });
+          }
           el.dockMetrics.textContent = `Stress Counterexample at #${t} (${failV})`;
           el.stressResultContainer.innerHTML = `
             <div class="summary-strip">
@@ -11296,6 +12740,8 @@ int main() {
       stressRunning = false;
       el.runStressBtn.disabled = false;
       el.stopStressBtn.disabled = true;
+      const pw = document.getElementById("stressProgressWrap");
+      if (pw) pw.classList.remove("active");
     }
   }
 
@@ -13977,7 +15423,14 @@ int main() {
     if (restoreFocus && el.codeEditor) el.codeEditor.focus();
   }
 
-  function applyDlocal(enabled) {
+  function persistActiveTabExecSettings() {
+    const tab = typeof getActiveTab === "function" ? getActiveTab() : null;
+    if (!tab) return;
+    tab.execSettings = captureCurrentExecSettings();
+    saveWorkspace();
+  }
+
+  function applyDlocal(enabled, skipTabSave = false) {
     dlocalEnabled = !!enabled;
     if (el.dlocalToggleBtn) {
       el.dlocalToggleBtn.classList.toggle("active", dlocalEnabled);
@@ -13985,9 +15438,10 @@ int main() {
     }
     updateOverflowActiveIndicators();
     try { localStorage.setItem(DLOCAL_STORAGE_KEY, dlocalEnabled ? "1" : "0"); } catch {}
+    if (!skipTabSave) persistActiveTabExecSettings();
   }
 
-  function applySanitize(enabled) {
+  function applySanitize(enabled, skipTabSave = false) {
     sanitizeEnabled = !!enabled;
     if (el.sanitizeToggleBtn) {
       el.sanitizeToggleBtn.classList.toggle("active", sanitizeEnabled);
@@ -13995,6 +15449,7 @@ int main() {
     }
     updateOverflowActiveIndicators();
     try { localStorage.setItem(SANITIZE_STORAGE_KEY, sanitizeEnabled ? "1" : "0"); } catch {}
+    if (!skipTabSave) persistActiveTabExecSettings();
   }
 
   function applyEpsMode(mode) {
@@ -14070,6 +15525,7 @@ int main() {
   if (el.optSelect) {
     el.optSelect.addEventListener("change", () => {
       try { localStorage.setItem(OPT_STORAGE_KEY, el.optSelect.value); } catch {}
+      persistActiveTabExecSettings();
     });
   }
 
@@ -15524,12 +16980,20 @@ int main() {
         showToast("✓ HTML コードをコピーしました");
         return;
       }
-      const cleaned = formatCodeForSubmission(orig);
+      let cleaned = orig;
+      if (typeof submitOpts !== "undefined" && submitOpts.stripLocal) cleaned = stripLocalIfdefBlocks(cleaned);
+      if (typeof submitOpts === "undefined" || submitOpts.stripComments) cleaned = formatCodeForSubmission(cleaned);
       copyTextToClipboard(cleaned, el.copySubmitBtn);
+      const warns = (typeof submitOpts !== "undefined" && submitOpts.preCheck && typeof runPreSubmitChecks === "function")
+        ? runPreSubmitChecks(orig, getActiveLang()) : [];
       if (el.dockMetrics) {
         el.dockMetrics.textContent = `提出用コードをコピー (${orig.length} → ${cleaned.length} chars)`;
       }
-      showToast("✓ 提出用コードをコピーしました");
+      if (warns.length > 0) {
+        showToast(`✓ 提出用コピー完了（⚠ 提出前警告 ${warns.length} 件 / Ctrl+K → 提出前チェック）`, "warn", 3400);
+      } else {
+        showToast("✓ 提出用コードをコピーしました", "success");
+      }
     });
   }
 
@@ -15920,7 +17384,14 @@ int main() {
                   }))
                 : [createDefaultCase("Case 1")],
               diagnostics: [],
-              htmlTests: typeof t.htmlTests === "string" ? t.htmlTests : (isHtmlLang(tLang) ? DEFAULT_HTML_TESTS : "")
+              htmlTests: typeof t.htmlTests === "string" ? t.htmlTests : (isHtmlLang(tLang) ? DEFAULT_HTML_TESTS : ""),
+              execSettings: (t.execSettings && typeof t.execSettings === "object") ? {
+                optFlag: ["-O0", "-O1", "-O2", "-O3"].includes(t.execSettings.optFlag) ? t.execSettings.optFlag : "-O2",
+                dlocal: !!t.execSettings.dlocal,
+                sanitize: !!t.execSettings.sanitize,
+                timeLimitMs: Math.max(100, Math.min(30000, Number(t.execSettings.timeLimitMs) || 2000)),
+                memoryLimitMb: Math.max(16, Math.min(512, Number(t.execSettings.memoryLimitMb) || 256))
+              } : null
             };
           })
         };
@@ -15955,6 +17426,1248 @@ int main() {
     getCompilerWorker().postMessage({ type: "preload" });
   }
   refreshEngineStatusPill();
+
+  // =========================================================================
+  // 8. KCompiler Upgrade Suite (UI 2-4 + F1, F2 DnD, F3 F8, F5, F6, F7, F8, F9, F10)
+  // =========================================================================
+
+  // --- UI 3: Toast hover-pause & click-to-dismiss ---
+  if (el.toastNotice) {
+    el.toastNotice.addEventListener("mouseenter", () => {
+      if (!toastTimer) return;
+      toastPaused = true;
+      clearTimeout(toastTimer);
+      toastTimer = null;
+      toastRemainingMs = Math.max(800, toastRemainingMs - (Date.now() - toastStartedAt));
+    });
+    el.toastNotice.addEventListener("mouseleave", () => {
+      if (!toastPaused || !el.toastNotice.classList.contains("show")) return;
+      toastPaused = false;
+      scheduleToastHide(toastRemainingMs);
+    });
+    el.toastNotice.addEventListener("click", () => {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      toastPaused = false;
+      el.toastNotice.classList.remove("show");
+    });
+  }
+
+  // --- UI 2: Splitter dblclick default reset & keyboard resize ---
+  function bindSplitterEnhancements(handleEl, orientation, resetFn, stepFn) {
+    if (!handleEl) return;
+    handleEl.addEventListener("dblclick", () => {
+      resetFn();
+      showToast("パネル比率を初期値にリセットしました", "info", 1800);
+    });
+    handleEl.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 60 : 20;
+      if (orientation === "vertical") {
+        if (e.key === "ArrowLeft") { e.preventDefault(); stepFn(-step); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); stepFn(step); }
+      } else {
+        if (e.key === "ArrowUp") { e.preventDefault(); stepFn(step); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); stepFn(-step); }
+      }
+      if (e.key === "Enter" || e.key === "Home") {
+        e.preventDefault();
+        resetFn();
+      }
+    });
+  }
+
+  bindSplitterEnhancements(
+    el.drawerResizeHandle, "vertical",
+    () => { if (el.sideDrawer) { el.sideDrawer.style.width = ""; try { localStorage.removeItem("aegis_drawer_width"); } catch {} } },
+    (delta) => {
+      if (!el.sideDrawer) return;
+      const cur = el.sideDrawer.getBoundingClientRect().width / (pageZoom || 1);
+      const next = Math.max(180, Math.min((window.innerWidth / (pageZoom || 1)) * 0.65, cur + delta));
+      el.sideDrawer.style.width = `${next}px`;
+      try { localStorage.setItem("aegis_drawer_width", el.sideDrawer.style.width); } catch {}
+    }
+  );
+  bindSplitterEnhancements(
+    el.resizeHandle, "horizontal",
+    () => { if (el.bottomDock) el.bottomDock.style.height = ""; },
+    (delta) => {
+      if (!el.bottomDock) return;
+      const cur = el.bottomDock.getBoundingClientRect().height / (pageZoom || 1);
+      const next = Math.max(140, Math.min((window.innerHeight / (pageZoom || 1)) * 0.65, cur + delta));
+      el.bottomDock.style.height = `${next}px`;
+    }
+  );
+  bindSplitterEnhancements(
+    el.previewResizeHandle, "vertical",
+    () => { if (el.htmlPreviewPane) { el.htmlPreviewPane.style.width = ""; try { localStorage.removeItem(HTML_PREVIEW_WIDTH_KEY); } catch {} } },
+    (delta) => {
+      if (!el.htmlPreviewPane) return;
+      const cur = el.htmlPreviewPane.getBoundingClientRect().width / (pageZoom || 1);
+      const next = Math.max(280, Math.min((window.innerWidth / (pageZoom || 1)) * 0.75, cur - delta));
+      el.htmlPreviewPane.style.width = `${next}px`;
+    }
+  );
+  bindSplitterEnhancements(
+    el.htmlToolsResizeHandle, "horizontal",
+    () => { if (el.htmlToolsPane) el.htmlToolsPane.style.height = ""; },
+    (delta) => {
+      if (!el.htmlToolsPane) return;
+      const cur = el.htmlToolsPane.getBoundingClientRect().height / (pageZoom || 1);
+      const next = Math.max(110, Math.min(480, cur + delta));
+      el.htmlToolsPane.style.height = `${next}px`;
+    }
+  );
+
+  // --- UI 4: Density Preset & Zen Mode ---
+  const UI_DENSITY_KEY = "kcompiler_ui_density_v1";
+  const uiDensitySelect = document.getElementById("uiDensitySelect");
+  function applyUiDensity(density) {
+    const valid = ["compact", "default", "comfortable"];
+    const d = valid.includes(density) ? density : "default";
+    document.body.setAttribute("data-ui-density", d);
+    if (uiDensitySelect) uiDensitySelect.value = d;
+    try { localStorage.setItem(UI_DENSITY_KEY, d); } catch {}
+    scheduleToolbarOverflowSync(true);
+  }
+  try {
+    applyUiDensity(localStorage.getItem(UI_DENSITY_KEY) || "default");
+  } catch { applyUiDensity("default"); }
+  if (uiDensitySelect) {
+    uiDensitySelect.addEventListener("change", () => applyUiDensity(uiDensitySelect.value));
+  }
+
+  let zenModeActive = false;
+  const exitZenBtn = document.getElementById("exitZenBtn");
+  function setZenMode(enabled) {
+    zenModeActive = !!enabled;
+    document.body.classList.toggle("zen-mode", zenModeActive);
+    scheduleToolbarOverflowSync(true);
+    if (zenModeActive) showToast("Zen モード ON (Alt+Z または Esc で終了)", "info", 2200);
+  }
+  if (exitZenBtn) exitZenBtn.addEventListener("click", () => setZenMode(false));
+
+  // --- F2: Tab reordering helper & Drag-and-Drop ---
+  function moveTabOrder(tabId, delta) {
+    if (!workspace || workspace.tabs.length <= 1) return;
+    const idx = workspace.tabs.findIndex(t => t.id === tabId);
+    if (idx === -1) return;
+    const nextIdx = Math.max(0, Math.min(workspace.tabs.length - 1, idx + delta));
+    if (nextIdx === idx) return;
+    const [moved] = workspace.tabs.splice(idx, 1);
+    workspace.tabs.splice(nextIdx, 0, moved);
+    renderFileTabs();
+    saveWorkspace();
+  }
+
+  let draggingTabId = null;
+  if (el.fileTabsStrip) {
+    el.fileTabsStrip.addEventListener("dragstart", (e) => {
+      const tabEl = e.target.closest(".file-tab[data-tab-id]");
+      if (!tabEl || e.target.classList.contains("tab-rename-input")) return;
+      draggingTabId = tabEl.dataset.tabId;
+      tabEl.classList.add("dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", draggingTabId);
+      }
+    });
+    el.fileTabsStrip.addEventListener("dragover", (e) => {
+      if (!draggingTabId) return;
+      const tabEl = e.target.closest(".file-tab[data-tab-id]");
+      if (!tabEl || tabEl.dataset.tabId === draggingTabId) return;
+      e.preventDefault();
+      const rect = tabEl.getBoundingClientRect();
+      const before = e.clientX < rect.left + rect.width / 2;
+      el.fileTabsStrip.querySelectorAll(".file-tab").forEach(n => n.classList.remove("drag-over-left", "drag-over-right"));
+      tabEl.classList.add(before ? "drag-over-left" : "drag-over-right");
+    });
+    el.fileTabsStrip.addEventListener("dragleave", (e) => {
+      const tabEl = e.target.closest(".file-tab[data-tab-id]");
+      if (tabEl) tabEl.classList.remove("drag-over-left", "drag-over-right");
+    });
+    el.fileTabsStrip.addEventListener("drop", (e) => {
+      if (!draggingTabId || !workspace) return;
+      const tabEl = e.target.closest(".file-tab[data-tab-id]");
+      el.fileTabsStrip.querySelectorAll(".file-tab").forEach(n => n.classList.remove("drag-over-left", "drag-over-right", "dragging"));
+      if (!tabEl || tabEl.dataset.tabId === draggingTabId) { draggingTabId = null; return; }
+      e.preventDefault();
+      const fromIdx = workspace.tabs.findIndex(t => t.id === draggingTabId);
+      const toIdx = workspace.tabs.findIndex(t => t.id === tabEl.dataset.tabId);
+      if (fromIdx !== -1 && toIdx !== -1) {
+        const rect = tabEl.getBoundingClientRect();
+        const before = e.clientX < rect.left + rect.width / 2;
+        const [moved] = workspace.tabs.splice(fromIdx, 1);
+        let insertIdx = workspace.tabs.findIndex(t => t.id === tabEl.dataset.tabId);
+        if (!before) insertIdx++;
+        workspace.tabs.splice(insertIdx, 0, moved);
+        renderFileTabs();
+        saveWorkspace();
+      }
+      draggingTabId = null;
+    });
+    el.fileTabsStrip.addEventListener("dragend", () => {
+      draggingTabId = null;
+      el.fileTabsStrip.querySelectorAll(".file-tab").forEach(n => n.classList.remove("drag-over-left", "drag-over-right", "dragging"));
+    });
+  }
+
+  // --- F3: Diagnostics filter click & F8/Shift+F8 ---
+  let diagCycleIdx = -1;
+  if (el.compilerContainer) {
+    el.compilerContainer.addEventListener("click", (e) => {
+      const fBtn = e.target.closest("[data-diag-filter]");
+      if (fBtn) {
+        diagFilterSeverity = fBtn.dataset.diagFilter || "all";
+        if (lastRenderedResult) renderResult(lastRenderedResult, "replay");
+      }
+    });
+  }
+  function cycleDiagnostics(step = 1) {
+    const diags = getActiveTabDiagnostics();
+    if (!diags || diags.length === 0) {
+      showToast("ジャンプできる診断 (エラー/警告) はありません", "info", 1800);
+      return;
+    }
+    diagCycleIdx = (diagCycleIdx + step + diags.length) % diags.length;
+    const d = diags[diagCycleIdx];
+    jumpToEditorLocation(d.line, d.col || 1);
+    showToast(`[${diagCycleIdx + 1}/${diags.length}] ${d.severity.toUpperCase()} L${d.line}: ${d.message}`, d.severity === "error" ? "error" : "warn", 2400);
+  }
+
+  // --- F4: WA Diff View Mode toggle delegation ---
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wa-diff-mode]");
+    if (!btn) return;
+    waDiffViewMode = btn.dataset.waDiffMode === "inline" ? "inline" : "side";
+    try { localStorage.setItem("kcompiler_wa_diff_mode_v1", waDiffViewMode); } catch {}
+    if (lastRenderedResult) renderResult(lastRenderedResult, "replay");
+  });
+
+  // --- F5: Stress Test saved counterexamples ---
+  const STRESS_SAVED_KEY = "kcompiler_stress_counterexamples_v1";
+  function loadStressSaved() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STRESS_SAVED_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function saveStressCounterexample(entry) {
+    const list = loadStressSaved();
+    list.unshift({ id: makeUid("cex"), ts: new Date().toLocaleTimeString(), ...entry });
+    while (list.length > 20) list.pop();
+    try { localStorage.setItem(STRESS_SAVED_KEY, JSON.stringify(list)); } catch {}
+    renderStressSavedList();
+  }
+  function renderStressSavedList() {
+    const wrap = document.getElementById("stressSavedWrap");
+    const listEl = document.getElementById("stressSavedList");
+    const cntEl = document.getElementById("stressSavedCount");
+    if (!wrap || !listEl || !cntEl) return;
+    const list = loadStressSaved();
+    cntEl.textContent = String(list.length);
+    wrap.style.display = list.length ? "block" : "none";
+    listEl.innerHTML = list.map((item, idx) => `
+      <div class="stress-saved-item">
+        <span><span class="badge badge-${escapeHtml(item.verdict || "WA")}" style="font-size:9.5px;padding:0 4px;">${escapeHtml(item.verdict || "WA")}</span> ${escapeHtml(item.ts)} #${escapeHtml(item.trial ?? idx + 1)} (${escapeHtml(item.target || "")})</span>
+        <button type="button" class="btn btn-mini" data-load-cex="${escapeHtml(item.id)}">ケース追加</button>
+      </div>
+    `).join("");
+  }
+  document.getElementById("stressSavedList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-load-cex]");
+    if (!btn) return;
+    const item = loadStressSaved().find(x => x.id === btn.dataset.loadCex);
+    if (!item) return;
+    addNewCase(`Stress ${item.verdict}`, item.input || "", item.expected || "");
+    switchDockTab("stdinPane");
+    showToast("✓ 反例をテストケースへ追加しました", "success");
+  });
+  document.getElementById("clearStressSavedBtn")?.addEventListener("click", () => {
+    try { localStorage.removeItem(STRESS_SAVED_KEY); } catch {}
+    renderStressSavedList();
+    showToast("保存済み反例をクリアしました", "info");
+  });
+
+  // --- F6: Snippet / Competitive Programming Library Manager ---
+  const SNIPPETS_STORAGE_KEY = "kcompiler_snippets_v1";
+  const BUILTIN_SNIPPETS = [
+    {
+      id: "builtin_dsu",
+      title: "Union-Find (DSU)",
+      category: "データ構造",
+      builtin: true,
+      code: `#include <vector>\n#include <numeric>\n#include <utility>\nstruct DSU {\n    std::vector<int> p, sz;\n    DSU(int n = 0) : p(n), sz(n, 1) { std::iota(p.begin(), p.end(), 0); }\n    int leader(int x) { return p[x] == x ? x : p[x] = leader(p[x]); }\n    bool merge(int a, int b) {\n        a = leader(a); b = leader(b);\n        if (a == b) return false;\n        if (sz[a] < sz[b]) std::swap(a, b);\n        p[b] = a; sz[a] += sz[b];\n        return true;\n    }\n    bool same(int a, int b) { return leader(a) == leader(b); }\n    int size(int x) { return sz[leader(x)]; }\n};\n`
+    },
+    {
+      id: "builtin_segtree",
+      title: "Segment Tree (区間和)",
+      category: "データ構造",
+      builtin: true,
+      code: `#include <vector>\nstruct SegTree {\n    int n;\n    std::vector<long long> t;\n    SegTree(int n_) : n(1) { while (n < n_) n <<= 1; t.assign(2 * n, 0); }\n    void set(int i, long long v) {\n        for (t[i += n] = v; i >>= 1; ) t[i] = t[i << 1] + t[i << 1 | 1];\n    }\n    long long prod(int l, int r) const {\n        long long res = 0;\n        for (l += n, r += n; l < r; l >>= 1, r >>= 1) {\n            if (l & 1) res += t[l++];\n            if (r & 1) res += t[--r];\n        }\n        return res;\n    }\n};\n`
+    },
+    {
+      id: "builtin_modint",
+      title: "ModInt (998244353)",
+      category: "数学",
+      builtin: true,
+      code: `template <long long MOD = 998244353>\nstruct ModInt {\n    long long v;\n    ModInt(long long x = 0) : v((x % MOD + MOD) % MOD) {}\n    ModInt& operator+=(const ModInt& o) { if ((v += o.v) >= MOD) v -= MOD; return *this; }\n    ModInt& operator-=(const ModInt& o) { if ((v -= o.v) < 0) v += MOD; return *this; }\n    ModInt& operator*=(const ModInt& o) { v = v * o.v % MOD; return *this; }\n    ModInt pow(long long e) const {\n        ModInt r = 1, b = *this;\n        for (; e > 0; e >>= 1, b *= b) if (e & 1) r *= b;\n        return r;\n    }\n    ModInt inv() const { return pow(MOD - 2); }\n    friend ModInt operator+(ModInt a, const ModInt& b) { return a += b; }\n    friend ModInt operator-(ModInt a, const ModInt& b) { return a -= b; }\n    friend ModInt operator*(ModInt a, const ModInt& b) { return a *= b; }\n};\n`
+    },
+    {
+      id: "builtin_bfs",
+      title: "BFS (グリッド最短経路)",
+      category: "グラフ",
+      builtin: true,
+      code: `#include <vector>\n#include <queue>\n#include <string>\nstd::vector<std::vector<int>> gridBfs(const std::vector<std::string>& g, int sr, int sc) {\n    int H = (int)g.size(), W = (int)g[0].size();\n    std::vector<std::vector<int>> dist(H, std::vector<int>(W, -1));\n    std::queue<std::pair<int, int>> q;\n    dist[sr][sc] = 0; q.push({sr, sc});\n    const int dr[4] = {1, -1, 0, 0}, dc[4] = {0, 0, 1, -1};\n    while (!q.empty()) {\n        auto [r, c] = q.front(); q.pop();\n        for (int k = 0; k < 4; k++) {\n            int nr = r + dr[k], nc = c + dc[k];\n            if (nr < 0 || nr >= H || nc < 0 || nc >= W || g[nr][nc] == '#' || dist[nr][nc] != -1) continue;\n            dist[nr][nc] = dist[r][c] + 1;\n            q.push({nr, nc});\n        }\n    }\n    return dist;\n}\n`
+    },
+    {
+      id: "builtin_dijkstra",
+      title: "Dijkstra (単一始点最短路)",
+      category: "グラフ",
+      builtin: true,
+      code: `#include <vector>\n#include <queue>\n#include <limits>\nstd::vector<long long> dijkstra(int n, const std::vector<std::vector<std::pair<int, long long>>>& adj, int s) {\n    const long long INF = (1LL << 60);\n    std::vector<long long> dist(n, INF);\n    using P = std::pair<long long, int>;\n    std::priority_queue<P, std::vector<P>, std::greater<P>> pq;\n    dist[s] = 0; pq.push({0, s});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top(); pq.pop();\n        if (d != dist[u]) continue;\n        for (auto [v, w] : adj[u]) {\n            if (d + w < dist[v]) { dist[v] = d + w; pq.push({dist[v], v}); }\n        }\n    }\n    return dist;\n}\n`
+    },
+    {
+      id: "builtin_fastio",
+      title: "Fast I/O + CP テンプレート",
+      category: "テンプレート",
+      builtin: true,
+      code: `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    \n    return 0;\n}\n`
+    },
+    {
+      id: "builtin_html5",
+      title: "HTML5 スターター",
+      category: "HTML",
+      builtin: true,
+      code: `<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>App</title>\n</head>\n<body>\n  <h1>Hello</h1>\n</body>\n</html>\n`
+    }
+  ];
+
+  function loadCustomSnippets() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SNIPPETS_STORAGE_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function saveCustomSnippets(list) {
+    try { localStorage.setItem(SNIPPETS_STORAGE_KEY, JSON.stringify(list)); } catch {}
+  }
+  function getAllSnippets() {
+    return [...BUILTIN_SNIPPETS, ...loadCustomSnippets()];
+  }
+
+  function insertSnippetWithIncludeDedup(source, cursorPos, snippetCode) {
+    const src = String(source ?? "");
+    const pos = Math.max(0, Math.min(src.length, Number(cursorPos) || 0));
+    const existingIncludes = new Set(
+      (src.match(/^[ \t]*#include\s*[<"][^>"]+[>"]/gm) || []).map(l => l.trim().replace(/\s+/g, " "))
+    );
+    const hasBits = existingIncludes.has("#include <bits/stdc++.h>");
+    const snipLines = String(snippetCode ?? "").replace(/\r\n/g, "\n").split("\n");
+    const newIncludes = [];
+    const bodyLines = [];
+    for (const line of snipLines) {
+      const m = line.match(/^[ \t]*#include\s*([<"][^>"]+[>"])\s*$/);
+      if (m) {
+        const norm = `#include ${m[1]}`;
+        if (!existingIncludes.has(norm) && !(hasBits && m[1].startsWith("<"))) {
+          existingIncludes.add(norm);
+          newIncludes.push(norm);
+        }
+      } else {
+        bodyLines.push(line);
+      }
+    }
+    const body = bodyLines.join("\n").replace(/^\n+/, "");
+    let updated = src.slice(0, pos) + body + src.slice(pos);
+    let nextCursor = pos + body.length;
+    if (newIncludes.length > 0) {
+      const prefix = newIncludes.join("\n") + "\n";
+      updated = prefix + updated;
+      nextCursor += prefix.length;
+    }
+    return { code: updated, cursor: nextCursor, addedIncludes: newIncludes };
+  }
+
+  let editingSnippetId = null;
+  function renderSnippetList() {
+    const listEl = document.getElementById("snippetList");
+    if (!listEl) return;
+    const q = (document.getElementById("snippetSearchInput")?.value || "").trim().toLowerCase();
+    const cat = document.getElementById("snippetCategoryFilter")?.value || "all";
+    const items = getAllSnippets().filter(s => {
+      if (cat !== "all" && s.category !== cat) return false;
+      if (q && !(`${s.title} ${s.category} ${s.code}`.toLowerCase().includes(q))) return false;
+      return true;
+    });
+    if (!items.length) {
+      listEl.innerHTML = `<div class="empty-state-rich"><div class="empty-state-icon">⌕</div><div class="empty-state-title">該当するスニペットがありません</div><div class="empty-state-desc">検索語やカテゴリを変更するか、「+ 追加」から登録できます。</div></div>`;
+      return;
+    }
+    listEl.innerHTML = items.map(s => `
+      <div class="snippet-card">
+        <div class="snippet-card-head">
+          <span class="snippet-card-title">${escapeHtml(s.title)}</span>
+          <span class="snippet-card-meta">${escapeHtml(s.category)}</span>
+        </div>
+        <pre class="snippet-card-preview">${escapeHtml((s.code || "").split("\n").slice(0, 4).join("\n"))}</pre>
+        <div class="snippet-card-actions">
+          <button type="button" class="btn btn-mini btn-run" data-snip-insert="${escapeHtml(s.id)}">挿入</button>
+          <button type="button" class="btn btn-mini" data-snip-copy="${escapeHtml(s.id)}">コピー</button>
+          ${!s.builtin ? `<button type="button" class="btn btn-mini" data-snip-edit="${escapeHtml(s.id)}">編集</button><button type="button" class="btn btn-mini btn-danger-mini" data-snip-del="${escapeHtml(s.id)}">削除</button>` : ""}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function openSnippetModal(snippet = null) {
+    const modal = document.getElementById("snippetModal");
+    if (!modal) return;
+    editingSnippetId = snippet ? snippet.id : null;
+    document.getElementById("snippetTitleInput").value = snippet ? snippet.title : "";
+    document.getElementById("snippetCatInput").value = snippet ? snippet.category : "カスタム";
+    document.getElementById("snippetCodeTextarea").value = snippet ? snippet.code : "";
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    document.getElementById("snippetTitleInput").focus();
+  }
+  function closeSnippetModal() {
+    const modal = document.getElementById("snippetModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    editingSnippetId = null;
+  }
+
+  document.getElementById("snippetSearchInput")?.addEventListener("input", renderSnippetList);
+  document.getElementById("snippetCategoryFilter")?.addEventListener("change", renderSnippetList);
+  document.getElementById("addSnippetBtn")?.addEventListener("click", () => openSnippetModal(null));
+  document.getElementById("closeSnippetModalBtn")?.addEventListener("click", closeSnippetModal);
+  document.getElementById("cancelSnippetModalBtn")?.addEventListener("click", closeSnippetModal);
+  document.getElementById("saveSnippetModalBtn")?.addEventListener("click", () => {
+    const title = (document.getElementById("snippetTitleInput")?.value || "").trim();
+    const category = document.getElementById("snippetCatInput")?.value || "カスタム";
+    const code = document.getElementById("snippetCodeTextarea")?.value || "";
+    if (!title || !code.trim()) { showToast("タイトルとコードを入力してください", "warn"); return; }
+    const list = loadCustomSnippets();
+    if (editingSnippetId) {
+      const target = list.find(x => x.id === editingSnippetId);
+      if (target) { target.title = title; target.category = category; target.code = code; }
+    } else {
+      list.unshift({ id: makeUid("snip"), title, category, code, builtin: false });
+    }
+    saveCustomSnippets(list);
+    closeSnippetModal();
+    renderSnippetList();
+    showToast(`✓ スニペット「${title}」を保存しました`, "success");
+  });
+  document.getElementById("snippetList")?.addEventListener("click", (e) => {
+    const insBtn = e.target.closest("[data-snip-insert]");
+    if (insBtn) {
+      const s = getAllSnippets().find(x => x.id === insBtn.dataset.snipInsert);
+      if (!s || !el.codeEditor) return;
+      const res = insertSnippetWithIncludeDedup(el.codeEditor.value, el.codeEditor.selectionStart || 0, s.code);
+      el.codeEditor.value = res.code;
+      el.codeEditor.focus();
+      el.codeEditor.setSelectionRange(res.cursor, res.cursor);
+      const tab = getActiveTab();
+      if (tab) { tab.code = res.code; saveWorkspace(); }
+      updateLineNumbers();
+      showToast(`✓ 「${s.title}」を挿入${res.addedIncludes.length ? ` (+${res.addedIncludes.length} include)` : ""}`, "success");
+      return;
+    }
+    const copyBtn = e.target.closest("[data-snip-copy]");
+    if (copyBtn) {
+      const s = getAllSnippets().find(x => x.id === copyBtn.dataset.snipCopy);
+      if (s) copyTextToClipboard(s.code, copyBtn);
+      return;
+    }
+    const editBtn = e.target.closest("[data-snip-edit]");
+    if (editBtn) {
+      const s = loadCustomSnippets().find(x => x.id === editBtn.dataset.snipEdit);
+      if (s) openSnippetModal(s);
+      return;
+    }
+    const delBtn = e.target.closest("[data-snip-del]");
+    if (delBtn) {
+      const list = loadCustomSnippets().filter(x => x.id !== delBtn.dataset.snipDel);
+      saveCustomSnippets(list);
+      renderSnippetList();
+      showToast("スニペットを削除しました", "info");
+    }
+  });
+  document.getElementById("exportSnippetsBtn")?.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(loadCustomSnippets(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kcompiler_snippets.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast("✓ カスタムスニペットを書き出しました", "success");
+  });
+  document.getElementById("importSnippetsBtn")?.addEventListener("click", () => {
+    document.getElementById("importSnippetsInput")?.click();
+  });
+  document.getElementById("importSnippetsInput")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed)) throw new Error("JSON 配列ではありません");
+      const list = loadCustomSnippets();
+      let added = 0;
+      for (const item of parsed) {
+        if (item && typeof item.title === "string" && typeof item.code === "string") {
+          list.unshift({ id: makeUid("snip"), title: item.title, category: item.category || "カスタム", code: item.code, builtin: false });
+          added++;
+        }
+      }
+      saveCustomSnippets(list);
+      renderSnippetList();
+      showToast(`✓ ${added} 件のスニペットを読み込みました`, "success");
+    } catch (err) {
+      showToast(`読込エラー: ${err.message}`, "error");
+    }
+    e.target.value = "";
+  });
+
+  // --- F7: Execution History & Benchmark Comparison ---
+  const RUN_HISTORY_KEY = "kcompiler_run_history_v1";
+  const selectedHistoryIds = [];
+
+  function loadAllRunHistory() {
+    try {
+      const obj = JSON.parse(localStorage.getItem(RUN_HISTORY_KEY) || "{}");
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch { return {}; }
+  }
+  function recordRunHistoryEntry(tab, data, runScope) {
+    if (!tab || !data) return;
+    const all = loadAllRunHistory();
+    const list = Array.isArray(all[tab.id]) ? all[tab.id] : [];
+    const entry = {
+      id: makeUid("run"),
+      ts: new Date().toLocaleTimeString(),
+      lang: getActiveLang(),
+      optFlag: el.optSelect ? el.optSelect.value : "-O2",
+      dlocal: !!dlocalEnabled,
+      sanitize: !!sanitizeEnabled,
+      verdict: data.verdict || "IE",
+      timeMs: Number(data.max_time_ms ?? 0),
+      compileMs: Number(data.compile_time_ms ?? 0),
+      codeLen: (tab.code || "").length,
+      codeHash: String(data.code_hash || "").slice(0, 8),
+      scope: runScope
+    };
+    list.unshift(entry);
+    while (list.length > 25) list.pop();
+    all[tab.id] = list;
+    try { localStorage.setItem(RUN_HISTORY_KEY, JSON.stringify(all)); } catch {}
+    renderHistoryPane();
+  }
+  function compareRunBenchmarks(a, b) {
+    const ta = Math.max(0, Number(a.timeMs) || 0);
+    const tb = Math.max(0, Number(b.timeMs) || 0);
+    const deltaMs = tb - ta;
+    const ratio = (ta > 0 && tb > 0) ? (ta / tb) : null;
+    const flagDiff = [];
+    if (a.optFlag !== b.optFlag) flagDiff.push(`${a.optFlag} → ${b.optFlag}`);
+    if (a.sanitize !== b.sanitize) flagDiff.push(`ASan ${a.sanitize ? "ON" : "OFF"} → ${b.sanitize ? "ON" : "OFF"}`);
+    if (a.dlocal !== b.dlocal) flagDiff.push(`-DLOCAL ${a.dlocal ? "ON" : "OFF"} → ${b.dlocal ? "ON" : "OFF"}`);
+    return { ta, tb, deltaMs, ratio, flagDiff };
+  }
+  function renderHistoryPane() {
+    const tab = getActiveTab();
+    const wrap = document.getElementById("historyTableWrap");
+    const cmpCard = document.getElementById("historyCompareCard");
+    if (!wrap || !cmpCard || !tab) return;
+    const all = loadAllRunHistory();
+    const list = Array.isArray(all[tab.id]) ? all[tab.id] : [];
+    if (!list.length) {
+      cmpCard.innerHTML = "";
+      wrap.innerHTML = `<div class="empty-state-rich"><div class="empty-state-icon">◔</div><div class="empty-state-title">まだ実行履歴がありません</div><div class="empty-state-desc">実行すると、最適化フラグ（-O2 / -O3）や Sanitizer ON/OFF ごとの実行時間を自動で記録して比較できます。</div></div>`;
+      return;
+    }
+    const sel = list.filter(x => selectedHistoryIds.includes(x.id)).slice(0, 2);
+    if (sel.length === 2) {
+      const cmp = compareRunBenchmarks(sel[1], sel[0]);
+      const deltaTxt = cmp.deltaMs === 0 ? "±0 ms" : (cmp.deltaMs < 0 ? `${cmp.deltaMs} ms (高速化)` : `+${cmp.deltaMs} ms (低速化)`);
+      const ratioTxt = cmp.ratio ? `${cmp.ratio.toFixed(2)}x` : "-";
+      cmpCard.innerHTML = `
+        <div class="hist-compare-card">
+          <div><div style="font-size:11px;color:var(--text-dim);">A (基準) ${escapeHtml(sel[1].ts)}</div><div class="hist-metric">${escapeHtml(sel[1].optFlag)} ${sel[1].sanitize ? "ASan" : ""} · ${cmp.ta} ms</div></div>
+          <div><div style="font-size:11px;color:var(--text-dim);">B (比較対象) ${escapeHtml(sel[0].ts)}</div><div class="hist-metric">${escapeHtml(sel[0].optFlag)} ${sel[0].sanitize ? "ASan" : ""} · ${cmp.tb} ms</div></div>
+          <div><div style="font-size:11px;color:var(--text-dim);">速度差</div><div class="hist-metric">${escapeHtml(deltaTxt)} (${escapeHtml(ratioTxt)})</div></div>
+          <div><div style="font-size:11px;color:var(--text-dim);">フラグ差</div><div>${escapeHtml(cmp.flagDiff.join(" / ") || "同一設定")}</div></div>
+        </div>
+      `;
+    } else {
+      cmpCard.innerHTML = "";
+    }
+    wrap.innerHTML = `
+      <table class="hist-table">
+        <thead><tr><th>比較</th><th>時刻</th><th>判定</th><th>最適化</th><th>フラグ</th><th>実行時間</th><th>サイズ</th><th>Hash</th></tr></thead>
+        <tbody>
+          ${list.map(r => `
+            <tr>
+              <td><input type="checkbox" data-hist-chk="${escapeHtml(r.id)}" ${selectedHistoryIds.includes(r.id) ? "checked" : ""}></td>
+              <td>${escapeHtml(r.ts)}</td>
+              <td><span class="badge badge-${escapeHtml(r.verdict)}" style="font-size:10px;padding:1px 6px;">${verdictIcon(r.verdict)}${escapeHtml(r.verdict)}</span></td>
+              <td>${escapeHtml(r.optFlag)}</td>
+              <td>${r.dlocal ? "-DLOCAL " : ""}${r.sanitize ? "ASan" : ""}</td>
+              <td>${r.timeMs} ms</td>
+              <td>${r.codeLen} chars</td>
+              <td style="font-family:var(--mono);color:var(--text-dim);">${escapeHtml(r.codeHash)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+  document.getElementById("historyTableWrap")?.addEventListener("change", (e) => {
+    const chk = e.target.closest("[data-hist-chk]");
+    if (!chk) return;
+    const id = chk.dataset.histChk;
+    const idx = selectedHistoryIds.indexOf(id);
+    if (chk.checked && idx === -1) {
+      selectedHistoryIds.push(id);
+      if (selectedHistoryIds.length > 2) selectedHistoryIds.shift();
+    } else if (!chk.checked && idx !== -1) {
+      selectedHistoryIds.splice(idx, 1);
+    }
+    renderHistoryPane();
+  });
+  document.getElementById("clearHistoryBtn")?.addEventListener("click", () => {
+    const tab = getActiveTab();
+    if (!tab) return;
+    const all = loadAllRunHistory();
+    delete all[tab.id];
+    try { localStorage.setItem(RUN_HISTORY_KEY, JSON.stringify(all)); } catch {}
+    selectedHistoryIds.length = 0;
+    renderHistoryPane();
+    showToast("このタブの実行履歴をクリアしました", "info");
+  });
+
+  // --- F8: Lightweight Formatter & Non-Destructive Pre-Submit Checks ---
+  function formatSourceCode(code, lang = "gnu++20") {
+    const src = String(code ?? "").replace(/\r\n/g, "\n");
+    if (isHtmlLang(lang)) {
+      const lines = src.split("\n");
+      let depth = 0;
+      const out = [];
+      const voidTags = new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
+      for (const raw of lines) {
+        const t = raw.trim();
+        if (!t) { out.push(""); continue; }
+        if (/^<\//.test(t)) depth = Math.max(0, depth - 1);
+        out.push("  ".repeat(depth) + t);
+        const openM = t.match(/^<([a-zA-Z0-9]+)\b[^>]*>/);
+        if (openM && !voidTags.has(openM[1].toLowerCase()) && !/\/>$/.test(t) && !t.includes(`</${openM[1]}>`)) {
+          depth++;
+        }
+      }
+      return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+    }
+    const lines = src.split("\n");
+    let depth = 0;
+    let inBlockComment = false;
+    const out = [];
+    for (const raw of lines) {
+      const trimmed = raw.trim();
+      if (!trimmed) { out.push(""); continue; }
+      if (trimmed.startsWith("#")) { out.push(trimmed); continue; }
+      if (/^}/.test(trimmed)) depth = Math.max(0, depth - 1);
+      out.push("    ".repeat(depth) + trimmed);
+      let opens = 0, closes = 0;
+      let inStr = false, inChr = false;
+      for (let i = 0; i < trimmed.length; i++) {
+        const c = trimmed[i], n = trimmed[i + 1] || "";
+        if (inBlockComment) {
+          if (c === "*" && n === "/") { inBlockComment = false; i++; }
+          continue;
+        }
+        if (inStr) {
+          if (c === "\\") { i++; continue; }
+          if (c === '"') inStr = false;
+          continue;
+        }
+        if (inChr) {
+          if (c === "\\") { i++; continue; }
+          if (c === "'") inChr = false;
+          continue;
+        }
+        if (c === "/" && n === "/") break;
+        if (c === "/" && n === "*") { inBlockComment = true; i++; continue; }
+        if (c === '"') { inStr = true; continue; }
+        if (c === "'") { inChr = true; continue; }
+        if (c === "{") opens++;
+        else if (c === "}") closes++;
+      }
+      const startsWithClose = /^}/.test(trimmed) ? 1 : 0;
+      depth = Math.max(0, depth + opens - Math.max(0, closes - startsWithClose));
+    }
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+  }
+
+  function runPreSubmitChecks(code, lang = "gnu++20") {
+    if (isHtmlLang(lang)) return [];
+    const lines = String(code ?? "").replace(/\r\n/g, "\n").split("\n");
+    const warnings = [];
+    let localDepth = 0;
+    let endlCount = 0;
+    let braceDepth = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const ln = i + 1;
+      const line = lines[i];
+      const t = line.trim();
+      if (/^#\s*(ifdef|if\s+defined)\b.*\bLOCAL\b/.test(t)) { localDepth++; continue; }
+      if (/^#\s*endif\b/.test(t) && localDepth > 0) { localDepth--; continue; }
+      if (t.startsWith("//")) continue;
+      if (localDepth === 0 && /\b(debug|dbg)\s*\(/.test(line)) {
+        warnings.push({ line: ln, rule: "debug-leftover", message: "debug() 呼び出しが #ifdef LOCAL の外に残っています" });
+      }
+      if (localDepth === 0 && /\bcerr\s*<</.test(line)) {
+        warnings.push({ line: ln, rule: "cerr-leftover", message: "cerr 出力が #ifdef LOCAL の外に残っています" });
+      }
+      if (/\bendl\b/.test(line)) endlCount++;
+      if (braceDepth > 0 && /\b(?:int|long\s+long|double)\s+[A-Za-z_]\w*\s*\[\s*(\d{6,})\s*\]/.test(line)) {
+        warnings.push({ line: ln, rule: "large-stack-array", message: "関数内の巨大配列はスタックオーバーフロー (RE) の原因になります" });
+      }
+      if (/\b(?:100000|1000000|1e5|1e9)\s*\*\s*(?:100000|1000000|1e5|1e9)\b/.test(line) && !/LL\b|long\s+long/.test(line)) {
+        warnings.push({ line: ln, rule: "int-overflow", message: "int の乗算オーバーフローの可能性があります（1LL を検討）" });
+      }
+      for (const ch of line) {
+        if (ch === "{") braceDepth++;
+        else if (ch === "}") braceDepth = Math.max(0, braceDepth - 1);
+      }
+    }
+    if (endlCount >= 2) {
+      warnings.push({ line: 1, rule: "endl-frequent", message: `endl が ${endlCount} 回使われています（高速化には '\\n' を推奨）` });
+    }
+    return warnings;
+  }
+
+  const SUBMIT_OPTS_KEY = "kcompiler_submit_opts_v1";
+  const submitOpts = (() => {
+    try {
+      const o = JSON.parse(localStorage.getItem(SUBMIT_OPTS_KEY) || "{}");
+      return { stripComments: o.stripComments !== false, stripLocal: !!o.stripLocal, preCheck: o.preCheck !== false };
+    } catch { return { stripComments: true, stripLocal: false, preCheck: true }; }
+  })();
+  const sStripCommentsEl = document.getElementById("submitStripCommentsToggle");
+  const sStripLocalEl = document.getElementById("submitStripLocalToggle");
+  const sPreCheckEl = document.getElementById("submitPreCheckToggle");
+  const saveSubmitOpts = () => { try { localStorage.setItem(SUBMIT_OPTS_KEY, JSON.stringify(submitOpts)); } catch {} };
+  if (sStripCommentsEl) {
+    sStripCommentsEl.checked = submitOpts.stripComments;
+    sStripCommentsEl.addEventListener("change", () => { submitOpts.stripComments = sStripCommentsEl.checked; saveSubmitOpts(); });
+  }
+  if (sStripLocalEl) {
+    sStripLocalEl.checked = submitOpts.stripLocal;
+    sStripLocalEl.addEventListener("change", () => { submitOpts.stripLocal = sStripLocalEl.checked; saveSubmitOpts(); });
+  }
+  if (sPreCheckEl) {
+    sPreCheckEl.checked = submitOpts.preCheck;
+    sPreCheckEl.addEventListener("change", () => { submitOpts.preCheck = sPreCheckEl.checked; saveSubmitOpts(); });
+  }
+
+  function applyFormatActiveCode() {
+    if (!el.codeEditor) return;
+    const tab = getActiveTab();
+    const lang = getActiveLang();
+    saveSnapshot("整形前自動保存", el.codeEditor.value, lang, true);
+    const formatted = formatSourceCode(el.codeEditor.value, lang);
+    el.codeEditor.value = formatted;
+    if (tab) { tab.code = formatted; saveWorkspace(); }
+    updateLineNumbers();
+    showToast("✓ コードを自動整形しました", "success");
+  }
+  document.getElementById("formatCodeBtn")?.addEventListener("click", () => {
+    closeAllOverflowMenus();
+    applyFormatActiveCode();
+  });
+
+  function openPreSubmitModal() {
+    const modal = document.getElementById("preSubmitModal");
+    const listEl = document.getElementById("preSubmitList");
+    const sumEl = document.getElementById("preSubmitSummary");
+    if (!modal || !listEl || !sumEl) return;
+    const warnings = runPreSubmitChecks(el.codeEditor?.value || "", getActiveLang());
+    sumEl.innerHTML = warnings.length === 0
+      ? `<span class="badge badge-AC">✓ 問題なし</span> 提出前チェックで警告は検出されませんでした。`
+      : `<span class="badge badge-WA">⚠ ${warnings.length} 件の警告</span> クリックすると該当行へジャンプします。`;
+    listEl.innerHTML = warnings.map(w => `
+      <div class="lint-item">
+        <button type="button" class="diag-jump-link" data-lint-line="${w.line}">Line ${w.line}</button>
+        <span>${escapeHtml(w.message)}</span>
+      </div>
+    `).join("");
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+  function closePreSubmitModal() {
+    const modal = document.getElementById("preSubmitModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("closePreSubmitModalBtn")?.addEventListener("click", closePreSubmitModal);
+  document.getElementById("donePreSubmitModalBtn")?.addEventListener("click", closePreSubmitModal);
+  document.getElementById("preSubmitList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-lint-line]");
+    if (!btn) return;
+    closePreSubmitModal();
+    jumpToEditorLocation(Number(btn.dataset.lintLine) || 1, 1);
+  });
+  document.getElementById("preSubmitCopyBtn")?.addEventListener("click", () => {
+    closePreSubmitModal();
+    let code = el.codeEditor?.value || "";
+    if (submitOpts.stripLocal) code = stripLocalIfdefBlocks(code);
+    if (submitOpts.stripComments) code = formatCodeForSubmission(code);
+    copyTextToClipboard(code);
+    showToast("✓ 提出用コードをコピーしました", "success");
+  });
+
+  // --- F9: URL Hash Sharing & Local Snapshots ---
+  function bytesToBase64Url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function base64UrlToBytes(str) {
+    const b64 = String(str).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function encodeSharePayload(obj) {
+    const json = JSON.stringify(obj);
+    const rawBytes = new TextEncoder().encode(json);
+    if (typeof CompressionStream !== "undefined") {
+      try {
+        const cs = new CompressionStream("deflate-raw");
+        const writer = cs.writable.getWriter();
+        writer.write(rawBytes);
+        writer.close();
+        const buf = await new Response(cs.readable).arrayBuffer();
+        return "v1z:" + bytesToBase64Url(new Uint8Array(buf));
+      } catch {}
+    }
+    return "v1r:" + bytesToBase64Url(rawBytes);
+  }
+  async function decodeSharePayload(encoded) {
+    const s = String(encoded ?? "");
+    if (s.startsWith("v1z:") && typeof DecompressionStream !== "undefined") {
+      const compBytes = base64UrlToBytes(s.slice(4));
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compBytes);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      return JSON.parse(new TextDecoder().decode(buf));
+    }
+    if (s.startsWith("v1r:")) {
+      return JSON.parse(new TextDecoder().decode(base64UrlToBytes(s.slice(4))));
+    }
+    throw new Error("未対応の共有リンク形式です");
+  }
+
+  async function generateAndCopyShareLink() {
+    const tab = getActiveTab();
+    if (!tab) return;
+    saveSnapshot("共有リンク生成前", tab.code || "", tab.lang, true);
+    const payload = {
+      name: tab.name,
+      lang: tab.lang,
+      code: el.codeEditor ? el.codeEditor.value : (tab.code || ""),
+      opt: el.optSelect ? el.optSelect.value : "-O2",
+      dlocal: !!dlocalEnabled,
+      sanitize: !!sanitizeEnabled,
+      stdin: el.stdinInput ? el.stdinInput.value : ""
+    };
+    const token = await encodeSharePayload(payload);
+    const url = `${location.origin}${location.pathname}#share=${encodeURIComponent(token)}`;
+    copyTextToClipboard(url);
+    if (url.length > 8000) {
+      showToast(`共有リンクをコピー (${url.length}文字: 一部環境で長すぎる場合があります)`, "warn", 3600);
+    } else {
+      showToast(`✓ 共有リンクをコピーしました (${url.length} 文字)`, "success");
+    }
+  }
+  document.getElementById("shareLinkBtn")?.addEventListener("click", () => {
+    closeAllOverflowMenus();
+    generateAndCopyShareLink();
+  });
+
+  const SNAPSHOTS_KEY = "kcompiler_snapshots_v1";
+  function loadSnapshots() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function saveSnapshot(label, code, lang, dedup = false) {
+    const c = String(code ?? "");
+    if (!c.trim()) return;
+    const list = loadSnapshots();
+    if (dedup && list.length > 0 && list[0].code === c && list[0].lang === lang) return;
+    list.unshift({ id: makeUid("snap"), ts: new Date().toLocaleString("ja-JP", { hour12: false }), label, lang, code: c, lines: c.split("\n").length });
+    while (list.length > 30) list.pop();
+    try { localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(list)); } catch {}
+  }
+  function renderSnapshotModal() {
+    const listEl = document.getElementById("snapshotList");
+    if (!listEl) return;
+    const list = loadSnapshots();
+    if (!list.length) {
+      listEl.innerHTML = `<div class="empty-state-rich"><div class="empty-state-icon">↺</div><div class="empty-state-title">スナップショットがありません</div><div class="empty-state-desc">「+ 今すぐ保存」やコード実行時に自動で世代保存されます。</div></div>`;
+      return;
+    }
+    listEl.innerHTML = list.map(s => `
+      <div class="snap-item">
+        <div>
+          <strong>${escapeHtml(s.label)}</strong>
+          <div style="font-size:11px;color:var(--text-dim);">${escapeHtml(s.ts)} · ${escapeHtml(s.lang)} · ${s.lines} 行</div>
+        </div>
+        <button type="button" class="btn btn-mini btn-run" data-restore-snap="${escapeHtml(s.id)}">復元</button>
+      </div>
+    `).join("");
+  }
+  function openSnapshotModal() {
+    const modal = document.getElementById("snapshotModal");
+    if (!modal) return;
+    renderSnapshotModal();
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+  function closeSnapshotModal() {
+    const modal = document.getElementById("snapshotModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("closeSnapshotModalBtn")?.addEventListener("click", closeSnapshotModal);
+  document.getElementById("doneSnapshotModalBtn")?.addEventListener("click", closeSnapshotModal);
+  document.getElementById("createSnapshotBtn")?.addEventListener("click", () => {
+    saveSnapshot("手動スナップショット", el.codeEditor?.value || "", getActiveLang(), false);
+    renderSnapshotModal();
+    showToast("✓ スナップショットを保存しました", "success");
+  });
+  document.getElementById("clearSnapshotsBtn")?.addEventListener("click", () => {
+    try { localStorage.removeItem(SNAPSHOTS_KEY); } catch {}
+    renderSnapshotModal();
+    showToast("スナップショットを全削除しました", "info");
+  });
+  document.getElementById("snapshotList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-restore-snap]");
+    if (!btn || !el.codeEditor) return;
+    const snap = loadSnapshots().find(x => x.id === btn.dataset.restoreSnap);
+    if (!snap) return;
+    el.codeEditor.value = snap.code;
+    const tab = getActiveTab();
+    if (tab) { tab.code = snap.code; saveWorkspace(); }
+    updateLineNumbers();
+    closeSnapshotModal();
+    showToast(`✓ スナップショット「${snap.label}」を復元しました`, "success");
+  });
+
+  // Load #share=... hash if present on boot
+  (async () => {
+    if (location.hash && location.hash.startsWith("#share=")) {
+      try {
+        const token = decodeURIComponent(location.hash.slice(7));
+        const data = await decodeSharePayload(token);
+        if (data && typeof data.code === "string") {
+          const t = addNewTab(data.name || "shared.cpp", data.lang || "gnu++20", data.code);
+          if (t && data.stdin) {
+            const tc = getActiveCase(t);
+            if (tc) tc.input = data.stdin;
+            if (el.stdinInput) el.stdinInput.value = data.stdin;
+            if (el.expectedStdinMirror) el.expectedStdinMirror.value = data.stdin;
+            saveWorkspace();
+          }
+          if (data.opt && el.optSelect && ["-O0", "-O1", "-O2", "-O3"].includes(data.opt)) el.optSelect.value = data.opt;
+          if (typeof data.dlocal === "boolean") applyDlocal(data.dlocal);
+          if (typeof data.sanitize === "boolean") applySanitize(data.sanitize);
+          history.replaceState(null, "", location.pathname + location.search);
+          showToast(`✓ 共有コード「${t ? t.name : "shared"}」を新規タブで開きました`, "success", 3500);
+        }
+      } catch (err) {
+        showToast(`共有リンクの復元に失敗: ${err.message}`, "error");
+      }
+    }
+  })();
+
+  // --- F10: Assembly / Preprocessor (-E) Preview via Godbolt ---
+  let lastAsmPlainText = "";
+  async function generateAsmOrPreprocess() {
+    const outEl = document.getElementById("asmOutputContainer");
+    const statusEl = document.getElementById("asmStatusText");
+    if (!outEl) return;
+    const lang = getActiveLang();
+    if (isHtmlLang(lang)) {
+      outEl.innerHTML = `<div class="empty-msg">HTML モードでは Assembly / -E 展開は利用できません。</div>`;
+      return;
+    }
+    const mode = document.getElementById("asmModeSelect")?.value || "asm";
+    const syntax = document.getElementById("asmSyntaxSelect")?.value || "intel";
+    const optOverride = document.getElementById("asmOptSelect")?.value || "current";
+    const optFlag = optOverride === "current" ? (el.optSelect?.value || "-O2") : optOverride;
+    const demangle = !!document.getElementById("asmDemangleChk")?.checked;
+    const directives = !!document.getElementById("asmFilterDirectivesChk")?.checked;
+    const comments = !!document.getElementById("asmFilterCommentsChk")?.checked;
+
+    const compilers = GODBOLT_COMPILERS[lang] || ["g142", "g132"];
+    const compId = compilers[0];
+    const stdMap = { c17: "-std=c17", cpp17: "-std=c++17", cpp20: "-std=c++20", "gnu++20": "-std=gnu++20", cpp23: "-std=c++23", "gnu++23": "-std=gnu++23" };
+    const args = [stdMap[lang] || "-std=gnu++20", optFlag, "-fdiagnostics-color=never"];
+    if (dlocalEnabled) args.push("-DLOCAL");
+    if (mode === "preprocess") args.push("-E", "-P");
+
+    if (statusEl) statusEl.textContent = "Godbolt に問い合わせ中...";
+    outEl.innerHTML = `<div class="empty-msg">${mode === "preprocess" ? "前処理 (-E)" : "Assembly"} を生成しています...</div>`;
+
+    try {
+      const res = await fetch(`https://godbolt.org/api/compiler/${compId}/compile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          source: el.codeEditor?.value || "",
+          options: {
+            userArguments: args.join(" "),
+            filters: {
+              intel: syntax === "intel",
+              demangle,
+              directives,
+              comments,
+              labels: true,
+              execute: false
+            }
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      let lines = [];
+      if (mode === "preprocess") {
+        if (Array.isArray(json.stdout) && json.stdout.length) lines = json.stdout.map(x => x.text || "");
+        else if (Array.isArray(json.asm) && json.asm.length) lines = json.asm.map(x => x.text || "");
+        if (!lines.length && Array.isArray(json.stderr) && json.stderr.length) lines = json.stderr.map(x => x.text || "");
+      } else {
+        lines = Array.isArray(json.asm) ? json.asm.map(x => x.text || "") : [];
+      }
+      lastAsmPlainText = stripAnsi(lines.join("\n"));
+      if (!lastAsmPlainText.trim()) {
+        const errTxt = joinCeLines(json.stderr || []);
+        outEl.innerHTML = `<div class="empty-msg">${escapeHtml(errTxt || "出力は空でした。")}</div>`;
+      } else {
+        const numbered = lines.map((l, i) => `<span class="asm-line-num">${i + 1}</span>${escapeHtml(stripAnsi(l))}`).join("\n");
+        outEl.innerHTML = `<pre class="asm-output-pre">${numbered}</pre>`;
+      }
+      if (statusEl) statusEl.textContent = `${compId} / ${optFlag} / ${lines.length} 行`;
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "生成失敗";
+      outEl.innerHTML = `<div class="empty-state-rich"><div class="empty-state-icon">⚠</div><div class="empty-state-title">生成に失敗しました</div><div class="empty-state-desc">${escapeHtml(err.message)}</div></div>`;
+    }
+  }
+  document.getElementById("runAsmBtn")?.addEventListener("click", generateAsmOrPreprocess);
+  document.getElementById("copyAsmBtn")?.addEventListener("click", (e) => {
+    if (!lastAsmPlainText) { showToast("コピーする出力がありません", "warn"); return; }
+    copyTextToClipboard(lastAsmPlainText, e.currentTarget);
+    showToast("✓ 出力をコピーしました", "success");
+  });
+
+  // --- F1: Command Palette (Ctrl+K / Ctrl+Shift+P) ---
+  function fuzzyMatchCommand(query, item) {
+    const q = String(query ?? "").trim().toLowerCase();
+    if (!q) return { match: true, score: 1 };
+    const hay = `${item.label} ${item.category || ""} ${item.keywords || ""}`.toLowerCase();
+    if (hay.includes(q)) return { match: true, score: 100 - hay.indexOf(q) };
+    let qi = 0;
+    let score = 0;
+    for (let i = 0; i < hay.length && qi < q.length; i++) {
+      if (hay[i] === q[qi]) {
+        score += (i === 0 || hay[i - 1] === " ") ? 5 : 2;
+        qi++;
+      }
+    }
+    return qi === q.length ? { match: true, score } : { match: false, score: 0 };
+  }
+
+  function buildCommandRegistry() {
+    return [
+      { id: "run-single", category: "実行", label: "コードを実行", kbd: "Ctrl+Enter", run: () => execute("single") },
+      { id: "run-all", category: "実行", label: "全テストケースを実行", kbd: "Ctrl+Shift+Enter", run: () => execute("all") },
+      { id: "opt-o3", category: "コンパイル", label: "最適化レベル: -O3 (最大)", run: () => { if (el.optSelect) { el.optSelect.value = "-O3"; el.optSelect.dispatchEvent(new Event("change")); showToast("最適化を -O3 に切替"); } } },
+      { id: "opt-o2", category: "コンパイル", label: "最適化レベル: -O2 (高速)", run: () => { if (el.optSelect) { el.optSelect.value = "-O2"; el.optSelect.dispatchEvent(new Event("change")); showToast("最適化を -O2 に切替"); } } },
+      { id: "opt-o0", category: "コンパイル", label: "最適化レベル: -O0 (最速ビルド)", run: () => { if (el.optSelect) { el.optSelect.value = "-O0"; el.optSelect.dispatchEvent(new Event("change")); showToast("最適化を -O0 に切替"); } } },
+      { id: "toggle-dlocal", category: "コンパイル", label: "-DLOCAL マクロを切替", run: () => { applyDlocal(!dlocalEnabled); showToast(`-DLOCAL: ${dlocalEnabled ? "ON" : "OFF"}`); } },
+      { id: "toggle-sanitize", category: "コンパイル", label: "Sanitizer (ASan/UBSan) を切替", run: () => { applySanitize(!sanitizeEnabled); showToast(`Sanitizer: ${sanitizeEnabled ? "ON" : "OFF"}`); } },
+      { id: "lang-cpp23", category: "言語", label: "言語を C++23 (gnu++23) に切替", run: () => { if (el.langSelect) { el.langSelect.value = "gnu++23"; el.langSelect.dispatchEvent(new Event("change")); } } },
+      { id: "lang-cpp20", category: "言語", label: "言語を C++20 (gnu++20) に切替", run: () => { if (el.langSelect) { el.langSelect.value = "gnu++20"; el.langSelect.dispatchEvent(new Event("change")); } } },
+      { id: "lang-c17", category: "言語", label: "言語を C17 に切替", run: () => { if (el.langSelect) { el.langSelect.value = "c17"; el.langSelect.dispatchEvent(new Event("change")); } } },
+      { id: "lang-html", category: "言語", label: "言語を HTML (Web プレビュー) に切替", run: () => { if (el.langSelect) { el.langSelect.value = "html"; el.langSelect.dispatchEvent(new Event("change")); } } },
+      { id: "format", category: "編集", label: "コードを自動整形", kbd: "Shift+Alt+F", run: applyFormatActiveCode },
+      { id: "presubmit", category: "編集", label: "提出前チェックを実行", run: openPreSubmitModal },
+      { id: "copy-submit", category: "編集", label: "提出用コピー", run: () => el.copySubmitBtn?.click() },
+      { id: "load-tpl", category: "編集", label: "テンプレートを読み込み", run: () => el.loadTemplateBtn?.click() },
+      { id: "save-tpl", category: "編集", label: "現在のコードをテンプレート保存", run: () => el.saveTemplateBtn?.click() },
+      { id: "open-snippets", category: "編集", label: "スニペットライブラリを開く", run: () => { setDrawerOpen(true); switchDrawerTab("snippetTab"); } },
+      { id: "next-diag", category: "診断", label: "次のエラー / 警告へジャンプ", kbd: "F8", run: () => cycleDiagnostics(1) },
+      { id: "share-link", category: "共有", label: "URL ハッシュ共有リンクを生成・コピー", run: generateAndCopyShareLink },
+      { id: "open-snapshots", category: "共有", label: "ローカル・スナップショット履歴を開く", run: openSnapshotModal },
+      { id: "open-history", category: "表示", label: "実行履歴 / ベンチマーク比較を開く", run: () => switchDockTab("historyPane") },
+      { id: "open-asm", category: "表示", label: "Assembly / -E 前処理プレビューを開く", run: () => switchDockTab("asmPane") },
+      { id: "open-stress", category: "表示", label: "ストレステストタブを開く", run: () => switchDockTab("stressPane") },
+      { id: "extract-samples", category: "表示", label: "問題文メモからサンプルを自動抽出", run: () => document.getElementById("extractSamplesBtn")?.click() },
+      { id: "new-tab", category: "タブ", label: "新しいソースタブを作成", run: () => addNewTab() },
+      { id: "dup-tab", category: "タブ", label: "現在のタブを複製", run: () => { const t = getActiveTab(); if (t) duplicateTab(t.id); } },
+      { id: "toggle-topbar", category: "表示", label: "上のバーの表示 / 非表示を切替", run: () => { if (typeof setTopbarVisible === "function") setTopbarVisible(!topbarVisible); } },
+      { id: "toggle-dock", category: "表示", label: "下の入出力バーの表示 / 非表示を切替", run: () => { if (typeof setBottomDockVisible === "function") setBottomDockVisible(!bottomDockVisible); } },
+      { id: "toggle-zen", category: "表示", label: "Zen (集中) モードを切替", kbd: "Alt+Z", run: () => setZenMode(!zenModeActive) },
+      { id: "open-uicolor", category: "設定", label: "UI カラーカスタムを開く", run: () => el.openUiColorBtn?.click() },
+      { id: "open-settings", category: "設定", label: "環境設定を開く", run: () => el.openSettingsBtn?.click() },
+      { id: "theme-dark", category: "テーマ", label: "テーマ: ダーク (Dark)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("dark"); } },
+      { id: "theme-neon", category: "テーマ", label: "テーマ: ネオン (Neon)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("neon"); } },
+      { id: "theme-light", category: "テーマ", label: "テーマ: ライト (Light)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("light"); } },
+      { id: "density-compact", category: "表示", label: "UI 密度: Compact", run: () => applyUiDensity("compact") },
+      { id: "density-default", category: "表示", label: "UI 密度: Default", run: () => applyUiDensity("default") },
+      { id: "density-comfortable", category: "表示", label: "UI 密度: Comfortable", run: () => applyUiDensity("comfortable") }
+    ];
+  }
+
+  let cmdPaletteFiltered = [];
+  let cmdPaletteActiveIdx = 0;
+  function renderCommandPalette() {
+    const input = document.getElementById("cmdPaletteInput");
+    const listEl = document.getElementById("cmdPaletteList");
+    const countEl = document.getElementById("cmdPaletteCount");
+    if (!input || !listEl) return;
+    const q = input.value || "";
+    cmdPaletteFiltered = buildCommandRegistry()
+      .map(item => ({ item, res: fuzzyMatchCommand(q, item) }))
+      .filter(x => x.res.match)
+      .sort((a, b) => b.res.score - a.res.score)
+      .map(x => x.item);
+    cmdPaletteActiveIdx = Math.min(cmdPaletteActiveIdx, Math.max(0, cmdPaletteFiltered.length - 1));
+    if (countEl) countEl.textContent = `${cmdPaletteFiltered.length} 件`;
+    if (!cmdPaletteFiltered.length) {
+      listEl.innerHTML = `<div class="empty-state-rich"><div class="empty-state-icon">⌘</div><div class="empty-state-title">一致するコマンドがありません</div><div class="empty-state-desc">別のキーワードで検索してください。</div></div>`;
+      return;
+    }
+    listEl.innerHTML = cmdPaletteFiltered.map((c, idx) => `
+      <button type="button" class="cmd-item${idx === cmdPaletteActiveIdx ? " active" : ""}" data-cmd-idx="${idx}" role="option">
+        <span class="cmd-item-main"><span class="cmd-item-cat">${escapeHtml(c.category)}</span><span class="cmd-item-label">${escapeHtml(c.label)}</span></span>
+        ${c.kbd ? `<span class="cmd-kbd">${escapeHtml(c.kbd)}</span>` : ""}
+      </button>
+    `).join("");
+  }
+  function openCommandPalette() {
+    const modal = document.getElementById("cmdPaletteModal");
+    const input = document.getElementById("cmdPaletteInput");
+    if (!modal || !input) return;
+    closeAllOverflowMenus();
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    input.value = "";
+    cmdPaletteActiveIdx = 0;
+    renderCommandPalette();
+    input.focus();
+  }
+  function closeCommandPalette() {
+    const modal = document.getElementById("cmdPaletteModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("openCmdPaletteBtn")?.addEventListener("click", openCommandPalette);
+  document.getElementById("closeCmdPaletteBtn")?.addEventListener("click", closeCommandPalette);
+  document.getElementById("cmdPaletteModal")?.addEventListener("mousedown", (e) => {
+    if (e.target.id === "cmdPaletteModal") closeCommandPalette();
+  });
+  document.getElementById("cmdPaletteInput")?.addEventListener("input", () => {
+    cmdPaletteActiveIdx = 0;
+    renderCommandPalette();
+  });
+  document.getElementById("cmdPaletteInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (cmdPaletteFiltered.length) { cmdPaletteActiveIdx = (cmdPaletteActiveIdx + 1) % cmdPaletteFiltered.length; renderCommandPalette(); }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (cmdPaletteFiltered.length) { cmdPaletteActiveIdx = (cmdPaletteActiveIdx - 1 + cmdPaletteFiltered.length) % cmdPaletteFiltered.length; renderCommandPalette(); }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const cmd = cmdPaletteFiltered[cmdPaletteActiveIdx];
+      if (cmd) { closeCommandPalette(); cmd.run(); }
+    }
+  });
+  document.getElementById("cmdPaletteList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cmd-idx]");
+    if (!btn) return;
+    const cmd = cmdPaletteFiltered[Number(btn.dataset.cmdIdx)];
+    if (cmd) { closeCommandPalette(); cmd.run(); }
+  });
+
+  // Global keyboard shortcuts for F1, F3, F8, UI 4 (Alt+Z avoids Ctrl+Shift+Z UI color Redo collision)
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === "k" || (e.shiftKey && e.key.toLowerCase() === "p"))) {
+      e.preventDefault();
+      const modal = document.getElementById("cmdPaletteModal");
+      if (modal && modal.classList.contains("open")) closeCommandPalette();
+      else openCommandPalette();
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      setZenMode(!zenModeActive);
+      return;
+    }
+    if (e.shiftKey && e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      applyFormatActiveCode();
+      return;
+    }
+    if (e.key === "F8" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      cycleDiagnostics(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (e.key === "Escape") {
+      const cmdM = document.getElementById("cmdPaletteModal");
+      if (cmdM && cmdM.classList.contains("open")) { e.preventDefault(); closeCommandPalette(); return; }
+      const snM = document.getElementById("snippetModal");
+      if (snM && snM.classList.contains("open")) { e.preventDefault(); closeSnippetModal(); return; }
+      const psM = document.getElementById("preSubmitModal");
+      if (psM && psM.classList.contains("open")) { e.preventDefault(); closePreSubmitModal(); return; }
+      const spM = document.getElementById("snapshotModal");
+      if (spM && spM.classList.contains("open")) { e.preventDefault(); closeSnapshotModal(); return; }
+      if (zenModeActive && !document.querySelector(".modal-backdrop.open, .overflow-popover.open, #uiColorPanel.open")) {
+        e.preventDefault();
+        setZenMode(false);
+      }
+    }
+  });
+
+  // Save TL/ML per tab on change
+  if (el.timeLimitInput) el.timeLimitInput.addEventListener("change", persistActiveTabExecSettings);
+  if (el.memLimitInput) el.memLimitInput.addEventListener("change", persistActiveTabExecSettings);
+
+  // Empty-state quick action buttons
+  document.addEventListener("click", (e) => {
+    const qBtn = e.target.closest("[data-quick-cmd]");
+    if (!qBtn) return;
+    const act = qBtn.dataset.quickCmd;
+    if (act === "run-single") execute("single");
+    else if (act === "run-all") execute("all");
+    else if (act === "add-case") { addNewCase(); switchDockTab("stdinPane"); }
+    else if (act === "open-palette") openCommandPalette();
+  });
+
+  // Initial render of new panels
+  renderSnippetList();
+  renderStressSavedList();
+  renderHistoryPane();
+
   initToolbarOverflowObservers();
   syncAllToolbarOverflows(true);
 })();
