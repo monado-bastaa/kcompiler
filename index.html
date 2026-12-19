@@ -14968,13 +14968,31 @@ int main() {
 
         const textWrap = document.createElement("div");
         textWrap.className = "ui-color-row-text";
+        const nameRow = document.createElement("div");
+        nameRow.style.display = "inline-flex";
+        nameRow.style.alignItems = "center";
+        nameRow.style.gap = "5px";
+        nameRow.style.minWidth = "0";
         const nameEl = document.createElement("span");
         nameEl.className = "ui-color-row-name";
         nameEl.textContent = token.label;
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "ui-color-row-reset";
+        resetBtn.textContent = "↺";
+        resetBtn.title = `${token.label} を初期値に戻す`;
+        resetBtn.style.opacity = modified ? "1" : "0.55";
+        resetBtn.style.visibility = "visible";
+        resetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          resetSingleUiColor(token.varName);
+        });
+        nameRow.appendChild(nameEl);
+        nameRow.appendChild(resetBtn);
         const varEl = document.createElement("span");
         varEl.className = "ui-color-row-var";
         varEl.textContent = token.varName;
-        textWrap.appendChild(nameEl);
+        textWrap.appendChild(nameRow);
         textWrap.appendChild(varEl);
 
         left.appendChild(checkbox);
@@ -14986,18 +15004,8 @@ int main() {
         const valEl = document.createElement("span");
         valEl.className = "ui-color-row-val";
         valEl.textContent = effective;
-        const resetBtn = document.createElement("button");
-        resetBtn.type = "button";
-        resetBtn.className = "ui-color-row-reset";
-        resetBtn.textContent = "↺";
-        resetBtn.title = `${token.label} を初期値に戻す`;
-        resetBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          resetSingleUiColor(token.varName);
-        });
 
         right.appendChild(valEl);
-        right.appendChild(resetBtn);
         row.appendChild(left);
         row.appendChild(right);
 
