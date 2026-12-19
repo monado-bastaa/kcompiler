@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KCompiler — Standalone Browser C/C++ Compiler</title>
+  <meta name="theme-color" content="#040907">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%2303fca9%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%2306b6d4%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23040907%22/%3E%3Cpath d=%22M18 18v28M18 32l14-14M24 32l14 14M44 22l6 10-6 10%22 stroke=%22url(%23g)%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 fill=%22none%22/%3E%3C/svg%3E">
+  <link rel="manifest" id="appManifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22KCompiler%22%2C%22short_name%22%3A%22KCompiler%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23040907%22%7D">
   <style>
 :root,
 body[data-page-theme="dark"] {
@@ -5181,6 +5184,236 @@ body.zen-mode #exitZenBtn {
   max-width: 195px;
 }
 
+
+/* Phase 1: Glassmorphism tokens, Narrow Drawer, Bottom-sheet, Status Bar */
+:root {
+  --glass-bg: color-mix(in srgb, var(--bg-elev) 84%, transparent);
+  --glass-blur: blur(12px);
+  --glass-border: color-mix(in srgb, var(--accent-border) 55%, var(--border));
+}
+
+.modal-backdrop > div,
+.overflow-popover,
+#toastNotice,
+.cmd-palette-box,
+#uiColorPanel {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border);
+}
+
+#drawerBackdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 44;
+}
+
+#drawerBackdrop.open {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .side-drawer {
+    position: fixed !important;
+    top: 52px;
+    left: 0;
+    bottom: 0;
+    width: min(86vw, 330px) !important;
+    z-index: 45;
+    transform: translateX(-104%);
+    transition: transform 0.22s var(--ease-snappy);
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.52);
+  }
+  .side-drawer.open {
+    transform: translateX(0);
+  }
+  body.topbar-hidden .side-drawer {
+    top: 0;
+  }
+}
+
+.dock-sheet-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px;
+  background: var(--bg-card);
+}
+
+.dock-sheet-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 10.5px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.dock-sheet-btn:hover,
+.dock-sheet-btn.active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.editor-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-tabbar);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.editor-status-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.status-bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 1px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.status-item:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.status-vim-badge {
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--cyan);
+}
+
+
+/* Phase 2: Breadcrumb, Heatmap Minimap, Outline Modal */
+.editor-breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.breadcrumb-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb-sep {
+  opacity: 0.45;
+}
+
+.breadcrumb-sym {
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.breadcrumb-sym:hover {
+  color: var(--cyan);
+}
+
+.breadcrumb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.breadcrumb-icon-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.breadcrumb-icon-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+#editorHeatmap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  pointer-events: none;
+  z-index: 6;
+  background: color-mix(in srgb, var(--bg-tabbar) 55%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+body.heatmap-off #editorHeatmap {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  #editorHeatmap {
+    display: none !important;
+  }
+}
+
+.heatmap-tick {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 3px;
+  border-radius: 1px;
+}
+
+.heatmap-tick.err { background: #f43f5e; }
+.heatmap-tick.warn { background: #f59e0b; }
+.heatmap-tick.find { background: var(--cyan); opacity: 0.85; }
+
 /* Neon theme border/accent polish for new components */
 body[data-page-theme="neon"] .judge-summary-bar,
 body[data-page-theme="neon"] #cmdPaletteModal .cmd-palette-box,
@@ -5271,6 +5504,16 @@ body[data-page-theme="neon"] .hist-compare-card {
         </select>
       </div>
 
+      <div class="ovf-slot" data-ovf-id="profile" data-ovf-priority="3.5" data-cpp-only="true">
+        <span class="ovf-slot-label">プロファイル</span>
+        <select id="profileSelect" class="lang-select" aria-label="実行プロファイル" title="コンパイル・実行プロファイル">
+          <option value="custom">カスタム</option>
+          <option value="atcoder">AtCoder (C++23 / -O2)</option>
+          <option value="debug">デバッグ (-O0 / ASan / LOCAL)</option>
+          <option value="fast">定数倍計測 (-O3)</option>
+        </select>
+      </div>
+
       <div class="ovf-slot" data-ovf-id="dlocal" data-ovf-priority="2" data-cpp-only="true">
         <span class="ovf-slot-label">デバッグマクロ</span>
         <button type="button" id="dlocalToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-DLOCAL マクロを付与してコンパイル">-DLOCAL</button>
@@ -5347,6 +5590,7 @@ body[data-page-theme="neon"] .hist-compare-card {
   <!-- Main Shell -->
   <div class="shell">
     <!-- Collapsible & Resizable Side Drawer -->
+    <div id="drawerBackdrop" aria-hidden="true"></div>
     <aside id="sideDrawer" class="side-drawer">
       <div class="drawer-tabs">
         <button class="dtab active" data-drawer-tab="problemTab">問題文</button>
@@ -5531,6 +5775,20 @@ body[data-page-theme="neon"] .hist-compare-card {
         </div>
       </div>
 
+      <div id="editorBreadcrumb" class="editor-breadcrumb">
+        <div class="breadcrumb-path">
+          <span id="bcTabName">main.cpp</span>
+          <span class="breadcrumb-sep">›</span>
+          <button type="button" id="bcSymbolBtn" class="breadcrumb-icon-btn breadcrumb-sym" title="アウトラインを開く (Ctrl+Shift+O)">(トップレベル)</button>
+        </div>
+        <div class="breadcrumb-actions">
+          <button type="button" id="bcOutlineBtn" class="breadcrumb-icon-btn" title="アウトライン (Ctrl+Shift+O)">@ シンボル</button>
+          <button type="button" id="bcFormatBtn" class="breadcrumb-icon-btn" title="自動整形 (Shift+Alt+F)">整形</button>
+          <button type="button" id="bcPreCheckBtn" class="breadcrumb-icon-btn" title="提出前チェック">チェック</button>
+          <button type="button" id="bcHeatmapBtn" class="breadcrumb-icon-btn" title="ミニマップ表示切替">マップ</button>
+        </div>
+      </div>
+
       <div id="editorStageSplit" class="editor-stage-split">
         <div id="editorWrap" class="editor-wrap">
           <div class="gutter" id="lineNumbers"></div>
@@ -5557,6 +5815,7 @@ body[data-page-theme="neon"] .hist-compare-card {
               </div>
             </div>
           </div>
+          <div id="editorHeatmap" aria-hidden="true"></div>
           <div id="dropOverlay" class="drop-overlay" aria-hidden="true">ファイルをドロップして開く (.cpp / .c / .html / .txt)</div>
         </div>
 
@@ -5566,6 +5825,11 @@ body[data-page-theme="neon"] .hist-compare-card {
           <div class="html-preview-header">
             <div class="html-preview-head-left">
               <button type="button" id="htmlRunBtn" class="btn btn-run btn-mini" title="プレビューを再実行 (Ctrl+Enter)">▶ 更新</button>
+              <select id="htmlViewportSelect" class="lang-select" style="height:24px;font-size:11px;padding:0 6px;" aria-label="プレビュー幅">
+                <option value="full">Desktop (100%)</option>
+                <option value="768">Tablet (768px)</option>
+                <option value="390">Mobile (390px)</option>
+              </select>
               <label class="html-auto-toggle" title="コード編集時にプレビューを自動更新">
                 <input type="checkbox" id="htmlAutoReloadToggle" checked>
                 <span>自動更新</span>
@@ -5647,6 +5911,20 @@ body[data-page-theme="neon"] .hist-compare-card {
         </section>
       </div>
 
+      <div id="editorStatusBar" class="editor-status-bar" role="status" aria-label="エディタステータス">
+        <div class="status-bar-group">
+          <button type="button" id="statusDiagBtn" class="status-item" title="診断パネルを開く">E:0 W:0</button>
+          <span id="statusCursorPos" class="status-item" title="現在の行・列">Ln 1, Col 1</span>
+          <span id="statusSelection" class="status-item" style="display:none;"></span>
+          <span id="statusVimMode" class="status-item status-vim-badge" style="display:none;">NORMAL</span>
+        </div>
+        <div class="status-bar-group">
+          <button type="button" id="statusEolBtn" class="status-item" title="改行コード">LF</button>
+          <button type="button" id="statusLangBtn" class="status-item" title="言語 / プロファイル設定">C++20</button>
+          <button type="button" id="statusOptBtn" class="status-item" title="最適化レベル">-O2</button>
+        </div>
+      </div>
+
       <div id="resizeHandle" class="resize-handle" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="コンソール高さの調整" title="ドラッグしてコンソールの高さを調整（ダブルクリックでリセット / 矢印キー操作可）"></div>
 
       <section id="bottomDock" class="bottom-dock">
@@ -5663,6 +5941,11 @@ body[data-page-theme="neon"] .hist-compare-card {
             <button class="dock-tab" data-dock-tab="asmPane">ASM / -E</button>
           </div>
           <div class="dock-header-right">
+            <div class="dock-sheet-btns" role="group" aria-label="ドック高さ">
+              <button type="button" class="dock-sheet-btn" data-dock-sheet="min" title="最小">_</button>
+              <button type="button" class="dock-sheet-btn active" data-dock-sheet="mid" title="標準">◫</button>
+              <button type="button" class="dock-sheet-btn" data-dock-sheet="max" title="最大">▲</button>
+            </div>
             <div class="dock-metrics" id="dockMetrics">Ready</div>
             <button type="button" id="closeBottomDockBtn" class="drawer-close" title="下の入出力バーを非表示にする" aria-label="入出力バーを非表示">✕</button>
           </div>
@@ -5673,6 +5956,8 @@ body[data-page-theme="neon"] .hist-compare-card {
             <div class="case-bar-left">
               <div id="casePillsWrap" class="case-pills-wrap"></div>
               <button type="button" id="addCaseBtn" class="btn btn-mini">+ ケース追加</button>
+              <button type="button" id="batchCaseBtn" class="btn btn-mini" title="テストケースを一括登録 / JSON入出力">一括登録</button>
+              <button type="button" id="randomBuilderBtn" class="btn btn-mini" title="GUIでランダム入力を生成">入力生成</button>
               <button type="button" id="resetCasesBtn" class="btn btn-mini btn-ghost" title="テストケースを初期状態 (Case 1) に戻す">クリア</button>
             </div>
             <div class="case-bar-right">
@@ -5683,6 +5968,8 @@ body[data-page-theme="neon"] .hist-compare-card {
                   <option value="1e-6">1e-6</option>
                   <option value="1e-9">1e-9</option>
                   <option value="1e-12">1e-12</option>
+                  <option value="unordered">順不同 (ソート)</option>
+                  <option value="yesno">Yes/No 無視</option>
                 </select>
               </label>
             </div>
@@ -6039,6 +6326,17 @@ body[data-page-theme="neon"] .hist-compare-card {
               <option value="1e-6">1e-6</option>
               <option value="1e-9">1e-9</option>
               <option value="1e-12">1e-12</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label class="setting-name" for="keybindModeSelect">キーバインドモード</label>
+              <span class="setting-desc">Default または Vim 基本モーション（Normal / Insert）を選択できます</span>
+            </div>
+            <select id="keybindModeSelect" aria-label="キーバインドモード">
+              <option value="default" selected>Default (標準)</option>
+              <option value="vim">Vim (基本モーション)</option>
             </select>
           </div>
 
@@ -6424,6 +6722,81 @@ body[data-page-theme="neon"] .hist-compare-card {
       <div class="save-modal-actions">
         <button type="button" id="clearSnapshotsBtn" class="btn btn-mini btn-ghost">全削除</button>
         <button type="button" id="doneSnapshotModalBtn" class="btn btn-mini btn-run">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="outlineModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="コード内アウトライン" aria-hidden="true">
+    <div class="cmd-palette-box">
+      <div class="cmd-palette-head">
+        <span aria-hidden="true" style="color:var(--cyan);font-weight:700;">@</span>
+        <input type="text" id="outlineSearchInput" class="cmd-palette-input" placeholder="関数・struct・TODO を検索..." autocomplete="off" spellcheck="false">
+        <button type="button" id="closeOutlineModalBtn" class="drawer-close" title="閉じる (Esc)" aria-label="閉じる">✕</button>
+      </div>
+      <div id="outlineList" class="cmd-palette-list" role="listbox"></div>
+      <div class="cmd-palette-foot">
+        <span>↑↓ 移動 / Enter ジャンプ / Esc 閉じる</span>
+        <span id="outlineCount">0 件</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="batchCaseModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="batchCaseModalTitle" aria-hidden="true">
+    <div class="save-modal template-modal">
+      <div class="save-modal-head">
+        <span id="batchCaseModalTitle">テストケース一括登録 / JSON 入出力</span>
+        <button type="button" id="closeBatchCaseModalBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
+      </div>
+      <div class="save-modal-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:11.5px;color:var(--text-dim);">「<code>---</code>」区切りまたは「<code>入力:</code> / <code>出力:</code>」形式、あるいは JSON 配列で一括登録できます。</div>
+        <textarea id="batchCaseTextarea" spellcheck="false" style="min-height:190px;font-family:var(--mono);font-size:12px;" placeholder="入力例 1&#10;3 5&#10;出力例 1&#10;8&#10;---&#10;入力例 2&#10;10 20&#10;出力例 2&#10;30"></textarea>
+      </div>
+      <div class="save-modal-actions" style="justify-content:space-between;">
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="exportCasesJsonBtn" class="btn btn-mini">JSON書出</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="cancelBatchCaseModalBtn" class="btn btn-mini btn-ghost">キャンセル</button>
+          <button type="button" id="applyBatchCaseBtn" class="btn btn-mini btn-run">一括登録する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="randomBuilderModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="randomBuilderModalTitle" aria-hidden="true">
+    <div class="save-modal template-modal">
+      <div class="save-modal-head">
+        <span id="randomBuilderModalTitle">ランダム入力ビルダー</span>
+        <button type="button" id="closeRandomBuilderBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
+      </div>
+      <div class="save-modal-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label style="font-size:12px;">種類
+            <select id="rbTypeSelect" class="save-modal-input">
+              <option value="array">整数配列 (N + A_1..A_N)</option>
+              <option value="perm">順列 (N + 1..N)</option>
+              <option value="tree">木 (N + N-1辺)</option>
+              <option value="string">英小文字文字列 (N + S)</option>
+            </select>
+          </label>
+          <label style="font-size:12px;">サイズ N
+            <input type="number" id="rbSizeInput" class="save-modal-input" value="8" min="1" max="2000">
+          </label>
+          <label style="font-size:12px;">最小値 L
+            <input type="number" id="rbMinInput" class="save-modal-input" value="1">
+          </label>
+          <label style="font-size:12px;">最大値 R
+            <input type="number" id="rbMaxInput" class="save-modal-input" value="100">
+          </label>
+        </div>
+        <textarea id="rbPreviewTextarea" spellcheck="false" style="min-height:130px;font-family:var(--mono);font-size:12px;" readonly></textarea>
+      </div>
+      <div class="save-modal-actions" style="justify-content:space-between;">
+        <button type="button" id="rbGenerateBtn" class="btn btn-mini">再生成</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="rbApplyCurrentBtn" class="btn btn-mini">現在ケースへ反映</button>
+          <button type="button" id="rbAddNewCaseBtn" class="btn btn-mini btn-run">新規ケース追加</button>
+        </div>
       </div>
     </div>
   </div>
@@ -18667,6 +19040,692 @@ int main() {
   renderSnippetList();
   renderStressSavedList();
   renderHistoryPane();
+
+
+  // =========================================================================
+  // 9. Phase 1: PWA/SW, Narrow Drawer UX, Bottom-Sheet, Status Bar, WCAG
+  // =========================================================================
+
+  // --- F5: Offline Service Worker (GitHub Pages compatible) ---
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    try {
+      const swCode = `
+        const CACHE_NAME = "kcompiler-offline-v1";
+        self.addEventListener("install", (e) => { self.skipWaiting(); });
+        self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
+        self.addEventListener("fetch", (e) => {
+          const url = new URL(e.request.url);
+          if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
+          e.respondWith(
+            fetch(e.request).then((res) => {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
+              return res;
+            }).catch(() => caches.match(e.request))
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    } catch {}
+  }
+
+  // --- UI 1: Narrow drawer backdrop + auto-close on narrow viewport ---
+  const drawerBackdrop = document.getElementById("drawerBackdrop");
+  function syncDrawerBackdrop() {
+    if (!drawerBackdrop || !el.sideDrawer) return;
+    const isNarrow = window.innerWidth <= 760;
+    const isOpen = el.sideDrawer.classList.contains("open");
+    drawerBackdrop.classList.toggle("open", isNarrow && isOpen);
+  }
+  if (drawerBackdrop) {
+    drawerBackdrop.addEventListener("click", () => {
+      setDrawerOpen(false);
+      syncDrawerBackdrop();
+    });
+  }
+  window.addEventListener("resize", syncDrawerBackdrop);
+  if (window.innerWidth <= 760) {
+    setDrawerOpen(false);
+  }
+  syncDrawerBackdrop();
+
+  // Bottom-sheet height presets
+  document.querySelectorAll("[data-dock-sheet]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.dockSheet;
+      document.querySelectorAll("[data-dock-sheet]").forEach(b => b.classList.toggle("active", b === btn));
+      if (!el.bottomDock) return;
+      if (mode === "min") el.bottomDock.style.height = "140px";
+      else if (mode === "max") el.bottomDock.style.height = `${Math.round((window.innerHeight / (pageZoom || 1)) * 0.62)}px`;
+      else el.bottomDock.style.height = "";
+    });
+  });
+
+  // --- UI 2: Status Bar updater ---
+  function updateEditorStatusBar() {
+    if (!el.codeEditor) return;
+    const val = el.codeEditor.value || "";
+    const pos = el.codeEditor.selectionStart || 0;
+    const end = el.codeEditor.selectionEnd || 0;
+    const before = val.slice(0, pos);
+    const lines = before.split("\n");
+    const ln = lines.length;
+    const col = lines[lines.length - 1].length + 1;
+
+    const posEl = document.getElementById("statusCursorPos");
+    if (posEl) posEl.textContent = `Ln ${ln}, Col ${col}`;
+
+    const selEl = document.getElementById("statusSelection");
+    if (selEl) {
+      if (end > pos) {
+        selEl.style.display = "inline-flex";
+        selEl.textContent = `(${end - pos} 選択)`;
+      } else {
+        selEl.style.display = "none";
+      }
+    }
+
+    const eolEl = document.getElementById("statusEolBtn");
+    if (eolEl) eolEl.textContent = val.includes("\r\n") ? "CRLF" : "LF";
+
+    const langEl = document.getElementById("statusLangBtn");
+    if (langEl && el.langSelect) {
+      const opt = el.langSelect.options[el.langSelect.selectedIndex];
+      langEl.textContent = opt ? opt.textContent.replace(/\s*\(.*?\)/g, "") : el.langSelect.value;
+    }
+
+    const optEl = document.getElementById("statusOptBtn");
+    if (optEl && el.optSelect) optEl.textContent = el.optSelect.value;
+
+    const diagEl = document.getElementById("statusDiagBtn");
+    if (diagEl) {
+      const diags = getActiveTabDiagnostics() || [];
+      const errN = diags.filter(d => d.severity === "error").length;
+      const warnN = diags.filter(d => d.severity === "warning").length;
+      diagEl.textContent = `E:${errN} W:${warnN}`;
+    }
+  }
+
+  if (el.codeEditor) {
+    ["input", "click", "keyup", "select"].forEach(ev => {
+      el.codeEditor.addEventListener(ev, updateEditorStatusBar);
+    });
+  }
+  el.langSelect?.addEventListener("change", updateEditorStatusBar);
+  el.optSelect?.addEventListener("change", updateEditorStatusBar);
+  document.getElementById("statusDiagBtn")?.addEventListener("click", () => switchDockTab("compilerPane"));
+  document.getElementById("statusLangBtn")?.addEventListener("click", () => openCommandPalette());
+  document.getElementById("statusOptBtn")?.addEventListener("click", () => openCommandPalette());
+  updateEditorStatusBar();
+
+  // --- UI 5: WCAG contrast helper ---
+  function getRelativeLuminance(hex) {
+    const clean = String(hex || "").replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 0;
+    const [r, g, b] = [0, 2, 4].map(i => {
+      const v = parseInt(clean.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrastTextForBg(hex) {
+    return getRelativeLuminance(hex) > 0.34 ? "#090d16" : "#ffffff";
+  }
+
+
+  // =========================================================================
+  // 10. Phase 2: Outline (Ctrl+Shift+O), Breadcrumb, Heatmap, Advanced Edit
+  // =========================================================================
+
+  function extractCodeSymbols(code, lang = "gnu++20") {
+    const lines = String(code ?? "").replace(/\r\n/g, "\n").split("\n");
+    const syms = [];
+    if (isHtmlLang(lang)) {
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        const idM = l.match(/id\s*=\s*["']([^"']+)["']/);
+        if (idM) syms.push({ line: i + 1, kind: "id", name: `#${idM[1]}` });
+        const fnM = l.match(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/);
+        if (fnM) syms.push({ line: i + 1, kind: "fn", name: `${fnM[1]}()` });
+        const cssM = l.match(/^\s*([.#][A-Za-z_-][\w-]*)\s*\{/);
+        if (cssM) syms.push({ line: i + 1, kind: "css", name: cssM[1] });
+      }
+      return syms;
+    }
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      const t = l.trim();
+      if (!t) continue;
+      const todoM = t.match(/^\/\/\s*(TODO|FIXME|NOTE)\s*:?\s*(.*)$/i);
+      if (todoM) {
+        syms.push({ line: i + 1, kind: todoM[1].toUpperCase(), name: todoM[2] || todoM[1] });
+        continue;
+      }
+      if (t.startsWith("//")) continue;
+      const defM = t.match(/^#\s*define\s+([A-Za-z_]\w*)/);
+      if (defM) {
+        syms.push({ line: i + 1, kind: "macro", name: `#define ${defM[1]}` });
+        continue;
+      }
+      const stM = t.match(/^(?:template\s*<[^>]*>\s*)?(struct|class)\s+([A-Za-z_]\w*)/);
+      if (stM && !t.endsWith(";")) {
+        syms.push({ line: i + 1, kind: stM[1], name: stM[2] });
+        continue;
+      }
+      const fnM = l.match(/^(?:[A-Za-z_][\w:<>*&\s]+?)\s+([A-Za-z_]\w*)\s*\([^;]*\)\s*(?:const\s*)?\{?\s*$/);
+      if (fnM && !/^(if|for|while|switch|catch|return|else)\b/.test(fnM[1]) && !t.endsWith(";")) {
+        syms.push({ line: i + 1, kind: "fn", name: `${fnM[1]}()` });
+      }
+    }
+    return syms;
+  }
+
+  function updateBreadcrumb() {
+    const tab = getActiveTab();
+    const tabEl = document.getElementById("bcTabName");
+    const symBtn = document.getElementById("bcSymbolBtn");
+    if (tabEl && tab) tabEl.textContent = tab.name;
+    if (!symBtn || !el.codeEditor) return;
+    const pos = el.codeEditor.selectionStart || 0;
+    const curLine = (el.codeEditor.value || "").slice(0, pos).split("\n").length;
+    const syms = extractCodeSymbols(el.codeEditor.value || "", getActiveLang());
+    let activeSym = null;
+    for (const s of syms) {
+      if (s.line <= curLine && (s.kind === "fn" || s.kind === "struct" || s.kind === "class")) activeSym = s;
+    }
+    symBtn.textContent = activeSym ? activeSym.name : "(トップレベル)";
+  }
+
+  function updateEditorHeatmap() {
+    const mapEl = document.getElementById("editorHeatmap");
+    if (!mapEl || !el.codeEditor) return;
+    const totalLines = Math.max(1, (el.codeEditor.value || "").split("\n").length);
+    const diags = getActiveTabDiagnostics() || [];
+    const ticks = [];
+    for (const d of diags) {
+      const pct = Math.min(98, Math.max(0, ((d.line - 1) / totalLines) * 100));
+      const cls = d.severity === "error" ? "err" : "warn";
+      ticks.push(`<div class="heatmap-tick ${cls}" style="top:${pct.toFixed(2)}%"></div>`);
+    }
+    mapEl.innerHTML = ticks.join("");
+  }
+
+  if (el.codeEditor) {
+    ["input", "click", "keyup"].forEach(ev => {
+      el.codeEditor.addEventListener(ev, () => {
+        updateBreadcrumb();
+        updateEditorHeatmap();
+      });
+    });
+  }
+  updateBreadcrumb();
+  updateEditorHeatmap();
+
+  document.getElementById("bcFormatBtn")?.addEventListener("click", applyFormatActiveCode);
+  document.getElementById("bcPreCheckBtn")?.addEventListener("click", openPreSubmitModal);
+  document.getElementById("bcHeatmapBtn")?.addEventListener("click", () => {
+    document.body.classList.toggle("heatmap-off");
+  });
+
+  // Outline Modal
+  let outlineFiltered = [];
+  let outlineIdx = 0;
+  function renderOutlineModal() {
+    const input = document.getElementById("outlineSearchInput");
+    const listEl = document.getElementById("outlineList");
+    const cntEl = document.getElementById("outlineCount");
+    if (!input || !listEl) return;
+    const q = (input.value || "").trim().toLowerCase();
+    const syms = extractCodeSymbols(el.codeEditor?.value || "", getActiveLang());
+    outlineFiltered = q ? syms.filter(s => (`${s.kind} ${s.name}`).toLowerCase().includes(q)) : syms;
+    outlineIdx = Math.min(outlineIdx, Math.max(0, outlineFiltered.length - 1));
+    if (cntEl) cntEl.textContent = `${outlineFiltered.length} 件`;
+    if (!outlineFiltered.length) {
+      listEl.innerHTML = `<div class="empty-state-rich"><div class="empty-state-icon">@</div><div class="empty-state-title">シンボルが見つかりません</div></div>`;
+      return;
+    }
+    listEl.innerHTML = outlineFiltered.map((s, idx) => `
+      <button type="button" class="cmd-item${idx === outlineIdx ? " active" : ""}" data-outline-idx="${idx}">
+        <span class="cmd-item-main"><span class="cmd-item-cat">${escapeHtml(s.kind)}</span><span class="cmd-item-label">${escapeHtml(s.name)}</span></span>
+        <span class="cmd-kbd">L${s.line}</span>
+      </button>
+    `).join("");
+  }
+  function openOutlineModal() {
+    const m = document.getElementById("outlineModal");
+    const inp = document.getElementById("outlineSearchInput");
+    if (!m || !inp) return;
+    m.classList.add("open");
+    m.setAttribute("aria-hidden", "false");
+    inp.value = "";
+    outlineIdx = 0;
+    renderOutlineModal();
+    inp.focus();
+  }
+  function closeOutlineModal() {
+    const m = document.getElementById("outlineModal");
+    if (!m) return;
+    m.classList.remove("open");
+    m.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("bcSymbolBtn")?.addEventListener("click", openOutlineModal);
+  document.getElementById("bcOutlineBtn")?.addEventListener("click", openOutlineModal);
+  document.getElementById("closeOutlineModalBtn")?.addEventListener("click", closeOutlineModal);
+  document.getElementById("outlineModal")?.addEventListener("mousedown", (e) => {
+    if (e.target.id === "outlineModal") closeOutlineModal();
+  });
+  document.getElementById("outlineSearchInput")?.addEventListener("input", () => { outlineIdx = 0; renderOutlineModal(); });
+  document.getElementById("outlineSearchInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); if (outlineFiltered.length) { outlineIdx = (outlineIdx + 1) % outlineFiltered.length; renderOutlineModal(); } }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (outlineFiltered.length) { outlineIdx = (outlineIdx - 1 + outlineFiltered.length) % outlineFiltered.length; renderOutlineModal(); } }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      const s = outlineFiltered[outlineIdx];
+      if (s) { closeOutlineModal(); jumpToEditorLocation(s.line, 1); }
+    }
+  });
+  document.getElementById("outlineList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-outline-idx]");
+    if (!btn) return;
+    const s = outlineFiltered[Number(btn.dataset.outlineIdx)];
+    if (s) { closeOutlineModal(); jumpToEditorLocation(s.line, 1); }
+  });
+
+  // Advanced Editor Shortcuts: Alt+Up/Down (move line), Alt+Shift+Up/Down (dup line), Ctrl+Shift+O (outline)
+  if (el.codeEditor) {
+    el.codeEditor.addEventListener("keydown", (e) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault();
+        const val = el.codeEditor.value;
+        const pos = el.codeEditor.selectionStart;
+        const lines = val.split("\n");
+        const curIdx = val.slice(0, pos).split("\n").length - 1;
+        if (e.shiftKey) {
+          lines.splice(curIdx + 1, 0, lines[curIdx]);
+          el.codeEditor.value = lines.join("\n");
+          const nextPos = e.key === "ArrowDown" ? pos + lines[curIdx].length + 1 : pos;
+          el.codeEditor.setSelectionRange(nextPos, nextPos);
+        } else {
+          const targetIdx = e.key === "ArrowUp" ? curIdx - 1 : curIdx + 1;
+          if (targetIdx < 0 || targetIdx >= lines.length) return;
+          const tmp = lines[curIdx];
+          lines[curIdx] = lines[targetIdx];
+          lines[targetIdx] = tmp;
+          el.codeEditor.value = lines.join("\n");
+          const delta = e.key === "ArrowUp" ? -(lines[curIdx].length + 1) : (lines[curIdx].length + 1);
+          const nextPos = Math.max(0, Math.min(el.codeEditor.value.length, pos + delta));
+          el.codeEditor.setSelectionRange(nextPos, nextPos);
+        }
+        const tab = getActiveTab();
+        if (tab) { tab.code = el.codeEditor.value; saveWorkspace(); }
+        updateLineNumbers();
+        updateEditorStatusBar();
+      }
+    });
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "o") {
+      e.preventDefault();
+      openOutlineModal();
+      return;
+    }
+    if (e.key === "Escape") {
+      const om = document.getElementById("outlineModal");
+      if (om && om.classList.contains("open")) { e.preventDefault(); closeOutlineModal(); }
+    }
+  });
+
+
+  // =========================================================================
+  // 11. Phase 3: Execution Profiles, Batch Cases, Random Input Builder, Smart Judge
+  // =========================================================================
+
+  // --- F7: Execution Profiles ---
+  const profileSelect = document.getElementById("profileSelect");
+  function applyExecutionProfile(prof) {
+    if (prof === "atcoder") {
+      if (el.langSelect) { el.langSelect.value = "gnu++23"; el.langSelect.dispatchEvent(new Event("change")); }
+      if (el.optSelect) { el.optSelect.value = "-O2"; el.optSelect.dispatchEvent(new Event("change")); }
+      applyDlocal(false);
+      applySanitize(false);
+      showToast("✓ プロファイル: AtCoder (C++23 / -O2)", "success");
+    } else if (prof === "debug") {
+      if (el.optSelect) { el.optSelect.value = "-O0"; el.optSelect.dispatchEvent(new Event("change")); }
+      applyDlocal(true);
+      applySanitize(true);
+      showToast("✓ プロファイル: デバッグ (-O0 / ASan / LOCAL)", "success");
+    } else if (prof === "fast") {
+      if (el.optSelect) { el.optSelect.value = "-O3"; el.optSelect.dispatchEvent(new Event("change")); }
+      applyDlocal(false);
+      applySanitize(false);
+      showToast("✓ プロファイル: 定数倍計測 (-O3)", "success");
+    }
+    updateEditorStatusBar();
+  }
+  if (profileSelect) {
+    profileSelect.addEventListener("change", () => {
+      if (profileSelect.value !== "custom") applyExecutionProfile(profileSelect.value);
+    });
+  }
+
+  // --- F9: Smart Compare helper (unordered / yesno) ---
+  function compareOutputsSmart(actual, expected, mode) {
+    if (mode === "unordered") {
+      const a = String(actual ?? "").trim().split(/\s+/).filter(Boolean).sort();
+      const b = String(expected ?? "").trim().split(/\s+/).filter(Boolean).sort();
+      const ok = a.length === b.length && a.every((v, i) => v === b[i]);
+      return { ok, detail: ok ? "順不同一致" : `順不同不一致 (${a.length} vs ${b.length} tokens)` };
+    }
+    if (mode === "yesno") {
+      const norm = (t) => String(t ?? "").trim().split(/\s+/).filter(Boolean).map(x => x.toLowerCase());
+      const a = norm(actual);
+      const b = norm(expected);
+      const ok = a.length === b.length && a.every((v, i) => v === b[i]);
+      return { ok, detail: ok ? "大文字小文字無視で一致" : "不一致" };
+    }
+    return compareOutputs(actual, expected, mode);
+  }
+
+  // --- F2: Batch Case Parser ---
+  function parseBatchCasesText(raw) {
+    const text = String(raw ?? "").trim();
+    if (!text) return [];
+    if (text.startsWith("[")) {
+      const arr = JSON.parse(text);
+      if (Array.isArray(arr)) {
+        return arr.map((x, i) => ({
+          name: String(x.name || `Case ${i + 1}`),
+          input: String(x.input ?? ""),
+          expected: String(x.expected ?? "")
+        }));
+      }
+    }
+    const blocks = text.split(/\n\s*---+\s*\n/);
+    const out = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const blk = blocks[i].trim();
+      if (!blk) continue;
+      const m = blk.match(/(?:入力(?:例)?\s*\d*[:：]?\s*\n)([\s\S]*?)(?:\n出力(?:例)?\s*\d*[:：]?\s*\n)([\s\S]*)$/);
+      if (m) {
+        out.push({ name: `Batch ${out.length + 1}`, input: m[1].trim() + "\n", expected: m[2].trim() + "\n" });
+      } else {
+        out.push({ name: `Batch ${out.length + 1}`, input: blk + "\n", expected: "" });
+      }
+    }
+    return out;
+  }
+
+  function openBatchCaseModal() {
+    const m = document.getElementById("batchCaseModal");
+    if (!m) return;
+    m.classList.add("open");
+    m.setAttribute("aria-hidden", "false");
+    document.getElementById("batchCaseTextarea")?.focus();
+  }
+  function closeBatchCaseModal() {
+    const m = document.getElementById("batchCaseModal");
+    if (!m) return;
+    m.classList.remove("open");
+    m.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("batchCaseBtn")?.addEventListener("click", openBatchCaseModal);
+  document.getElementById("closeBatchCaseModalBtn")?.addEventListener("click", closeBatchCaseModal);
+  document.getElementById("cancelBatchCaseModalBtn")?.addEventListener("click", closeBatchCaseModal);
+  document.getElementById("exportCasesJsonBtn")?.addEventListener("click", () => {
+    const tab = getActiveTab();
+    if (!tab) return;
+    const json = JSON.stringify(tab.cases.map(c => ({ name: c.name, input: c.input, expected: c.expected })), null, 2);
+    copyTextToClipboard(json);
+    showToast("✓ テストケース JSON をコピーしました", "success");
+  });
+  document.getElementById("applyBatchCaseBtn")?.addEventListener("click", () => {
+    try {
+      const parsed = parseBatchCasesText(document.getElementById("batchCaseTextarea")?.value || "");
+      if (!parsed.length) { showToast("登録できるケースが見つかりません", "warn"); return; }
+      for (const c of parsed) addNewCase(c.name, c.input, c.expected);
+      closeBatchCaseModal();
+      showToast(`✓ ${parsed.length} 件のケースを一括登録しました`, "success");
+    } catch (err) {
+      showToast(`一括登録エラー: ${err.message}`, "error");
+    }
+  });
+
+  // --- F4: Random Input Builder ---
+  function generateRandomInput(type, n, minV, maxV) {
+    const N = Math.max(1, Math.min(2000, Number(n) || 8));
+    const L = Number.isFinite(Number(minV)) ? Number(minV) : 1;
+    const R = Math.max(L, Number.isFinite(Number(maxV)) ? Number(maxV) : 100);
+    const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    if (type === "perm") {
+      const arr = Array.from({ length: N }, (_, i) => i + 1);
+      for (let i = N - 1; i > 0; i--) {
+        const j = rnd(0, i);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return `${N}\n${arr.join(" ")}\n`;
+    }
+    if (type === "tree") {
+      const lines = [String(N)];
+      for (let i = 2; i <= N; i++) {
+        lines.push(`${rnd(1, i - 1)} ${i}`);
+      }
+      return lines.join("\n") + "\n";
+    }
+    if (type === "string") {
+      let str = "";
+      for (let i = 0; i < N; i++) str += String.fromCharCode(97 + rnd(0, 25));
+      return `${N}\n${str}\n`;
+    }
+    const arr = Array.from({ length: N }, () => rnd(L, R));
+    return `${N}\n${arr.join(" ")}\n`;
+  }
+
+  function refreshRandomBuilderPreview() {
+    const t = document.getElementById("rbTypeSelect")?.value || "array";
+    const n = document.getElementById("rbSizeInput")?.value || 8;
+    const l = document.getElementById("rbMinInput")?.value || 1;
+    const r = document.getElementById("rbMaxInput")?.value || 100;
+    const out = generateRandomInput(t, n, l, r);
+    const ta = document.getElementById("rbPreviewTextarea");
+    if (ta) ta.value = out;
+    return out;
+  }
+  function openRandomBuilderModal() {
+    const m = document.getElementById("randomBuilderModal");
+    if (!m) return;
+    refreshRandomBuilderPreview();
+    m.classList.add("open");
+    m.setAttribute("aria-hidden", "false");
+  }
+  function closeRandomBuilderModal() {
+    const m = document.getElementById("randomBuilderModal");
+    if (!m) return;
+    m.classList.remove("open");
+    m.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("randomBuilderBtn")?.addEventListener("click", openRandomBuilderModal);
+  document.getElementById("closeRandomBuilderBtn")?.addEventListener("click", closeRandomBuilderModal);
+  document.getElementById("rbGenerateBtn")?.addEventListener("click", refreshRandomBuilderPreview);
+  ["rbTypeSelect", "rbSizeInput", "rbMinInput", "rbMaxInput"].forEach(id => {
+    document.getElementById(id)?.addEventListener("change", refreshRandomBuilderPreview);
+  });
+  document.getElementById("rbApplyCurrentBtn")?.addEventListener("click", () => {
+    const txt = document.getElementById("rbPreviewTextarea")?.value || "";
+    const tc = getActiveCase();
+    if (tc) { tc.input = txt; saveWorkspace(); }
+    if (el.stdinInput) el.stdinInput.value = txt;
+    if (el.expectedStdinMirror) el.expectedStdinMirror.value = txt;
+    closeRandomBuilderModal();
+    showToast("✓ 現在のケースへ入力を反映しました", "success");
+  });
+  document.getElementById("rbAddNewCaseBtn")?.addEventListener("click", () => {
+    const txt = document.getElementById("rbPreviewTextarea")?.value || "";
+    addNewCase("Random", txt, "");
+    closeRandomBuilderModal();
+    showToast("✓ 新規ケースとして追加しました", "success");
+  });
+
+
+  // =========================================================================
+  // 12. Phase 4: HTML Responsive Frame, Vim Mode, Shortcut Cheatsheet
+  // =========================================================================
+
+  // --- F8: HTML Responsive Viewport Width ---
+  const htmlViewportSelect = document.getElementById("htmlViewportSelect");
+  if (htmlViewportSelect) {
+    htmlViewportSelect.addEventListener("change", () => {
+      const wrap = document.getElementById("htmlPreviewFrameWrap");
+      const frame = document.getElementById("htmlPreviewFrame");
+      if (!wrap || !frame) return;
+      const v = htmlViewportSelect.value;
+      if (v === "full") {
+        frame.style.width = "100%";
+        frame.style.margin = "";
+        frame.style.borderLeft = "";
+        frame.style.borderRight = "";
+      } else {
+        frame.style.width = `${v}px`;
+        frame.style.margin = "0 auto";
+        frame.style.borderLeft = "1px solid var(--border)";
+        frame.style.borderRight = "1px solid var(--border)";
+      }
+    });
+  }
+
+  // --- F6: Vim Keybinding Mode (Opt-in) ---
+  const KEYBIND_MODE_KEY = "kcompiler_keybind_mode_v1";
+  const keybindModeSelect = document.getElementById("keybindModeSelect");
+  let keybindMode = (() => {
+    try { return localStorage.getItem(KEYBIND_MODE_KEY) === "vim" ? "vim" : "default"; } catch { return "default"; }
+  })();
+  let vimState = "NORMAL"; // NORMAL | INSERT
+  let vimPending = "";
+  let vimYankLine = "";
+
+  function updateVimBadge() {
+    const badge = document.getElementById("statusVimMode");
+    if (!badge) return;
+    if (keybindMode === "vim") {
+      badge.style.display = "inline-flex";
+      badge.textContent = vimState;
+    } else {
+      badge.style.display = "none";
+    }
+  }
+  if (keybindModeSelect) {
+    keybindModeSelect.value = keybindMode;
+    keybindModeSelect.addEventListener("change", () => {
+      keybindMode = keybindModeSelect.value === "vim" ? "vim" : "default";
+      vimState = "NORMAL";
+      try { localStorage.setItem(KEYBIND_MODE_KEY, keybindMode); } catch {}
+      updateVimBadge();
+      showToast(`キーバインド: ${keybindMode === "vim" ? "Vim モード" : "Default"}`, "info");
+    });
+  }
+  updateVimBadge();
+
+  if (el.codeEditor) {
+    el.codeEditor.addEventListener("keydown", (e) => {
+      if (keybindMode !== "vim") return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (vimState === "INSERT") {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          vimState = "NORMAL";
+          vimPending = "";
+          updateVimBadge();
+        }
+        return;
+      }
+      // NORMAL mode
+      const val = el.codeEditor.value;
+      const pos = el.codeEditor.selectionStart || 0;
+      const k = e.key;
+      if (["i", "a", "o", "I", "A", "h", "j", "k", "l", "0", "$", "w", "b", "d", "y", "p", "x", "/"].includes(k)) {
+        e.preventDefault();
+      } else {
+        return;
+      }
+      if (k === "i") { vimState = "INSERT"; updateVimBadge(); return; }
+      if (k === "a") {
+        el.codeEditor.setSelectionRange(Math.min(val.length, pos + 1), Math.min(val.length, pos + 1));
+        vimState = "INSERT"; updateVimBadge(); return;
+      }
+      if (k === "o") {
+        const nl = val.indexOf("\n", pos);
+        const insPos = nl === -1 ? val.length : nl;
+        el.codeEditor.value = val.slice(0, insPos) + "\n" + val.slice(insPos);
+        el.codeEditor.setSelectionRange(insPos + 1, insPos + 1);
+        vimState = "INSERT"; updateVimBadge(); updateLineNumbers(); return;
+      }
+      if (k === "h") { const np = Math.max(0, pos - 1); el.codeEditor.setSelectionRange(np, np); }
+      else if (k === "l") { const np = Math.min(val.length, pos + 1); el.codeEditor.setSelectionRange(np, np); }
+      else if (k === "0") {
+        const ls = val.lastIndexOf("\n", pos - 1) + 1;
+        el.codeEditor.setSelectionRange(ls, ls);
+      } else if (k === "$") {
+        const le = val.indexOf("\n", pos);
+        const np = le === -1 ? val.length : le;
+        el.codeEditor.setSelectionRange(np, np);
+      } else if (k === "j" || k === "k") {
+        const lines = val.split("\n");
+        const before = val.slice(0, pos).split("\n");
+        const curLn = before.length - 1;
+        const curCol = before[before.length - 1].length;
+        const nextLn = k === "j" ? Math.min(lines.length - 1, curLn + 1) : Math.max(0, curLn - 1);
+        let off = 0;
+        for (let i = 0; i < nextLn; i++) off += lines[i].length + 1;
+        off += Math.min(lines[nextLn].length, curCol);
+        el.codeEditor.setSelectionRange(off, off);
+      } else if (k === "w") {
+        const m = val.slice(pos + 1).search(/\b\w/);
+        if (m !== -1) el.codeEditor.setSelectionRange(pos + 1 + m, pos + 1 + m);
+      } else if (k === "b") {
+        const sub = val.slice(0, pos);
+        const m = sub.match(/\w+\W*$/);
+        if (m) el.codeEditor.setSelectionRange(pos - m[0].length, pos - m[0].length);
+      } else if (k === "x") {
+        if (pos < val.length && val[pos] !== "\n") {
+          el.codeEditor.value = val.slice(0, pos) + val.slice(pos + 1);
+          el.codeEditor.setSelectionRange(pos, pos);
+          updateLineNumbers();
+        }
+      } else if (k === "/") {
+        openFindBar();
+      } else if (k === "d") {
+        if (vimPending === "d") {
+          const lines = val.split("\n");
+          const curLn = val.slice(0, pos).split("\n").length - 1;
+          vimYankLine = lines[curLn] || "";
+          lines.splice(curLn, 1);
+          el.codeEditor.value = lines.join("\n");
+          updateLineNumbers();
+          vimPending = "";
+        } else { vimPending = "d"; }
+        return;
+      } else if (k === "y") {
+        if (vimPending === "y") {
+          const lines = val.split("\n");
+          const curLn = val.slice(0, pos).split("\n").length - 1;
+          vimYankLine = lines[curLn] || "";
+          showToast("1 行ヤンクしました", "info", 1400);
+          vimPending = "";
+        } else { vimPending = "y"; }
+        return;
+      } else if (k === "p" && vimYankLine) {
+        const nl = val.indexOf("\n", pos);
+        const insPos = nl === -1 ? val.length : nl + 1;
+        el.codeEditor.value = val.slice(0, insPos) + vimYankLine + "\n" + val.slice(insPos);
+        updateLineNumbers();
+      }
+      vimPending = "";
+      updateEditorStatusBar();
+    });
+  }
 
   initToolbarOverflowObservers();
   syncAllToolbarOverflows(true);
