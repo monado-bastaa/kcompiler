@@ -15113,16 +15113,19 @@ int main() {
   function resetAllUiColorsForCurrentTheme() {
     const beforeSnap = captureUiColorSnapshot();
     const pt = getCurrentPageTheme();
-    uiColorOverrides[pt] = {};
+    uiColorOverrides = { dark: {}, light: {}, neon: {} };
     pushUiColorUndoSnapshot(beforeSnap);
-    saveUiColorOverrides();
+    try { localStorage.removeItem(UI_COLORS_STORAGE_KEY); } catch {}
+    for (const token of UI_COLOR_TOKENS) {
+      const targetEl = token.target === "editor" ? el.editorWrap : document.body;
+      if (targetEl) targetEl.style.removeProperty(token.varName);
+    }
     applyUiColorOverrides();
     const parsed = parseCssColor(getEffectiveTokenColor(uiColorActiveVar, pt));
     if (parsed) setPickerFromRgba(parsed, false);
     renderColorPicker(false);
     renderUiColorTokenList();
-    const label = pt === "light" ? "ライト" : (pt === "neon" ? "ネオン" : "ダーク");
-    showToast(`${label}テーマのUIカラーを初期化しました`);
+    showToast("全テーマのUIカラーをすべて初期化しました");
   }
 
   function applyUiColorPreset(presetId) {
