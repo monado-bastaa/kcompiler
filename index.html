@@ -6481,7 +6481,8 @@ body[data-page-theme="neon"] .hist-compare-card {
       </div>
       <div class="ui-color-target-btns">
         <button type="button" id="uiColorUndoBtn" class="btn btn-mini btn-ghost" disabled title="1つ前の色に戻す (Ctrl+Z)" aria-label="1つ前の色に戻す">↶</button>
-        <button type="button" id="uiColorTargetResetBtn" class="btn btn-mini btn-ghost" title="この色のみ初期値に戻す">↺ リセット</button>
+        <button type="button" id="uiColorTargetResetBtn" class="btn btn-mini btn-ghost" style="display:none" title="この色のみ初期値に戻す" aria-hidden="true">↺</button>
+        <button type="button" id="uiColorResetAllBtn" class="btn btn-mini btn-ghost" title="全テーマのUIカラーをすべて初期値に戻す">初期値に戻す</button>
         <button type="button" id="uiCpCopyBtn" class="btn btn-mini" title="現在のカラーコードをコピー">コピー</button>
       </div>
     </div>
@@ -6580,7 +6581,6 @@ body[data-page-theme="neon"] .hist-compare-card {
         <button type="button" id="uiColorExportBtn" class="btn btn-mini" title="現在のテーマのカラー設定JSONをコピー">JSONコピー</button>
         <button type="button" id="uiColorImportBtn" class="btn btn-mini" title="JSONテキストからカラー設定を読込">JSON読込</button>
       </div>
-      <button type="button" id="uiColorResetAllBtn" class="btn btn-mini btn-ghost" title="現在編集中のテーマ色をすべて初期値に戻す">初期値に戻す</button>
     </div>
   </aside>
 
