@@ -3600,6 +3600,38 @@ body[data-page-theme="neon"] .overflow-popover {
   display: flex;
 }
 
+/* Keep the UI color customizer isolated from user-edited theme variables
+   so setting all colors to black/white never hides Reset/Undo/Close controls. */
+#uiColorPanel {
+  --bg-canvas: #0b1016;
+  --bg-surface: #111822;
+  --bg-elev: #182230;
+  --bg-tabbar: #0e141c;
+  --bg-card: #151e2b;
+  --border: #2d3d52;
+  --text: #f1f5f9;
+  --text-dim: #94a3b8;
+  --cyan: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.16);
+  --accent-border: #22d3ee;
+  --brand-bg: #0ea5e9;
+  --btn-run-bg: #059669;
+  --blue: #38bdf8;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --purple: #a855f7;
+  --red: #f43f5e;
+  --neon-start: #22d3ee;
+  --neon-mid: #38bdf8;
+  --neon-end: #10b981;
+  --neon-glow: rgba(34, 211, 238, 0.25);
+  --glass-bg: rgba(17, 24, 34, 0.96);
+  --glass-border: #2d3d52;
+  background: #111822;
+  color: #f1f5f9;
+  border-color: #2d3d52;
+}
+
 .ui-color-panel-head {
   display: flex;
   align-items: center;
