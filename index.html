@@ -14981,7 +14981,8 @@ int main() {
         resetBtn.className = "ui-color-row-reset";
         resetBtn.textContent = "↺";
         resetBtn.title = `${token.label} を初期値に戻す`;
-        resetBtn.style.opacity = modified ? "1" : "0.55";
+        resetBtn.style.color = "#ffffff";
+        resetBtn.style.opacity = "1";
         resetBtn.style.visibility = "visible";
         resetBtn.addEventListener("click", (e) => {
           e.stopPropagation();
