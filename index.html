@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#040907">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%2303fca9%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%2306b6d4%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23040907%22/%3E%3Cpath d=%22M18 18v28M18 32l14-14M24 32l14 14M44 22l6 10-6 10%22 stroke=%22url(%23g)%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 fill=%22none%22/%3E%3C/svg%3E">
   <link rel="manifest" id="appManifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22KCompiler%22%2C%22short_name%22%3A%22KCompiler%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23040907%22%7D">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
 :root,
 body[data-page-theme="dark"] {
@@ -36,6 +39,8 @@ body[data-page-theme="dark"] {
   --neon-end: #10b981;
   --neon-glow: rgba(3, 252, 169, 0.22);
   --mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-display-font: var(--ui-font);
 }
 
 body[data-page-theme="light"] {
@@ -218,6 +223,119 @@ body[data-page-theme="neon"] #toastNotice {
     linear-gradient(var(--bg-elev), var(--bg-elev)) padding-box,
     linear-gradient(90deg, var(--neon-start), var(--neon-mid), var(--neon-end)) border-box;
   box-shadow: 0 6px 20px var(--neon-glow);
+}
+
+
+body[data-page-theme="astral"] {
+  --bg-canvas: #0d1224;
+  --bg-surface: #151c36;
+  --bg-elev: #202a4d;
+  --bg-tabbar: #10162b;
+  --bg-card: #192240;
+  --border: #3d4b78;
+  --text: #fbf6e9;
+  --text-dim: #c8bce0;
+  --cyan: #eac87a;
+  --accent-soft: rgba(234, 200, 122, 0.18);
+  --accent-border: #eac87a;
+  --brand-bg: #b88b3a;
+  --btn-run-bg: #c49540;
+  --blue: #7eb6ff;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --orange: #fb923c;
+  --purple: #c084fc;
+  --red: #fb7185;
+  --rose: #f43f5e;
+  --neon-start: #eac87a;
+  --neon-mid: #7eb6ff;
+  --neon-end: #c084fc;
+  --neon-glow: rgba(234, 200, 122, 0.28);
+  color-scheme: dark;
+}
+
+body[data-page-theme="monolith"] {
+  --bg-canvas: #080b10;
+  --bg-surface: #0e131b;
+  --bg-elev: #17202c;
+  --bg-tabbar: #0b0f16;
+  --bg-card: #121923;
+  --border: #2a394a;
+  --text: #eef6fa;
+  --text-dim: #93aab8;
+  --cyan: #4fd1c5;
+  --accent-soft: rgba(79, 209, 197, 0.16);
+  --accent-border: #4fd1c5;
+  --brand-bg: #0d9488;
+  --btn-run-bg: #0f766e;
+  --blue: #38bdf8;
+  --green: #10b981;
+  --amber: #eab308;
+  --orange: #f97316;
+  --purple: #a78bfa;
+  --red: #f43f5e;
+  --rose: #fb7185;
+  --neon-start: #4fd1c5;
+  --neon-mid: #38bdf8;
+  --neon-end: #94a3b8;
+  --neon-glow: rgba(79, 209, 197, 0.24);
+  color-scheme: dark;
+}
+
+body[data-page-theme="industrial"] {
+  --bg-canvas: #0f1012;
+  --bg-surface: #17181c;
+  --bg-elev: #24262c;
+  --bg-tabbar: #131417;
+  --bg-card: #1d1f24;
+  --border: #383b44;
+  --text: #f4f4f0;
+  --text-dim: #a6a8b0;
+  --cyan: #facc15;
+  --accent-soft: rgba(250, 204, 21, 0.17);
+  --accent-border: #facc15;
+  --brand-bg: #ca8a04;
+  --btn-run-bg: #ca8a04;
+  --blue: #38bdf8;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --orange: #f97316;
+  --purple: #a855f7;
+  --red: #ef4444;
+  --rose: #f43f5e;
+  --neon-start: #facc15;
+  --neon-mid: #f97316;
+  --neon-end: #a3e635;
+  --neon-glow: rgba(250, 204, 21, 0.26);
+  color-scheme: dark;
+}
+
+body[data-page-theme="iris"] {
+  --bg-canvas: #090b10;
+  --bg-surface: #11141d;
+  --bg-elev: #1c202e;
+  --bg-tabbar: #0d1017;
+  --bg-card: #151925;
+  --border: #4a3525;
+  --text: #ffffff;
+  --text-dim: #ffd2ad;
+  --cyan: #ff7b24;
+  --accent-soft: rgba(255, 123, 36, 0.22);
+  --accent-border: #ff8c3a;
+  --brand-bg: #ea580c;
+  --btn-run-bg: #ea580c;
+  --blue: #38bdf8;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --orange: #ff7b24;
+  --purple: #c084fc;
+  --red: #ff4d4d;
+  --rose: #fb7185;
+  --neon-start: #ff7b24;
+  --neon-mid: #ffb347;
+  --neon-end: #ff4d4d;
+  --neon-glow: rgba(255, 123, 36, 0.42);
+  color-scheme: dark;
 }
 
 /* Source Code Editor Themes (applied only to .editor-wrap) */
@@ -478,7 +596,7 @@ body[data-page-theme="neon"] #toastNotice {
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  font-family: var(--ui-font);
   background: var(--bg-canvas);
   color: var(--text);
   width: 100vw;
@@ -3603,6 +3721,7 @@ body[data-page-theme="neon"] .overflow-popover {
 /* Keep the UI color customizer isolated from user-edited theme variables
    so setting all colors to black/white never hides Reset/Undo/Close controls. */
 #uiColorPanel {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
   --bg-canvas: #0b1016;
   --bg-surface: #111822;
   --bg-elev: #182230;
@@ -5452,7 +5571,7 @@ body.heatmap-off #editorHeatmap {
 
 /* =========================================================================
    UI Style Selector Cards (inside Settings Modal)
-   Theme = colors only; UI Style = full geometry, layout, texture, typography
+   Theme = colors only; UI Style = geometry, layout, texture, typography
    ========================================================================= */
 .ui-style-cards {
   display: grid;
@@ -5501,34 +5620,35 @@ body.heatmap-off #editorHeatmap {
 }
 
 .ui-style-swatch-default {
-  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elev) 58%, var(--cyan) 100%);
+  background: linear-gradient(135deg, #040907 0%, #0a1610 56%, #03fca9 100%);
 }
 .ui-style-swatch-astral {
   background:
-    radial-gradient(circle at 20% 50%, color-mix(in srgb, var(--cyan) 42%, transparent), transparent 55%),
-    linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elev) 52%, color-mix(in srgb, var(--amber) 75%, var(--cyan)) 100%);
+    radial-gradient(circle at 20% 50%, rgba(234, 200, 122, 0.55), transparent 55%),
+    linear-gradient(135deg, #0d1224 0%, #202a4d 52%, #eac87a 100%);
   border-radius: 999px;
 }
 .ui-style-swatch-monolith {
   background:
-    linear-gradient(color-mix(in srgb, var(--text) 12%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--text) 12%, transparent) 1px, transparent 1px),
-    linear-gradient(135deg, var(--bg-canvas) 0%, var(--bg-elev) 60%, var(--cyan) 100%);
+    linear-gradient(rgba(238, 246, 250, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 246, 250, 0.14) 1px, transparent 1px),
+    linear-gradient(135deg, #080b10 0%, #17202c 60%, #4fd1c5 100%);
   background-size: 8px 8px, 8px 8px, 100% 100%;
   border-radius: 2px;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 .ui-style-swatch-industrial {
   background:
-    repeating-linear-gradient(-45deg, var(--bg-surface) 0 6px, color-mix(in srgb, var(--cyan) 32%, var(--bg-elev)) 6px 10px);
+    repeating-linear-gradient(-45deg, #17181c 0 6px, rgba(250, 204, 21, 0.45) 6px 10px);
   border-radius: 1px;
-  border-left: 4px solid var(--cyan);
+  border-left: 4px solid #facc15;
 }
 .ui-style-swatch-iris {
   background:
-    radial-gradient(circle at 82% 50%, transparent 10px, color-mix(in srgb, var(--cyan) 65%, transparent) 11px, transparent 13px),
-    linear-gradient(108deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--blue) 42%, var(--bg-elev)) 52%, color-mix(in srgb, var(--red) 45%, var(--cyan)) 100%);
+    radial-gradient(circle at 82% 50%, transparent 9px, rgba(255, 140, 58, 0.85) 10px, transparent 13px),
+    linear-gradient(108deg, #090b10 0%, #1c1614 48%, #ff7b24 100%);
   border-radius: 999px;
+  box-shadow: inset 0 0 8px rgba(255, 123, 36, 0.45);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 
@@ -5544,9 +5664,29 @@ body.heatmap-off #editorHeatmap {
   color: var(--text-dim);
 }
 
-/* =========================================================================
-   Shared floating-frame helper for dramatic structural skins
-   ========================================================================= */
+/* Per-UI-style typography tokens */
+body[data-ui-style="astral"] {
+  --ui-font: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --ui-display-font: var(--ui-font);
+}
+
+body[data-ui-style="monolith"] {
+  --ui-font: "Chakra Petch", "Zen Kaku Gothic New", "Segoe UI", sans-serif;
+  --ui-display-font: var(--ui-font);
+}
+
+body[data-ui-style="industrial"] {
+  --ui-font: "Barlow Condensed", "Bahnschrift", "DIN Alternate", "Arial Narrow", "Yu Gothic UI", sans-serif;
+  --ui-display-font: var(--ui-font);
+  letter-spacing: 0.025em;
+}
+
+body[data-ui-style="iris"] {
+  --ui-font: "Oxanium", "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+  --ui-display-font: var(--ui-font);
+}
+
+/* Shared floating-frame helper for dramatic structural skins */
 body[data-ui-style="astral"] .app-viewport,
 body[data-ui-style="monolith"] .app-viewport,
 body[data-ui-style="industrial"] .app-viewport,
@@ -5559,11 +5699,7 @@ body[data-ui-style="iris"] .app-viewport {
 body[data-ui-style="astral"] .shell,
 body[data-ui-style="monolith"] .shell,
 body[data-ui-style="industrial"] .shell,
-body[data-ui-style="iris"] .shell {
-  gap: 6px;
-  background: transparent;
-}
-
+body[data-ui-style="iris"] .shell,
 body[data-ui-style="astral"] .workspace,
 body[data-ui-style="monolith"] .workspace,
 body[data-ui-style="industrial"] .workspace,
@@ -5573,8 +5709,7 @@ body[data-ui-style="iris"] .workspace {
 }
 
 /* =========================================================================
-   UI Style 1: Astral — Ornamental Sanctuary Glass & Luminous Rings
-   (Colors come purely from the active theme variables!)
+   UI Style 1: Astral — Ornamental Sanctuary Glass & Serif Typography
    ========================================================================= */
 body[data-ui-style="astral"] .app-viewport {
   background:
@@ -5596,14 +5731,14 @@ body[data-ui-style="astral"] .topbar {
   -webkit-backdrop-filter: blur(16px);
 }
 
-body[data-ui-style="astral"] .brand-badge {
+body[data-ui-style="astral"] .brand-mark {
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--text) 40%, var(--cyan));
-  box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 42%, transparent);
+  border: 2px solid color-mix(in srgb, var(--text) 42%, var(--cyan));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 45%, transparent);
 }
 
-body[data-ui-style="astral"] .brand-title {
-  font-family: Georgia, "Times New Roman", "Hiragino Mincho ProN", serif;
+body[data-ui-style="astral"] .brand-name {
+  font-family: var(--ui-display-font);
   letter-spacing: 0.1em;
   font-weight: 700;
 }
@@ -5672,7 +5807,6 @@ body[data-ui-style="astral"] .settings-section {
     inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-/* Ornamental diamond indicator on active section headings */
 body[data-ui-style="astral"] .settings-section-title::before,
 body[data-ui-style="astral"] .io-label::before {
   content: "◇ ";
@@ -5685,8 +5819,7 @@ body[data-ui-style="astral"] .resize-handle {
 }
 
 /* =========================================================================
-   UI Style 2: Monolith — Chamfered Architectural Grid & Precision Lines
-   (Colors come purely from the active theme variables!)
+   UI Style 2: Monolith — Chamfered Architectural Grid & Geometric Type
    ========================================================================= */
 body[data-ui-style="monolith"] .app-viewport {
   background:
@@ -5705,12 +5838,12 @@ body[data-ui-style="monolith"] .topbar {
   box-shadow: none;
 }
 
-body[data-ui-style="monolith"] .brand-badge {
+body[data-ui-style="monolith"] .brand-mark {
   border-radius: 0;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 
-body[data-ui-style="monolith"] .brand-title,
+body[data-ui-style="monolith"] .brand-name,
 body[data-ui-style="monolith"] .settings-section-title,
 body[data-ui-style="monolith"] .io-label,
 body[data-ui-style="monolith"] .dock-tab,
@@ -5777,8 +5910,7 @@ body[data-ui-style="monolith"] .io-label::before {
 }
 
 /* =========================================================================
-   UI Style 3: Industrial — Field Terminal, Heavy Frames & Hazard Stripes
-   (Colors come purely from the active theme variables!)
+   UI Style 3: Industrial — Field Terminal, Heavy Frames & Condensed Type
    ========================================================================= */
 body[data-ui-style="industrial"] .app-viewport {
   background:
@@ -5800,17 +5932,18 @@ body[data-ui-style="industrial"] .topbar {
   box-shadow: 0 4px 0 color-mix(in srgb, var(--cyan) 18%, transparent);
 }
 
-body[data-ui-style="industrial"] .brand-badge {
+body[data-ui-style="industrial"] .brand-mark {
   border-radius: 2px;
   border: 2px solid var(--cyan);
   font-weight: 900;
   transform: skewX(-8deg);
 }
 
-body[data-ui-style="industrial"] .brand-title {
+body[data-ui-style="industrial"] .brand-name {
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-weight: 900;
+  font-weight: 800;
+  font-size: 16px;
 }
 
 body[data-ui-style="industrial"] .side-drawer,
@@ -5860,7 +5993,7 @@ body[data-ui-style="industrial"] .case-pill.active {
   background: var(--cyan);
   color: #090d16;
   border-color: var(--cyan);
-  font-weight: 900;
+  font-weight: 800;
 }
 
 body[data-ui-style="industrial"] .out-box,
@@ -5888,53 +6021,93 @@ body[data-ui-style="industrial"] .settings-section-title::before {
 }
 
 /* =========================================================================
-   UI Style 4: Iris — Holographic Arc Tactical HUD & Skewed Dual-Signal Pills
-   (Colors come purely from the active theme variables!)
+   UI Style 4: Iris — White Text + Warm Orange Halo Luminescent Tactical HUD
+   (No external brand names; uses active theme vars with adaptive glow)
    ========================================================================= */
+body[data-ui-style="iris"] {
+  --iris-glow: color-mix(in srgb, var(--cyan) 92%, #ff7b24);
+  --iris-glow-deep: color-mix(in srgb, var(--cyan) 62%, #ff4500);
+  --iris-text-glow:
+    0 0 2px rgba(255, 224, 190, 0.9),
+    0 0 7px var(--iris-glow),
+    0 0 15px var(--iris-glow-deep);
+  --iris-text-glow-strong:
+    0 0 3px #ffffff,
+    0 0 9px var(--iris-glow),
+    0 0 20px var(--iris-glow-deep);
+}
+
+body[data-ui-style="iris"][data-page-theme="light"] {
+  --iris-text-glow: none;
+  --iris-text-glow-strong: 0 0 6px color-mix(in srgb, var(--cyan) 40%, transparent);
+}
+
 body[data-ui-style="iris"] .app-viewport {
   background:
-    radial-gradient(circle at 92% 14%, transparent 180px, color-mix(in srgb, var(--cyan) 22%, transparent) 182px, transparent 185px),
-    radial-gradient(circle at 92% 14%, transparent 250px, color-mix(in srgb, var(--red) 16%, transparent) 252px, transparent 254px),
-    radial-gradient(circle at 8% 88%, transparent 140px, color-mix(in srgb, var(--blue) 18%, transparent) 142px, transparent 145px),
-    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 60%),
+    radial-gradient(circle at 90% 14%, transparent 170px, color-mix(in srgb, var(--cyan) 30%, transparent) 172px, transparent 176px),
+    radial-gradient(circle at 90% 14%, transparent 242px, color-mix(in srgb, var(--orange) 20%, transparent) 244px, transparent 247px),
+    radial-gradient(circle at 8% 88%, transparent 136px, color-mix(in srgb, var(--cyan) 24%, transparent) 138px, transparent 142px),
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--cyan) 11%, transparent), transparent 62%),
     var(--bg-canvas);
 }
 
 body[data-ui-style="iris"] .topbar {
   border-radius: 20px 6px 20px 6px;
-  background: color-mix(in srgb, var(--bg-surface) 74%, transparent);
-  border: 1px solid color-mix(in srgb, var(--text) 32%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cyan) 48%, var(--border));
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent),
-    inset 0 -2px 0 color-mix(in srgb, var(--cyan) 55%, transparent);
+    0 8px 32px rgba(0, 0, 0, 0.34),
+    0 0 16px color-mix(in srgb, var(--cyan) 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 32%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--cyan) 72%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
-body[data-ui-style="iris"] .brand-badge {
+body[data-ui-style="iris"] .brand-mark {
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--text) 78%, var(--cyan));
+  color: #ffffff;
+  text-shadow: var(--iris-text-glow-strong);
+  border: 2px solid color-mix(in srgb, #ffffff 82%, var(--cyan));
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--cyan) 24%, transparent),
-    0 0 18px color-mix(in srgb, var(--red) 35%, var(--cyan));
+    0 0 0 3px color-mix(in srgb, var(--cyan) 30%, transparent),
+    0 0 18px var(--iris-glow);
 }
 
-body[data-ui-style="iris"] .brand-title {
+body[data-ui-style="iris"] .brand-name {
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  font-weight: 800;
+  font-weight: 700;
+  color: var(--text);
+  text-shadow: var(--iris-text-glow-strong);
+}
+
+body[data-ui-style="iris"] .topbar .btn,
+body[data-ui-style="iris"] .dock-tab,
+body[data-ui-style="iris"] .dtab,
+body[data-ui-style="iris"] .file-tab,
+body[data-ui-style="iris"] .case-pill,
+body[data-ui-style="iris"] .io-label,
+body[data-ui-style="iris"] .settings-section-title,
+body[data-ui-style="iris"] .editor-breadcrumb,
+body[data-ui-style="iris"] .editor-status-bar,
+body[data-ui-style="iris"] .save-modal:not(#uiColorPanel) .save-modal-head,
+body[data-ui-style="iris"] .out-box h5,
+body[data-ui-style="iris"] .empty-state-title {
+  color: var(--text);
+  text-shadow: var(--iris-text-glow);
 }
 
 body[data-ui-style="iris"] .side-drawer,
 body[data-ui-style="iris"] .bottom-dock,
 body[data-ui-style="iris"] .editor-wrap {
   border-radius: 18px 6px 18px 6px;
-  border: 1px solid color-mix(in srgb, var(--text) 26%, var(--border));
-  background: color-mix(in srgb, var(--bg-surface) 76%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cyan) 36%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
   box-shadow:
-    0 12px 34px rgba(0, 0, 0, 0.26),
-    inset 0 1px 0 color-mix(in srgb, var(--text) 24%, transparent);
+    0 12px 34px rgba(0, 0, 0, 0.30),
+    0 0 14px color-mix(in srgb, var(--cyan) 12%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 20%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -5943,8 +6116,8 @@ body[data-ui-style="iris"] .editor-tabs,
 body[data-ui-style="iris"] .editor-breadcrumb,
 body[data-ui-style="iris"] .editor-status-bar {
   border-radius: 12px 4px 12px 4px;
-  border: 1px solid color-mix(in srgb, var(--text) 24%, var(--border));
-  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cyan) 32%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -5953,8 +6126,17 @@ body[data-ui-style="iris"] .btn,
 body[data-ui-style="iris"] .lang-select,
 body[data-ui-style="iris"] .limit-pill {
   border-radius: 8px 2px 8px 2px;
-  border: 1px solid color-mix(in srgb, var(--text) 28%, var(--border));
-  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cyan) 34%, var(--border));
+  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+}
+
+body[data-ui-style="iris"] .btn:hover,
+body[data-ui-style="iris"] .dock-tab:hover,
+body[data-ui-style="iris"] .dtab:hover,
+body[data-ui-style="iris"] .file-tab:hover {
+  text-shadow: var(--iris-text-glow-strong);
+  border-color: color-mix(in srgb, var(--cyan) 78%, #ffffff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 32%, transparent);
 }
 
 body[data-ui-style="iris"] .btn-run {
@@ -5962,7 +6144,9 @@ body[data-ui-style="iris"] .btn-run {
   border-radius: 0;
   padding-left: 14px;
   padding-right: 14px;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 40%, transparent);
+  color: #ffffff;
+  text-shadow: var(--iris-text-glow-strong);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 50%, transparent);
 }
 
 body[data-ui-style="iris"] .btn-submit {
@@ -5970,6 +6154,8 @@ body[data-ui-style="iris"] .btn-submit {
   border-radius: 0;
   padding-left: 14px;
   padding-right: 14px;
+  color: #ffffff;
+  text-shadow: var(--iris-text-glow);
 }
 
 body[data-ui-style="iris"] .dock-tab,
@@ -5986,11 +6172,12 @@ body[data-ui-style="iris"] .dock-tab.active,
 body[data-ui-style="iris"] .dtab.active,
 body[data-ui-style="iris"] .file-tab.active,
 body[data-ui-style="iris"] .case-pill.active {
-  background: linear-gradient(105deg, color-mix(in srgb, var(--cyan) 32%, var(--bg-elev)) 0%, color-mix(in srgb, var(--red) 24%, var(--bg-elev)) 100%);
-  color: var(--text);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--cyan) 38%, var(--bg-elev)) 0%, color-mix(in srgb, var(--orange) 22%, var(--bg-elev)) 100%);
+  color: #ffffff;
+  text-shadow: var(--iris-text-glow-strong);
   box-shadow:
-    inset 0 -2px 0 var(--cyan),
-    0 0 14px color-mix(in srgb, var(--cyan) 28%, transparent);
+    inset 0 -2px 0 color-mix(in srgb, #ffffff 70%, var(--cyan)),
+    0 0 16px color-mix(in srgb, var(--cyan) 42%, transparent);
 }
 
 body[data-ui-style="iris"] .out-box,
@@ -6001,10 +6188,11 @@ body[data-ui-style="iris"] .cmd-palette-box,
 body[data-ui-style="iris"] .overflow-popover,
 body[data-ui-style="iris"] .settings-section {
   border-radius: 16px 4px 16px 4px;
-  border: 1px solid color-mix(in srgb, var(--text) 30%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--cyan) 38%, var(--border));
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.30),
-    inset 0 1px 0 color-mix(in srgb, var(--text) 28%, transparent);
+    0 14px 36px rgba(0, 0, 0, 0.32),
+    0 0 16px color-mix(in srgb, var(--cyan) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 24%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -6012,7 +6200,8 @@ body[data-ui-style="iris"] .settings-section {
 body[data-ui-style="iris"] .settings-section-title::before,
 body[data-ui-style="iris"] .io-label::before {
   content: "◈ ";
-  color: var(--cyan);
+  color: #ffffff;
+  text-shadow: var(--iris-text-glow-strong);
 }
 
 body[data-ui-style="iris"] .badge,
@@ -6021,11 +6210,21 @@ body[data-ui-style="iris"] .chip {
   border-radius: 0;
   padding-left: 9px;
   padding-right: 9px;
+  text-shadow: var(--iris-text-glow);
 }
 
 body[data-ui-style="iris"] .drawer-resize-handle,
 body[data-ui-style="iris"] .resize-handle {
   background: transparent;
+}
+
+/* Keep source code text razor-sharp without glow */
+body[data-ui-style="iris"] #codeEditor,
+body[data-ui-style="iris"] #codeHighlight,
+body[data-ui-style="iris"] #lineNumbers,
+body[data-ui-style="iris"] #uiColorPanel,
+body[data-ui-style="iris"] #uiColorPanel * {
+  text-shadow: none;
 }
 
 /* Neon theme border/accent polish for new components */
@@ -6145,6 +6344,17 @@ body[data-page-theme="neon"] .hist-compare-card {
           <span class="sep">|</span>
           <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
         </div>
+      </div>
+
+      <div class="ovf-slot" data-ovf-id="uistyle" data-ovf-priority="5.5">
+        <span class="ovf-slot-label">UIスタイル</span>
+        <select id="topbarUiStyleSelect" class="lang-select" aria-label="UIスタイル" title="UIスタイル切替（標準 / アストラル / モノリス / インダストリアル / アイリス）">
+          <option value="default">UI: 標準</option>
+          <option value="astral">UI: アストラル</option>
+          <option value="monolith">UI: モノリス</option>
+          <option value="industrial">UI: インダストリアル</option>
+          <option value="iris">UI: アイリス</option>
+        </select>
       </div>
 
       <div class="ovf-slot ovf-slot-action" data-ovf-id="cmdpalette" data-ovf-priority="5">
@@ -6810,9 +7020,13 @@ body[data-page-theme="neon"] .hist-compare-card {
               <span class="setting-desc">エディタの明暗テーマとも自動で連動します</span>
             </div>
             <select id="pageThemeSelect" aria-label="ページテーマ">
-              <option value="dark">ダーク（黒 × 水翠色）</option>
+              <option value="dark">ダーク（標準・黒 × 水翠色）</option>
               <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
               <option value="light">ライト</option>
+              <option value="astral">アストラル（夜紺 × 星光ゴールド）</option>
+              <option value="monolith">モノリス（黒灰 × 銀翠）</option>
+              <option value="industrial">インダストリアル（炭灰 × シグナル黄）</option>
+              <option value="iris">アイリス（漆黒 × 白文字・橙発光）</option>
             </select>
           </div>
 
@@ -6854,7 +7068,7 @@ body[data-page-theme="neon"] .hist-compare-card {
               <button type="button" class="ui-style-card ui-style-card-wide" data-ui-style-card="iris" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-iris" aria-hidden="true"></span>
                 <span class="ui-style-card-title">アイリス</span>
-                <span class="ui-style-card-desc">透過フローティングHUD×環状ライン×斜めカットタブ</span>
+                <span class="ui-style-card-desc">白文字×橙発光グロー・環状HUD・斜めカットタブ</span>
               </button>
             </div>
           </div>
@@ -14540,6 +14754,102 @@ int main() {
       "--neon-mid": "#ec4899",
       "--neon-end": "#ff7a3d",
       "--neon-glow": "rgba(236, 72, 153, 0.34)"
+    },
+    astral: {
+      "--bg-canvas": "#0d1224",
+      "--bg-surface": "#151c36",
+      "--bg-elev": "#202a4d",
+      "--bg-tabbar": "#10162b",
+      "--bg-card": "#192240",
+      "--border": "#3d4b78",
+      "--text": "#fbf6e9",
+      "--text-dim": "#c8bce0",
+      "--cyan": "#eac87a",
+      "--accent-soft": "rgba(234, 200, 122, 0.18)",
+      "--accent-border": "#eac87a",
+      "--brand-bg": "#b88b3a",
+      "--btn-run-bg": "#c49540",
+      "--blue": "#7eb6ff",
+      "--green": "#34d399",
+      "--amber": "#fbbf24",
+      "--purple": "#c084fc",
+      "--red": "#fb7185",
+      "--neon-start": "#eac87a",
+      "--neon-mid": "#7eb6ff",
+      "--neon-end": "#c084fc",
+      "--neon-glow": "rgba(234, 200, 122, 0.28)"
+    },
+    monolith: {
+      "--bg-canvas": "#080b10",
+      "--bg-surface": "#0e131b",
+      "--bg-elev": "#17202c",
+      "--bg-tabbar": "#0b0f16",
+      "--bg-card": "#121923",
+      "--border": "#2a394a",
+      "--text": "#eef6fa",
+      "--text-dim": "#93aab8",
+      "--cyan": "#4fd1c5",
+      "--accent-soft": "rgba(79, 209, 197, 0.16)",
+      "--accent-border": "#4fd1c5",
+      "--brand-bg": "#0d9488",
+      "--btn-run-bg": "#0f766e",
+      "--blue": "#38bdf8",
+      "--green": "#10b981",
+      "--amber": "#eab308",
+      "--purple": "#a78bfa",
+      "--red": "#f43f5e",
+      "--neon-start": "#4fd1c5",
+      "--neon-mid": "#38bdf8",
+      "--neon-end": "#94a3b8",
+      "--neon-glow": "rgba(79, 209, 197, 0.24)"
+    },
+    industrial: {
+      "--bg-canvas": "#0f1012",
+      "--bg-surface": "#17181c",
+      "--bg-elev": "#24262c",
+      "--bg-tabbar": "#131417",
+      "--bg-card": "#1d1f24",
+      "--border": "#383b44",
+      "--text": "#f4f4f0",
+      "--text-dim": "#a6a8b0",
+      "--cyan": "#facc15",
+      "--accent-soft": "rgba(250, 204, 21, 0.17)",
+      "--accent-border": "#facc15",
+      "--brand-bg": "#ca8a04",
+      "--btn-run-bg": "#ca8a04",
+      "--blue": "#38bdf8",
+      "--green": "#22c55e",
+      "--amber": "#f59e0b",
+      "--purple": "#a855f7",
+      "--red": "#ef4444",
+      "--neon-start": "#facc15",
+      "--neon-mid": "#f97316",
+      "--neon-end": "#a3e635",
+      "--neon-glow": "rgba(250, 204, 21, 0.26)"
+    },
+    iris: {
+      "--bg-canvas": "#090b10",
+      "--bg-surface": "#11141d",
+      "--bg-elev": "#1c202e",
+      "--bg-tabbar": "#0d1017",
+      "--bg-card": "#151925",
+      "--border": "#4a3525",
+      "--text": "#ffffff",
+      "--text-dim": "#ffd2ad",
+      "--cyan": "#ff7b24",
+      "--accent-soft": "rgba(255, 123, 36, 0.22)",
+      "--accent-border": "#ff8c3a",
+      "--brand-bg": "#ea580c",
+      "--btn-run-bg": "#ea580c",
+      "--blue": "#38bdf8",
+      "--green": "#34d399",
+      "--amber": "#fbbf24",
+      "--purple": "#c084fc",
+      "--red": "#ff4d4d",
+      "--neon-start": "#ff7b24",
+      "--neon-mid": "#ffb347",
+      "--neon-end": "#ff4d4d",
+      "--neon-glow": "rgba(255, 123, 36, 0.42)"
     }
   };
 
@@ -14721,7 +15031,11 @@ int main() {
         "--neon-end": "#ec4899",
         "--neon-glow": "rgba(34, 211, 238, 0.34)"
       }
-    }
+    },
+    { id: "default-astral", name: "アストラル金星", chip: "#eac87a", pageTheme: "astral", colors: {} },
+    { id: "default-monolith", name: "モノリス銀翠", chip: "#4fd1c5", pageTheme: "monolith", colors: {} },
+    { id: "default-industrial", name: "インダストリアル黄", chip: "#facc15", pageTheme: "industrial", colors: {} },
+    { id: "default-iris", name: "アイリス焔光", chip: "linear-gradient(135deg, #ffffff, #ff8c3a, #ea580c)", pageTheme: "iris", colors: {} }
   ];
 
   function clampNum(val, min, max) {
@@ -14943,8 +15257,18 @@ int main() {
     return `rgba(${r}, ${g}, ${b}, ${a})`;
   }
 
+  const ALL_PAGE_THEMES = ["dark", "neon", "light", "astral", "monolith", "industrial", "iris"];
+  const PAGE_THEME_LABELS = {
+    dark: "ダーク",
+    neon: "ネオン",
+    light: "ライト",
+    astral: "アストラル",
+    monolith: "モノリス",
+    industrial: "インダストリアル",
+    iris: "アイリス"
+  };
   function normalizePageTheme(theme) {
-    if (theme === "light" || theme === "neon" || theme === "dark") return theme;
+    if (ALL_PAGE_THEMES.includes(theme)) return theme;
     return "dark";
   }
 
@@ -15024,7 +15348,7 @@ int main() {
     return out;
   }
 
-  let uiColorOverrides = { dark: {}, light: {}, neon: {} };
+  let uiColorOverrides = { dark: {}, light: {}, neon: {}, astral: {}, monolith: {}, industrial: {}, iris: {} };
   let uiColorActiveVar = "--cyan";
   let uiColorSelectedVars = new Set(["--cyan"]);
   let uiColorAnchorVar = "--cyan";
@@ -15189,11 +15513,15 @@ int main() {
         uiColorOverrides = {
           dark: sanitizeColorOverrideMap(parsed.dark),
           light: sanitizeColorOverrideMap(parsed.light),
-          neon: sanitizeColorOverrideMap(parsed.neon)
+          neon: sanitizeColorOverrideMap(parsed.neon),
+          astral: sanitizeColorOverrideMap(parsed.astral),
+          monolith: sanitizeColorOverrideMap(parsed.monolith),
+          industrial: sanitizeColorOverrideMap(parsed.industrial),
+          iris: sanitizeColorOverrideMap(parsed.iris)
         };
       }
     } catch {
-      uiColorOverrides = { dark: {}, light: {}, neon: {} };
+      uiColorOverrides = { dark: {}, light: {}, neon: {}, astral: {}, monolith: {}, industrial: {}, iris: {} };
     }
   }
 
@@ -15295,7 +15623,7 @@ int main() {
     const varListStr = selList.join(", ");
 
     if (el.uiColorThemeToggleBtn) {
-      el.uiColorThemeToggleBtn.textContent = pt === "light" ? "ライト編集中" : (pt === "neon" ? "ネオン編集中" : "ダーク編集中");
+      el.uiColorThemeToggleBtn.textContent = `${PAGE_THEME_LABELS[pt] || pt}編集中`;
     }
     if (el.uiColorTargetLabel) {
       el.uiColorTargetLabel.textContent = isMulti ? `${selList.length} 項目を同時編集中` : meta.label;
@@ -15747,7 +16075,7 @@ int main() {
   function resetAllUiColorsForCurrentTheme() {
     const beforeSnap = captureUiColorSnapshot();
     const pt = getCurrentPageTheme();
-    uiColorOverrides = { dark: {}, light: {}, neon: {} };
+    uiColorOverrides = { dark: {}, light: {}, neon: {}, astral: {}, monolith: {}, industrial: {}, iris: {} };
     pushUiColorUndoSnapshot(beforeSnap);
     try { localStorage.removeItem(UI_COLORS_STORAGE_KEY); } catch {}
     for (const token of UI_COLOR_TOKENS) {
@@ -15887,7 +16215,7 @@ int main() {
       return false;
     }
     const pt = getCurrentPageTheme();
-    const mapSource = (parsed.dark || parsed.light || parsed.neon) ? (parsed[pt] || {}) : parsed;
+    const mapSource = ALL_PAGE_THEMES.some(k => Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] && typeof parsed[k] === "object") ? (parsed[pt] || {}) : parsed;
     const sanitized = sanitizeColorOverrideMap(mapSource);
     const count = Object.keys(sanitized).length;
     if (count === 0) {
@@ -16005,7 +16333,8 @@ int main() {
   if (el.uiColorThemeToggleBtn) {
     el.uiColorThemeToggleBtn.addEventListener("click", () => {
       const cur = getCurrentPageTheme();
-      const next = cur === "dark" ? "neon" : (cur === "neon" ? "light" : "dark");
+      const idx = ALL_PAGE_THEMES.indexOf(cur);
+      const next = ALL_PAGE_THEMES[(idx + 1) % ALL_PAGE_THEMES.length];
       applyPageTheme(next, true);
     });
   }
@@ -16305,7 +16634,7 @@ int main() {
       const curPage = getCurrentPageTheme();
       if (isDark) {
         if (curPage === "light") {
-          applyPageTheme(lastDarkPageTheme === "neon" ? "neon" : "dark", false);
+          applyPageTheme(lastDarkPageTheme && lastDarkPageTheme !== "light" ? lastDarkPageTheme : "dark", false);
         }
       } else if (curPage !== "light") {
         applyPageTheme("light", false);
@@ -16327,7 +16656,7 @@ int main() {
     if (ld && DARK_EDITOR_THEMES.has(ld)) lastDarkEditor = ld;
     if (ll && LIGHT_EDITOR_THEMES.has(ll)) lastLightEditor = ll;
     const savedPageRaw = localStorage.getItem("aegis_page_theme");
-    if (savedPageRaw === "neon" || savedPageRaw === "dark") {
+    if (savedPageRaw && savedPageRaw !== "light" && ALL_PAGE_THEMES.includes(savedPageRaw)) {
       lastDarkPageTheme = savedPageRaw;
     }
     const savedEditor = localStorage.getItem("aegis_editor_theme") || "dark-plus";
@@ -16978,7 +17307,7 @@ int main() {
   }
 
   function resetAllPageSettings() {
-    uiColorOverrides = { dark: {}, light: {}, neon: {} };
+    uiColorOverrides = { dark: {}, light: {}, neon: {}, astral: {}, monolith: {}, industrial: {}, iris: {} };
     lastDarkPageTheme = "dark";
     try { localStorage.removeItem(UI_COLORS_STORAGE_KEY); } catch {}
     applyPageZoom(100);
@@ -18570,28 +18899,43 @@ int main() {
     industrial: "インダストリアル",
     iris: "アイリス"
   };
+  const STYLE_DEFAULT_THEME = {
+    default: "dark",
+    astral: "astral",
+    monolith: "monolith",
+    industrial: "industrial",
+    iris: "iris"
+  };
   const uiStyleSelect = document.getElementById("uiStyleSelect");
-  function applyUiStyle(style, silent = false) {
+  const topbarUiStyleSelect = document.getElementById("topbarUiStyleSelect");
+  function applyUiStyle(style, silent = false, applyDefaultTheme = !silent) {
     const valid = ["default", "astral", "monolith", "industrial", "iris"];
     const next = valid.includes(style) ? style : "default";
     document.body.setAttribute("data-ui-style", next);
     if (uiStyleSelect) uiStyleSelect.value = next;
+    if (topbarUiStyleSelect) topbarUiStyleSelect.value = next;
     document.querySelectorAll("[data-ui-style-card]").forEach(btn => {
       const act = btn.dataset.uiStyleCard === next;
       btn.classList.toggle("active", act);
       btn.setAttribute("aria-checked", act ? "true" : "false");
     });
+    if (applyDefaultTheme && typeof applyPageTheme === "function") {
+      applyPageTheme(STYLE_DEFAULT_THEME[next] || "dark", true);
+    }
     try { localStorage.setItem(UI_STYLE_KEY, next); } catch {}
     scheduleToolbarOverflowSync(true);
     if (!silent) showToast(`UI スタイル: ${UI_STYLE_LABELS[next]}`, "info", 1800);
   }
   try {
-    applyUiStyle(localStorage.getItem(UI_STYLE_KEY) || "default", true);
+    applyUiStyle(localStorage.getItem(UI_STYLE_KEY) || "default", true, false);
   } catch {
-    applyUiStyle("default", true);
+    applyUiStyle("default", true, false);
   }
   if (uiStyleSelect) {
     uiStyleSelect.addEventListener("change", () => applyUiStyle(uiStyleSelect.value));
+  }
+  if (topbarUiStyleSelect) {
+    topbarUiStyleSelect.addEventListener("change", () => applyUiStyle(topbarUiStyleSelect.value));
   }
   document.querySelectorAll("[data-ui-style-card]").forEach(btn => {
     btn.addEventListener("click", () => applyUiStyle(btn.dataset.uiStyleCard));
@@ -19609,6 +19953,10 @@ int main() {
       { id: "theme-dark", category: "テーマ", label: "テーマ: ダーク (Dark)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("dark"); } },
       { id: "theme-neon", category: "テーマ", label: "テーマ: ネオン (Neon)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("neon"); } },
       { id: "theme-light", category: "テーマ", label: "テーマ: ライト (Light)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("light"); } },
+      { id: "theme-astral", category: "テーマ", label: "テーマ: アストラル (夜紺 × 金)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("astral"); } },
+      { id: "theme-monolith", category: "テーマ", label: "テーマ: モノリス (黒灰 × 銀翠)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("monolith"); } },
+      { id: "theme-industrial", category: "テーマ", label: "テーマ: インダストリアル (炭灰 × 黄)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("industrial"); } },
+      { id: "theme-iris", category: "テーマ", label: "テーマ: アイリス (白文字 × 橙発光)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("iris"); } },
       { id: "density-compact", category: "表示", label: "UI 密度: Compact", run: () => applyUiDensity("compact") },
       { id: "density-default", category: "表示", label: "UI 密度: Default", run: () => applyUiDensity("default") },
       { id: "density-comfortable", category: "表示", label: "UI 密度: Comfortable", run: () => applyUiDensity("comfortable") },
@@ -19758,28 +20106,21 @@ int main() {
   // 9. Phase 1: PWA/SW, Narrow Drawer UX, Bottom-Sheet, Status Bar, WCAG
   // =========================================================================
 
-  // --- F5: Offline Service Worker (GitHub Pages compatible) ---
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  // --- F5: Clear stale Service Workers & old caches so GitHub Pages updates load immediately ---
+  if ("serviceWorker" in navigator) {
     try {
-      const swCode = `
-        const CACHE_NAME = "kcompiler-offline-v1";
-        self.addEventListener("install", (e) => { self.skipWaiting(); });
-        self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
-        self.addEventListener("fetch", (e) => {
-          const url = new URL(e.request.url);
-          if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
-          e.respondWith(
-            fetch(e.request).then((res) => {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
-              return res;
-            }).catch(() => caches.match(e.request))
-          );
-        });
-      `;
-      const swBlob = new Blob([swCode], { type: "application/javascript" });
-      const swUrl = URL.createObjectURL(swBlob);
-      navigator.serviceWorker.register(swUrl).catch(() => {});
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (const r of regs) r.unregister().catch(() => {});
+      }).catch(() => {});
+    } catch {}
+  }
+  if (typeof caches !== "undefined") {
+    try {
+      caches.keys().then((keys) => {
+        for (const k of keys) {
+          if (k.startsWith("kcompiler-offline")) caches.delete(k).catch(() => {});
+        }
+      }).catch(() => {});
     } catch {}
   }
 
