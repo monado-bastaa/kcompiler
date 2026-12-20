@@ -6227,6 +6227,83 @@ body[data-ui-style="iris"] #uiColorPanel * {
   text-shadow: none;
 }
 
+
+/* Selected Code Drag-and-Drop */
+#codeEditor.cursor-grab-sel {
+  cursor: grab;
+}
+.editor-wrap.dragging-code #codeEditor {
+  cursor: grabbing !important;
+}
+.editor-drop-caret {
+  position: absolute;
+  z-index: 25;
+  width: 2px;
+  height: 22.4px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  border-radius: 1px;
+  pointer-events: none;
+  display: none;
+}
+.editor-drop-caret.show {
+  display: block;
+}
+.editor-drop-caret::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
+  border-radius: 1px;
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px var(--cyan);
+}
+.editor-drag-ghost {
+  position: fixed;
+  z-index: 9400;
+  pointer-events: none;
+  display: none;
+  max-width: 280px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+.editor-drag-ghost.show {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.editor-drag-ghost-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.drag-ghost-badge {
+  flex-shrink: 0;
+  font-family: var(--ui-font);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--cyan);
+}
+
 /* Neon theme border/accent polish for new components */
 body[data-page-theme="neon"] .judge-summary-bar,
 body[data-page-theme="neon"] #cmdPaletteModal .cmd-palette-box,
@@ -6622,6 +6699,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             <pre id="codeHighlight" aria-hidden="true"></pre>
             <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
             <span id="caretMirror" aria-hidden="true"></span>
+            <div id="editorDropCaret" class="editor-drop-caret" aria-hidden="true"></div>
             <div id="suggestBox" role="listbox" aria-label="コード補完候補"></div>
             <div id="findBar" role="search" aria-label="エディタ内検索と置換">
               <div class="find-row">
@@ -7672,6 +7750,7 @@ body[data-page-theme="neon"] .hist-compare-card {
     </div>
   </div>
 
+  <div id="editorDragGhost" class="editor-drag-ghost" aria-hidden="true"></div>
   <div id="toastNotice" role="status" aria-live="polite"></div>
 
   <script>
@@ -18328,10 +18407,14 @@ int main() {
       if (dragDepth === 0) el.editorWrap.classList.remove("drag-over");
     });
     el.editorWrap.addEventListener("drop", (e) => {
-      e.preventDefault();
       dragDepth = 0;
       el.editorWrap.classList.remove("drag-over");
-      if (e.dataTransfer && e.dataTransfer.files) {
+      const hasFiles = e.dataTransfer
+        && Array.from(e.dataTransfer.types || []).includes("Files")
+        && e.dataTransfer.files
+        && e.dataTransfer.files.length > 0;
+      if (hasFiles) {
+        e.preventDefault();
         loadFilesIntoTabs(e.dataTransfer.files);
       }
     });
@@ -20779,6 +20862,351 @@ int main() {
       updateEditorStatusBar();
     });
   }
+
+
+  // =========================================================================
+  // 13. Selected Code Drag-and-Drop Move (Ctrl/Alt for Copy)
+  // =========================================================================
+  function moveSelectedTextRange(code, selStart, selEnd, targetOffset, copyMode = false) {
+    const src = String(code ?? "");
+    const len = src.length;
+    const s = Math.max(0, Math.min(len, Number(selStart) || 0));
+    const e = Math.max(0, Math.min(len, Number(selEnd) || 0));
+    const t = Math.max(0, Math.min(len, Number(targetOffset) || 0));
+    if (s >= e) {
+      return { changed: false, code: src, newStart: s, newEnd: e };
+    }
+    if (!copyMode && t >= s && t <= e) {
+      return { changed: false, code: src, newStart: s, newEnd: e };
+    }
+    const selected = src.slice(s, e);
+    if (copyMode) {
+      const next = src.slice(0, t) + selected + src.slice(t);
+      return { changed: true, code: next, newStart: t, newEnd: t + selected.length };
+    }
+    if (t < s) {
+      const next = src.slice(0, t) + selected + src.slice(t, s) + src.slice(e);
+      return { changed: true, code: next, newStart: t, newEnd: t + selected.length };
+    }
+    const adj = t - selected.length;
+    const next = src.slice(0, s) + src.slice(e, t) + selected + src.slice(t);
+    return { changed: true, code: next, newStart: adj, newEnd: adj + selected.length };
+  }
+
+  (() => {
+    const dropCaretEl = document.getElementById("editorDropCaret");
+    const dragGhostEl = document.getElementById("editorDragGhost");
+    if (!el.codeEditor || !el.caretMirror || !el.editorWrap || !dropCaretEl || !dragGhostEl) return;
+
+    const getEditorMetrics = () => {
+      const cs = window.getComputedStyle(el.codeEditor);
+      return {
+        z: pageZoom || 1,
+        padLeft: parseFloat(cs.paddingLeft) || 16,
+        padTop: parseFloat(cs.paddingTop) || 14,
+        lineH: parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.6) || 22.4,
+        scrollLeft: wordWrapEnabled ? 0 : el.codeEditor.scrollLeft,
+        scrollTop: el.codeEditor.scrollTop
+      };
+    };
+
+    const measurePrefixWidth = (text) => {
+      el.caretMirror.textContent = text;
+      return el.caretMirror.offsetWidth;
+    };
+
+    const getEditorOffsetFromPoint = (clientX, clientY) => {
+      const rect = el.codeEditor.getBoundingClientRect();
+      const m = getEditorMetrics();
+      const localX = (clientX - rect.left) / m.z;
+      const localY = (clientY - rect.top) / m.z;
+      const contentX = Math.max(0, localX - m.padLeft + m.scrollLeft);
+      const contentY = Math.max(0, localY - m.padTop + m.scrollTop);
+
+      const code = el.codeEditor.value || "";
+      const lines = code.split("\n");
+      const rawLineIdx = Math.floor(contentY / m.lineH);
+      const lineIdx = Math.max(0, Math.min(lines.length - 1, rawLineIdx));
+
+      let lineStart = 0;
+      for (let i = 0; i < lineIdx; i++) lineStart += lines[i].length + 1;
+      const lineText = lines[lineIdx];
+
+      // Binary search nearest character boundary on this line
+      let lo = 0;
+      let hi = lineText.length;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (measurePrefixWidth(lineText.slice(0, mid)) <= contentX) lo = mid;
+        else hi = mid - 1;
+      }
+      let col = lo;
+      if (col < lineText.length) {
+        const wLeft = measurePrefixWidth(lineText.slice(0, col));
+        const wRight = measurePrefixWidth(lineText.slice(0, col + 1));
+        if (contentX - wLeft > wRight - contentX) col++;
+      }
+      return {
+        offset: lineStart + col,
+        lineIdx,
+        col,
+        localX,
+        localY,
+        contentX,
+        contentY,
+        lineText,
+        lineStart,
+        metrics: m
+      };
+    };
+
+    const getPointFromEditorOffset = (offset) => {
+      const code = el.codeEditor.value || "";
+      const clamped = Math.max(0, Math.min(code.length, Number(offset) || 0));
+      const before = code.slice(0, clamped);
+      const lineIdx = before.split("\n").length - 1;
+      const lineStart = before.lastIndexOf("\n") + 1;
+      const prefix = code.slice(lineStart, clamped);
+      const m = getEditorMetrics();
+      const x = m.padLeft + measurePrefixWidth(prefix) - m.scrollLeft;
+      const y = m.padTop + lineIdx * m.lineH - m.scrollTop;
+      return { x, y, lineH: m.lineH };
+    };
+
+    const isPointInsideSelection = (clientX, clientY, selStart, selEnd) => {
+      if (selStart >= selEnd) return false;
+      const rect = el.codeEditor.getBoundingClientRect();
+      const m = getEditorMetrics();
+      const localX = (clientX - rect.left) / m.z;
+      const localY = (clientY - rect.top) / m.z;
+      if (localX < 0 || localY < 0 || localX > rect.width / m.z || localY > rect.height / m.z) return false;
+
+      const contentX = localX - m.padLeft + m.scrollLeft;
+      const contentY = localY - m.padTop + m.scrollTop;
+      if (contentY < -4) return false;
+
+      const code = el.codeEditor.value || "";
+      const lines = code.split("\n");
+      const startBefore = code.slice(0, selStart);
+      const startLine = startBefore.split("\n").length - 1;
+      const startCol = selStart - (startBefore.lastIndexOf("\n") + 1);
+
+      const endBefore = code.slice(0, selEnd);
+      const endLine = endBefore.split("\n").length - 1;
+      const endCol = selEnd - (endBefore.lastIndexOf("\n") + 1);
+
+      const lineIdx = Math.floor(contentY / m.lineH);
+      if (lineIdx < startLine || lineIdx > endLine) return false;
+
+      if (startLine === endLine) {
+        const lineText = lines[startLine] || "";
+        const x1 = measurePrefixWidth(lineText.slice(0, startCol));
+        const x2 = measurePrefixWidth(lineText.slice(0, endCol));
+        return contentX >= x1 - 3 && contentX <= x2 + 3;
+      }
+      if (lineIdx === startLine) {
+        const lineText = lines[startLine] || "";
+        const x1 = measurePrefixWidth(lineText.slice(0, startCol));
+        const x2 = Math.max(x1 + 12, measurePrefixWidth(lineText) + 12);
+        return contentX >= x1 - 3 && contentX <= x2;
+      }
+      if (lineIdx === endLine) {
+        const lineText = lines[endLine] || "";
+        const x2 = measurePrefixWidth(lineText.slice(0, endCol));
+        return contentX >= -2 && contentX <= x2 + 3;
+      }
+      const midText = lines[lineIdx] || "";
+      const xEnd = Math.max(24, measurePrefixWidth(midText) + 12);
+      return contentX >= -2 && contentX <= xEnd;
+    };
+
+    let codeDrag = null; // { startX, startY, selStart, selEnd, selected, dropOffset, active, copyMode }
+    let autoScrollTimer = null;
+
+    const stopAutoScroll = () => {
+      if (autoScrollTimer) {
+        clearInterval(autoScrollTimer);
+        autoScrollTimer = null;
+      }
+    };
+
+    const renderDragVisuals = (clientX, clientY, copyMode) => {
+      if (!codeDrag || !codeDrag.active) return;
+      const hit = getEditorOffsetFromPoint(clientX, clientY);
+      codeDrag.dropOffset = hit.offset;
+      codeDrag.copyMode = copyMode;
+
+      const pt = getPointFromEditorOffset(hit.offset);
+      const surf = dropCaretEl.parentElement;
+      const maxH = surf ? surf.clientHeight : 600;
+      if (pt.y + pt.lineH < 0 || pt.y > maxH) {
+        dropCaretEl.classList.remove("show");
+      } else {
+        dropCaretEl.style.left = `${pt.x}px`;
+        dropCaretEl.style.top = `${pt.y}px`;
+        dropCaretEl.style.height = `${pt.lineH}px`;
+        dropCaretEl.classList.add("show");
+      }
+
+      const rawLines = codeDrag.selected.split("\n");
+      const snippet = (rawLines.find(l => l.trim().length > 0) || rawLines[0] || "").trim().slice(0, 32) || "空白";
+      const lineBadge = rawLines.length > 1 ? `${rawLines.length}行` : `${codeDrag.selected.length}文字`;
+      const modeBadge = copyMode ? " +コピー" : "";
+      dragGhostEl.innerHTML =
+        `<span class="editor-drag-ghost-text">${escapeHtml(snippet)}</span>` +
+        `<span class="drag-ghost-badge">${escapeHtml(lineBadge + modeBadge)}</span>`;
+      const gx = Math.min(window.innerWidth - 220, clientX + 14);
+      const gy = Math.min(window.innerHeight - 36, clientY + 14);
+      dragGhostEl.style.left = `${Math.max(6, gx)}px`;
+      dragGhostEl.style.top = `${Math.max(6, gy)}px`;
+      dragGhostEl.classList.add("show");
+    };
+
+    const updateAutoScroll = (clientX, clientY) => {
+      if (!codeDrag || !codeDrag.active) { stopAutoScroll(); return; }
+      const rect = el.codeEditor.getBoundingClientRect();
+      let dy = 0;
+      let dx = 0;
+      if (clientY < rect.top + 24) dy = -12;
+      else if (clientY > rect.bottom - 24) dy = 12;
+      if (!wordWrapEnabled) {
+        if (clientX < rect.left + 24) dx = -16;
+        else if (clientX > rect.right - 24) dx = 16;
+      }
+      if (dx === 0 && dy === 0) {
+        stopAutoScroll();
+        return;
+      }
+      if (!autoScrollTimer) {
+        autoScrollTimer = setInterval(() => {
+          if (!codeDrag || !codeDrag.active) { stopAutoScroll(); return; }
+          el.codeEditor.scrollTop += dy;
+          if (!wordWrapEnabled) el.codeEditor.scrollLeft += dx;
+          syncEditorScroll();
+          renderDragVisuals(codeDrag.lastX, codeDrag.lastY, codeDrag.copyMode);
+        }, 28);
+      }
+    };
+
+    const cleanupCodeDrag = () => {
+      stopAutoScroll();
+      codeDrag = null;
+      dropCaretEl.classList.remove("show");
+      dragGhostEl.classList.remove("show");
+      el.editorWrap.classList.remove("dragging-code");
+      el.codeEditor.classList.remove("cursor-grab-sel");
+      window.removeEventListener("mousemove", onWindowMouseMove);
+      window.removeEventListener("mouseup", onWindowMouseUp);
+      window.removeEventListener("keydown", onDragKeyDown, true);
+    };
+
+    const applyMovedCode = (newCode, newStart, newEnd) => {
+      el.codeEditor.focus();
+      let applied = false;
+      try {
+        el.codeEditor.setSelectionRange(0, el.codeEditor.value.length);
+        applied = document.execCommand("insertText", false, newCode);
+      } catch {}
+      if (!applied || el.codeEditor.value !== newCode) {
+        el.codeEditor.value = newCode;
+      }
+      el.codeEditor.setSelectionRange(newStart, newEnd);
+      if (typeof syncCodeToWorkspace === "function") syncCodeToWorkspace();
+      updateLineNumbers();
+      if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
+      if (typeof updateBreadcrumb === "function") updateBreadcrumb();
+      if (typeof updateEditorHeatmap === "function") updateEditorHeatmap();
+      if (typeof isHtmlLang === "function" && isHtmlLang(getActiveLang()) && typeof renderHtmlPreview === "function" && typeof htmlAutoReload !== "undefined" && htmlAutoReload) {
+        renderHtmlPreview(false);
+      }
+    };
+
+    const onWindowMouseMove = (e) => {
+      if (!codeDrag) return;
+      codeDrag.lastX = e.clientX;
+      codeDrag.lastY = e.clientY;
+      const dist = Math.hypot(e.clientX - codeDrag.startX, e.clientY - codeDrag.startY);
+      if (!codeDrag.active && dist >= 4) {
+        codeDrag.active = true;
+        el.editorWrap.classList.add("dragging-code");
+        hideSuggest();
+      }
+      if (codeDrag.active) {
+        renderDragVisuals(e.clientX, e.clientY, !!(e.ctrlKey || e.altKey));
+        updateAutoScroll(e.clientX, e.clientY);
+      }
+    };
+
+    const onWindowMouseUp = (e) => {
+      if (!codeDrag) return;
+      const state = codeDrag;
+      const wasActive = state.active;
+      const copyMode = !!(e.ctrlKey || e.altKey);
+      const dropOffset = wasActive ? getEditorOffsetFromPoint(e.clientX, e.clientY).offset : state.selStart;
+      cleanupCodeDrag();
+
+      if (!wasActive) {
+        const hit = getEditorOffsetFromPoint(e.clientX, e.clientY);
+        el.codeEditor.focus();
+        el.codeEditor.setSelectionRange(hit.offset, hit.offset);
+        if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
+        if (typeof updateBreadcrumb === "function") updateBreadcrumb();
+        return;
+      }
+
+      const res = moveSelectedTextRange(el.codeEditor.value, state.selStart, state.selEnd, dropOffset, copyMode);
+      if (!res.changed) return;
+      applyMovedCode(res.code, res.newStart, res.newEnd);
+      showToast(copyMode ? "✓ 選択コードを複製しました" : "✓ 選択コードを移動しました", "success", 1800);
+    };
+
+    const onDragKeyDown = (e) => {
+      if (!codeDrag || e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { selStart, selEnd } = codeDrag;
+      cleanupCodeDrag();
+      el.codeEditor.focus();
+      el.codeEditor.setSelectionRange(selStart, selEnd);
+    };
+
+    el.codeEditor.addEventListener("mousemove", (e) => {
+      if (codeDrag) return;
+      const s = el.codeEditor.selectionStart || 0;
+      const end = el.codeEditor.selectionEnd || 0;
+      const canGrab = s < end && isPointInsideSelection(e.clientX, e.clientY, s, end);
+      el.codeEditor.classList.toggle("cursor-grab-sel", canGrab);
+    });
+
+    el.codeEditor.addEventListener("mouseleave", () => {
+      if (!codeDrag) el.codeEditor.classList.remove("cursor-grab-sel");
+    });
+
+    el.codeEditor.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || e.detail !== 1 || e.shiftKey) return;
+      const s = el.codeEditor.selectionStart || 0;
+      const end = el.codeEditor.selectionEnd || 0;
+      if (s >= end) return;
+      if (!isPointInsideSelection(e.clientX, e.clientY, s, end)) return;
+
+      e.preventDefault();
+      codeDrag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        selStart: s,
+        selEnd: end,
+        selected: el.codeEditor.value.slice(s, end),
+        dropOffset: s,
+        active: false,
+        copyMode: !!(e.ctrlKey || e.altKey)
+      };
+      window.addEventListener("mousemove", onWindowMouseMove);
+      window.addEventListener("mouseup", onWindowMouseUp);
+      window.addEventListener("keydown", onDragKeyDown, true);
+    });
+  })();
 
   initToolbarOverflowObservers();
   syncAllToolbarOverflows(true);
