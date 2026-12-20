@@ -5449,6 +5449,447 @@ body.heatmap-off #editorHeatmap {
 .heatmap-tick.warn { background: #f59e0b; }
 .heatmap-tick.find { background: var(--cyan); opacity: 0.85; }
 
+
+/* =========================================================================
+   UI Style Selector Cards (inside Settings Modal)
+   ========================================================================= */
+.ui-style-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .ui-style-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ui-style-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-snappy), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ui-style-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-border);
+}
+
+.ui-style-card.active {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.ui-style-swatch {
+  width: 100%;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.ui-style-swatch-default {
+  background: linear-gradient(135deg, #040907 0%, #0a1610 55%, #03fca9 100%);
+}
+.ui-style-swatch-astral {
+  background: linear-gradient(135deg, #1b2236 0%, #2d3452 52%, #e6c687 100%);
+  border-radius: 999px;
+  border-color: rgba(230, 198, 135, 0.55);
+}
+.ui-style-swatch-monolith {
+  background: linear-gradient(135deg, #0e1318 0%, #1c2630 58%, #7dd3fc 100%);
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}
+.ui-style-swatch-industrial {
+  background: linear-gradient(135deg, #141517 0%, #24262b 58%, #facc15 100%);
+  border-radius: 1px;
+  border-left: 3px solid #facc15;
+}
+
+.ui-style-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ui-style-card-desc {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+/* =========================================================================
+   UI Style 1: Astral (Celestial Gold & Translucent Starlight Glass)
+   ========================================================================= */
+body[data-ui-style="astral"] {
+  --style-accent: #e6c687;
+  --style-accent-2: #9ec5ff;
+  --style-accent-soft: rgba(230, 198, 135, 0.14);
+  --style-border: rgba(230, 198, 135, 0.34);
+  --style-surface: rgba(22, 27, 46, 0.86);
+  --style-elev: rgba(31, 38, 64, 0.90);
+  --style-canvas-bg: radial-gradient(circle at 14% 12%, rgba(114, 148, 224, 0.16), transparent 42%),
+                     radial-gradient(circle at 86% 8%, rgba(230, 198, 135, 0.14), transparent 36%),
+                     linear-gradient(160deg, #131829 0%, #191f36 52%, #121626 100%);
+}
+
+body[data-ui-style="astral"][data-page-theme="light"] {
+  --style-accent: #b08538;
+  --style-accent-2: #4f79b8;
+  --style-accent-soft: rgba(176, 133, 56, 0.12);
+  --style-border: rgba(176, 133, 56, 0.38);
+  --style-surface: rgba(252, 249, 242, 0.92);
+  --style-elev: rgba(255, 253, 248, 0.96);
+  --style-canvas-bg: radial-gradient(circle at 12% 10%, rgba(230, 198, 135, 0.22), transparent 42%),
+                     radial-gradient(circle at 88% 12%, rgba(125, 165, 226, 0.16), transparent 38%),
+                     linear-gradient(160deg, #f6f1e6 0%, #fbf8f1 55%, #eee7d7 100%);
+}
+
+body[data-ui-style="astral"] .app-viewport {
+  background: var(--style-canvas-bg);
+}
+
+body[data-ui-style="astral"] .topbar {
+  background: var(--style-surface);
+  border-bottom: 1px solid var(--style-border);
+  box-shadow: 0 4px 24px rgba(10, 14, 28, 0.28), inset 0 -1px 0 rgba(255, 245, 214, 0.10);
+  backdrop-filter: blur(14px);
+}
+
+body[data-ui-style="astral"] .brand-badge {
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3dca6 0%, #c69749 100%);
+  color: #161b2e;
+  box-shadow: 0 0 14px rgba(230, 198, 135, 0.42);
+}
+
+body[data-ui-style="astral"] .brand-title {
+  letter-spacing: 0.06em;
+  color: var(--style-accent);
+}
+
+body[data-ui-style="astral"] .side-drawer,
+body[data-ui-style="astral"] .bottom-dock,
+body[data-ui-style="astral"] .editor-tabs,
+body[data-ui-style="astral"] .editor-breadcrumb,
+body[data-ui-style="astral"] .editor-status-bar {
+  background: var(--style-surface);
+  border-color: var(--style-border);
+  backdrop-filter: blur(12px);
+}
+
+body[data-ui-style="astral"] .btn,
+body[data-ui-style="astral"] .lang-select,
+body[data-ui-style="astral"] .limit-pill,
+body[data-ui-style="astral"] .layout-toggles {
+  border-radius: 999px;
+  border-color: var(--style-border);
+}
+
+body[data-ui-style="astral"] .btn-run {
+  background: linear-gradient(135deg, #f0d493 0%, #c89b4b 100%);
+  color: #181c2c;
+  border-color: #f6e4b8;
+  box-shadow: 0 2px 12px rgba(230, 198, 135, 0.30);
+}
+
+body[data-ui-style="astral"] .btn-submit {
+  background: linear-gradient(135deg, #8ab4f8 0%, #5b86d6 100%);
+  color: #ffffff;
+  border-color: rgba(186, 214, 255, 0.6);
+}
+
+body[data-ui-style="astral"] .dock-tab,
+body[data-ui-style="astral"] .dtab,
+body[data-ui-style="astral"] .file-tab {
+  border-radius: 999px;
+}
+
+body[data-ui-style="astral"] .dock-tab.active,
+body[data-ui-style="astral"] .dtab.active,
+body[data-ui-style="astral"] .file-tab.active {
+  background: var(--style-accent-soft);
+  border-color: var(--style-border);
+  color: var(--style-accent);
+  box-shadow: inset 0 0 12px rgba(230, 198, 135, 0.14);
+}
+
+body[data-ui-style="astral"] .case-pill,
+body[data-ui-style="astral"] .badge,
+body[data-ui-style="astral"] .chip {
+  border-radius: 999px;
+}
+
+body[data-ui-style="astral"] .out-box,
+body[data-ui-style="astral"] .snippet-card,
+body[data-ui-style="astral"] .judge-summary-bar,
+body[data-ui-style="astral"] .save-modal:not(#uiColorPanel),
+body[data-ui-style="astral"] .cmd-palette-box,
+body[data-ui-style="astral"] .overflow-popover {
+  border-radius: 14px;
+  border-color: var(--style-border);
+  box-shadow: 0 10px 30px rgba(8, 12, 24, 0.32), inset 0 1px 0 rgba(255, 244, 214, 0.12);
+}
+
+body[data-ui-style="astral"] .settings-section {
+  border-radius: 14px;
+  border-color: var(--style-border);
+  background: var(--style-elev);
+}
+
+/* =========================================================================
+   UI Style 2: Monolith (Sharp Chamfered Tactical Sci-Fi & Signal Silver)
+   ========================================================================= */
+body[data-ui-style="monolith"] {
+  --style-accent: #7dd3fc;
+  --style-accent-soft: rgba(125, 211, 252, 0.13);
+  --style-border: rgba(148, 163, 184, 0.34);
+  --style-surface: rgba(13, 17, 23, 0.94);
+  --style-elev: rgba(20, 26, 35, 0.96);
+  --style-canvas-bg:
+    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 80% 0%, rgba(125, 211, 252, 0.09), transparent 40%),
+    #0b0f14;
+}
+
+body[data-ui-style="monolith"][data-page-theme="light"] {
+  --style-accent: #0284c7;
+  --style-accent-soft: rgba(2, 132, 199, 0.10);
+  --style-border: rgba(71, 85, 105, 0.28);
+  --style-surface: rgba(244, 247, 250, 0.95);
+  --style-elev: rgba(255, 255, 255, 0.98);
+  --style-canvas-bg:
+    linear-gradient(rgba(71, 85, 105, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(71, 85, 105, 0.05) 1px, transparent 1px),
+    #eef2f6;
+}
+
+body[data-ui-style="monolith"] .app-viewport {
+  background: var(--style-canvas-bg);
+  background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+}
+
+body[data-ui-style="monolith"] .topbar {
+  background: var(--style-surface);
+  border-bottom: 1px solid var(--style-border);
+  box-shadow: inset 0 -1px 0 rgba(125, 211, 252, 0.18);
+}
+
+body[data-ui-style="monolith"] .brand-badge {
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  background: linear-gradient(135deg, #e2e8f0 0%, #64748b 100%);
+  color: #0b0f14;
+}
+
+body[data-ui-style="monolith"] .brand-title {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+
+body[data-ui-style="monolith"] .btn,
+body[data-ui-style="monolith"] .lang-select,
+body[data-ui-style="monolith"] .limit-pill,
+body[data-ui-style="monolith"] .file-tab,
+body[data-ui-style="monolith"] .case-pill {
+  border-radius: 2px;
+  border-color: var(--style-border);
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+}
+
+body[data-ui-style="monolith"] .btn-run {
+  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 100%);
+  color: #041018;
+  border-color: #7dd3fc;
+}
+
+body[data-ui-style="monolith"] .dock-tab,
+body[data-ui-style="monolith"] .dtab {
+  border-radius: 0;
+  letter-spacing: 0.04em;
+}
+
+body[data-ui-style="monolith"] .dock-tab.active,
+body[data-ui-style="monolith"] .dtab.active,
+body[data-ui-style="monolith"] .file-tab.active {
+  background: var(--style-accent-soft);
+  border-color: var(--style-accent);
+  color: var(--style-accent);
+  box-shadow: inset 0 -2px 0 var(--style-accent);
+}
+
+body[data-ui-style="monolith"] .out-box,
+body[data-ui-style="monolith"] .snippet-card,
+body[data-ui-style="monolith"] .judge-summary-bar,
+body[data-ui-style="monolith"] .save-modal:not(#uiColorPanel),
+body[data-ui-style="monolith"] .cmd-palette-box,
+body[data-ui-style="monolith"] .overflow-popover,
+body[data-ui-style="monolith"] .settings-section {
+  border-radius: 2px;
+  border-color: var(--style-border);
+}
+
+body[data-ui-style="monolith"] .side-drawer,
+body[data-ui-style="monolith"] .bottom-dock,
+body[data-ui-style="monolith"] .editor-tabs,
+body[data-ui-style="monolith"] .editor-breadcrumb,
+body[data-ui-style="monolith"] .editor-status-bar {
+  background: var(--style-surface);
+  border-color: var(--style-border);
+}
+
+body[data-ui-style="monolith"] .settings-section-title,
+body[data-ui-style="monolith"] .io-label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* =========================================================================
+   UI Style 3: Industrial (Field Terminal / Matte Charcoal & Signal Amber)
+   ========================================================================= */
+body[data-ui-style="industrial"] {
+  --style-accent: #facc15;
+  --style-accent-soft: rgba(250, 204, 21, 0.14);
+  --style-border: rgba(250, 204, 21, 0.34);
+  --style-muted-border: rgba(255, 255, 255, 0.14);
+  --style-surface: #16171a;
+  --style-elev: #202226;
+  --style-canvas-bg:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(250, 204, 21, 0.025) 0px,
+      rgba(250, 204, 21, 0.025) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    #111214;
+}
+
+body[data-ui-style="industrial"][data-page-theme="light"] {
+  --style-accent: #d97706;
+  --style-accent-soft: rgba(217, 119, 6, 0.12);
+  --style-border: rgba(24, 24, 27, 0.32);
+  --style-muted-border: rgba(24, 24, 27, 0.18);
+  --style-surface: #f4f4f1;
+  --style-elev: #ffffff;
+  --style-canvas-bg:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(24, 24, 27, 0.025) 0px,
+      rgba(24, 24, 27, 0.025) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    #eaeae5;
+}
+
+body[data-ui-style="industrial"] .app-viewport {
+  background: var(--style-canvas-bg);
+}
+
+body[data-ui-style="industrial"] .topbar {
+  background: var(--style-surface);
+  border-bottom: 2px solid var(--style-accent);
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.35);
+}
+
+body[data-ui-style="industrial"] .brand-badge {
+  border-radius: 2px;
+  background: var(--style-accent);
+  color: #111214;
+  font-weight: 900;
+}
+
+body[data-ui-style="industrial"] .brand-title {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body[data-ui-style="industrial"] .btn,
+body[data-ui-style="industrial"] .lang-select,
+body[data-ui-style="industrial"] .limit-pill,
+body[data-ui-style="industrial"] .layout-toggles {
+  border-radius: 2px;
+  border-color: var(--style-muted-border);
+}
+
+body[data-ui-style="industrial"] .btn-run {
+  background: var(--style-accent);
+  color: #111214;
+  border-color: var(--style-accent);
+  font-weight: 800;
+}
+
+body[data-ui-style="industrial"] .btn-submit {
+  background: #27272a;
+  color: var(--style-accent);
+  border-color: var(--style-accent);
+}
+
+body[data-ui-style="industrial"] .dock-tab,
+body[data-ui-style="industrial"] .dtab,
+body[data-ui-style="industrial"] .file-tab {
+  border-radius: 0;
+}
+
+body[data-ui-style="industrial"] .dock-tab.active,
+body[data-ui-style="industrial"] .dtab.active,
+body[data-ui-style="industrial"] .file-tab.active {
+  background: var(--style-accent);
+  color: #111214;
+  border-color: var(--style-accent);
+  font-weight: 800;
+}
+
+body[data-ui-style="industrial"] .side-drawer,
+body[data-ui-style="industrial"] .bottom-dock,
+body[data-ui-style="industrial"] .editor-tabs,
+body[data-ui-style="industrial"] .editor-breadcrumb,
+body[data-ui-style="industrial"] .editor-status-bar {
+  background: var(--style-surface);
+  border-color: var(--style-muted-border);
+}
+
+body[data-ui-style="industrial"] .out-box,
+body[data-ui-style="industrial"] .snippet-card,
+body[data-ui-style="industrial"] .judge-summary-bar,
+body[data-ui-style="industrial"] .save-modal:not(#uiColorPanel),
+body[data-ui-style="industrial"] .cmd-palette-box,
+body[data-ui-style="industrial"] .overflow-popover,
+body[data-ui-style="industrial"] .settings-section {
+  border-radius: 2px;
+  border-color: var(--style-muted-border);
+  border-left: 3px solid var(--style-accent);
+}
+
+body[data-ui-style="industrial"] .case-pill.active {
+  background: var(--style-accent);
+  color: #111214;
+  border-color: var(--style-accent);
+  font-weight: 700;
+}
+
+body[data-ui-style="industrial"] .settings-section-title {
+  color: var(--style-accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* Neon theme border/accent polish for new components */
 body[data-page-theme="neon"] .judge-summary-bar,
 body[data-page-theme="neon"] #cmdPaletteModal .cmd-palette-box,
@@ -6235,6 +6676,43 @@ body[data-page-theme="neon"] .hist-compare-card {
               <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
               <option value="light">ライト</option>
             </select>
+          </div>
+
+          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div class="setting-info">
+                <label class="setting-name" for="uiStyleSelect">UI スタイル（デザイン種類）</label>
+                <span class="setting-desc">パネル形状・質感・アクセント構成を切り替えます（各テーマ連動）</span>
+              </div>
+              <select id="uiStyleSelect" aria-label="UI スタイル">
+                <option value="default" selected>標準 (Default)</option>
+                <option value="astral">アストラル (星光ガラス)</option>
+                <option value="monolith">モノリス (面取り・幾何学)</option>
+                <option value="industrial">インダストリアル (端末・アンバー)</option>
+              </select>
+            </div>
+            <div id="uiStyleCards" class="ui-style-cards" role="radiogroup" aria-label="UI スタイル選択">
+              <button type="button" class="ui-style-card active" data-ui-style-card="default" role="radio" aria-checked="true">
+                <span class="ui-style-swatch ui-style-swatch-default" aria-hidden="true"></span>
+                <span class="ui-style-card-title">標準</span>
+                <span class="ui-style-card-desc">シンプル＆高視認</span>
+              </button>
+              <button type="button" class="ui-style-card" data-ui-style-card="astral" role="radio" aria-checked="false">
+                <span class="ui-style-swatch ui-style-swatch-astral" aria-hidden="true"></span>
+                <span class="ui-style-card-title">アストラル</span>
+                <span class="ui-style-card-desc">星光ゴールド×丸みガラス</span>
+              </button>
+              <button type="button" class="ui-style-card" data-ui-style-card="monolith" role="radio" aria-checked="false">
+                <span class="ui-style-swatch ui-style-swatch-monolith" aria-hidden="true"></span>
+                <span class="ui-style-card-title">モノリス</span>
+                <span class="ui-style-card-desc">面取りエッジ×方眼</span>
+              </button>
+              <button type="button" class="ui-style-card" data-ui-style-card="industrial" role="radio" aria-checked="false">
+                <span class="ui-style-swatch ui-style-swatch-industrial" aria-hidden="true"></span>
+                <span class="ui-style-card-title">インダストリアル</span>
+                <span class="ui-style-card-desc">無骨フレーム×アンバー</span>
+              </button>
+            </div>
           </div>
 
           <div class="setting-row">
@@ -16361,6 +16839,7 @@ int main() {
     try { localStorage.removeItem(UI_COLORS_STORAGE_KEY); } catch {}
     applyPageZoom(100);
     applyPageTheme("dark", true);
+    if (typeof applyUiStyle === "function") applyUiStyle("default");
     applyAutoSuggest(true);
     applyAutoClose(true);
     applyWordWrap(false);
@@ -17937,6 +18416,42 @@ int main() {
     }
   );
 
+
+  // --- UI Style Preset Controller (default / astral / monolith / industrial) ---
+  const UI_STYLE_KEY = "kcompiler_ui_style_v1";
+  const UI_STYLE_LABELS = {
+    default: "標準 (Default)",
+    astral: "アストラル",
+    monolith: "モノリス",
+    industrial: "インダストリアル"
+  };
+  const uiStyleSelect = document.getElementById("uiStyleSelect");
+  function applyUiStyle(style, silent = false) {
+    const valid = ["default", "astral", "monolith", "industrial"];
+    const next = valid.includes(style) ? style : "default";
+    document.body.setAttribute("data-ui-style", next);
+    if (uiStyleSelect) uiStyleSelect.value = next;
+    document.querySelectorAll("[data-ui-style-card]").forEach(btn => {
+      const act = btn.dataset.uiStyleCard === next;
+      btn.classList.toggle("active", act);
+      btn.setAttribute("aria-checked", act ? "true" : "false");
+    });
+    try { localStorage.setItem(UI_STYLE_KEY, next); } catch {}
+    scheduleToolbarOverflowSync(true);
+    if (!silent) showToast(`UI スタイル: ${UI_STYLE_LABELS[next]}`, "info", 1800);
+  }
+  try {
+    applyUiStyle(localStorage.getItem(UI_STYLE_KEY) || "default", true);
+  } catch {
+    applyUiStyle("default", true);
+  }
+  if (uiStyleSelect) {
+    uiStyleSelect.addEventListener("change", () => applyUiStyle(uiStyleSelect.value));
+  }
+  document.querySelectorAll("[data-ui-style-card]").forEach(btn => {
+    btn.addEventListener("click", () => applyUiStyle(btn.dataset.uiStyleCard));
+  });
+
   // --- UI 4: Density Preset & Zen Mode ---
   const UI_DENSITY_KEY = "kcompiler_ui_density_v1";
   const uiDensitySelect = document.getElementById("uiDensitySelect");
@@ -18951,7 +19466,11 @@ int main() {
       { id: "theme-light", category: "テーマ", label: "テーマ: ライト (Light)", run: () => { if (typeof applyPageTheme === "function") applyPageTheme("light"); } },
       { id: "density-compact", category: "表示", label: "UI 密度: Compact", run: () => applyUiDensity("compact") },
       { id: "density-default", category: "表示", label: "UI 密度: Default", run: () => applyUiDensity("default") },
-      { id: "density-comfortable", category: "表示", label: "UI 密度: Comfortable", run: () => applyUiDensity("comfortable") }
+      { id: "density-comfortable", category: "表示", label: "UI 密度: Comfortable", run: () => applyUiDensity("comfortable") },
+      { id: "style-default", category: "UIスタイル", label: "UI スタイル: 標準 (Default)", run: () => applyUiStyle("default") },
+      { id: "style-astral", category: "UIスタイル", label: "UI スタイル: アストラル (星光ガラス)", run: () => applyUiStyle("astral") },
+      { id: "style-monolith", category: "UIスタイル", label: "UI スタイル: モノリス (面取り・幾何学)", run: () => applyUiStyle("monolith") },
+      { id: "style-industrial", category: "UIスタイル", label: "UI スタイル: インダストリアル (端末・アンバー)", run: () => applyUiStyle("industrial") }
     ];
   }
 
