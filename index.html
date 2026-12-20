@@ -5452,6 +5452,7 @@ body.heatmap-off #editorHeatmap {
 
 /* =========================================================================
    UI Style Selector Cards (inside Settings Modal)
+   Theme = colors only; UI Style = full geometry, layout, texture, typography
    ========================================================================= */
 .ui-style-cards {
   display: grid;
@@ -5486,31 +5487,49 @@ body.heatmap-off #editorHeatmap {
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
+.ui-style-card-wide {
+  grid-column: 1 / -1;
+}
+
 .ui-style-swatch {
   width: 100%;
   height: 22px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
   overflow: hidden;
+  position: relative;
 }
 
 .ui-style-swatch-default {
-  background: linear-gradient(135deg, #040907 0%, #0a1610 55%, #03fca9 100%);
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elev) 58%, var(--cyan) 100%);
 }
 .ui-style-swatch-astral {
-  background: linear-gradient(135deg, #1b2236 0%, #2d3452 52%, #e6c687 100%);
+  background:
+    radial-gradient(circle at 20% 50%, color-mix(in srgb, var(--cyan) 42%, transparent), transparent 55%),
+    linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elev) 52%, color-mix(in srgb, var(--amber) 75%, var(--cyan)) 100%);
   border-radius: 999px;
-  border-color: rgba(230, 198, 135, 0.55);
 }
 .ui-style-swatch-monolith {
-  background: linear-gradient(135deg, #0e1318 0%, #1c2630 58%, #7dd3fc 100%);
+  background:
+    linear-gradient(color-mix(in srgb, var(--text) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(135deg, var(--bg-canvas) 0%, var(--bg-elev) 60%, var(--cyan) 100%);
+  background-size: 8px 8px, 8px 8px, 100% 100%;
   border-radius: 2px;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 .ui-style-swatch-industrial {
-  background: linear-gradient(135deg, #141517 0%, #24262b 58%, #facc15 100%);
+  background:
+    repeating-linear-gradient(-45deg, var(--bg-surface) 0 6px, color-mix(in srgb, var(--cyan) 32%, var(--bg-elev)) 6px 10px);
   border-radius: 1px;
-  border-left: 3px solid #facc15;
+  border-left: 4px solid var(--cyan);
+}
+.ui-style-swatch-iris {
+  background:
+    radial-gradient(circle at 82% 50%, transparent 10px, color-mix(in srgb, var(--cyan) 65%, transparent) 11px, transparent 13px),
+    linear-gradient(108deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--blue) 42%, var(--bg-elev)) 52%, color-mix(in srgb, var(--red) 45%, var(--cyan)) 100%);
+  border-radius: 999px;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 
 .ui-style-card-title {
@@ -5526,105 +5545,117 @@ body.heatmap-off #editorHeatmap {
 }
 
 /* =========================================================================
-   UI Style 1: Astral (Celestial Gold & Translucent Starlight Glass)
+   Shared floating-frame helper for dramatic structural skins
    ========================================================================= */
-body[data-ui-style="astral"] {
-  --style-accent: #e6c687;
-  --style-accent-2: #9ec5ff;
-  --style-accent-soft: rgba(230, 198, 135, 0.14);
-  --style-border: rgba(230, 198, 135, 0.34);
-  --style-surface: rgba(22, 27, 46, 0.86);
-  --style-elev: rgba(31, 38, 64, 0.90);
-  --style-canvas-bg: radial-gradient(circle at 14% 12%, rgba(114, 148, 224, 0.16), transparent 42%),
-                     radial-gradient(circle at 86% 8%, rgba(230, 198, 135, 0.14), transparent 36%),
-                     linear-gradient(160deg, #131829 0%, #191f36 52%, #121626 100%);
+body[data-ui-style="astral"] .app-viewport,
+body[data-ui-style="monolith"] .app-viewport,
+body[data-ui-style="industrial"] .app-viewport,
+body[data-ui-style="iris"] .app-viewport {
+  padding: 6px;
+  gap: 6px;
+  box-sizing: border-box;
 }
 
-body[data-ui-style="astral"][data-page-theme="light"] {
-  --style-accent: #b08538;
-  --style-accent-2: #4f79b8;
-  --style-accent-soft: rgba(176, 133, 56, 0.12);
-  --style-border: rgba(176, 133, 56, 0.38);
-  --style-surface: rgba(252, 249, 242, 0.92);
-  --style-elev: rgba(255, 253, 248, 0.96);
-  --style-canvas-bg: radial-gradient(circle at 12% 10%, rgba(230, 198, 135, 0.22), transparent 42%),
-                     radial-gradient(circle at 88% 12%, rgba(125, 165, 226, 0.16), transparent 38%),
-                     linear-gradient(160deg, #f6f1e6 0%, #fbf8f1 55%, #eee7d7 100%);
+body[data-ui-style="astral"] .shell,
+body[data-ui-style="monolith"] .shell,
+body[data-ui-style="industrial"] .shell,
+body[data-ui-style="iris"] .shell {
+  gap: 6px;
+  background: transparent;
 }
 
+body[data-ui-style="astral"] .workspace,
+body[data-ui-style="monolith"] .workspace,
+body[data-ui-style="industrial"] .workspace,
+body[data-ui-style="iris"] .workspace {
+  gap: 6px;
+  background: transparent;
+}
+
+/* =========================================================================
+   UI Style 1: Astral — Ornamental Sanctuary Glass & Luminous Rings
+   (Colors come purely from the active theme variables!)
+   ========================================================================= */
 body[data-ui-style="astral"] .app-viewport {
-  background: var(--style-canvas-bg);
+  background:
+    radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--cyan) 16%, transparent), transparent 42%),
+    radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 38%),
+    radial-gradient(circle at 50% 96%, color-mix(in srgb, var(--amber) 12%, transparent), transparent 46%),
+    var(--bg-canvas);
 }
 
 body[data-ui-style="astral"] .topbar {
-  background: var(--style-surface);
-  border-bottom: 1px solid var(--style-border);
-  box-shadow: 0 4px 24px rgba(10, 14, 28, 0.28), inset 0 -1px 0 rgba(255, 245, 214, 0.10);
-  backdrop-filter: blur(14px);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cyan) 42%, var(--border));
+  box-shadow:
+    0 6px 26px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 16%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--cyan) 22%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 body[data-ui-style="astral"] .brand-badge {
   border-radius: 50%;
-  background: linear-gradient(135deg, #f3dca6 0%, #c69749 100%);
-  color: #161b2e;
-  box-shadow: 0 0 14px rgba(230, 198, 135, 0.42);
+  border: 2px solid color-mix(in srgb, var(--text) 40%, var(--cyan));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 42%, transparent);
 }
 
 body[data-ui-style="astral"] .brand-title {
-  letter-spacing: 0.06em;
-  color: var(--style-accent);
+  font-family: Georgia, "Times New Roman", "Hiragino Mincho ProN", serif;
+  letter-spacing: 0.1em;
+  font-weight: 700;
 }
 
 body[data-ui-style="astral"] .side-drawer,
 body[data-ui-style="astral"] .bottom-dock,
+body[data-ui-style="astral"] .editor-wrap,
 body[data-ui-style="astral"] .editor-tabs,
 body[data-ui-style="astral"] .editor-breadcrumb,
 body[data-ui-style="astral"] .editor-status-bar {
-  background: var(--style-surface);
-  border-color: var(--style-border);
-  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cyan) 30%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 12%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body[data-ui-style="astral"] .editor-tabs,
+body[data-ui-style="astral"] .editor-breadcrumb,
+body[data-ui-style="astral"] .editor-status-bar {
+  border-radius: 14px;
 }
 
 body[data-ui-style="astral"] .btn,
 body[data-ui-style="astral"] .lang-select,
 body[data-ui-style="astral"] .limit-pill,
-body[data-ui-style="astral"] .layout-toggles {
-  border-radius: 999px;
-  border-color: var(--style-border);
-}
-
-body[data-ui-style="astral"] .btn-run {
-  background: linear-gradient(135deg, #f0d493 0%, #c89b4b 100%);
-  color: #181c2c;
-  border-color: #f6e4b8;
-  box-shadow: 0 2px 12px rgba(230, 198, 135, 0.30);
-}
-
-body[data-ui-style="astral"] .btn-submit {
-  background: linear-gradient(135deg, #8ab4f8 0%, #5b86d6 100%);
-  color: #ffffff;
-  border-color: rgba(186, 214, 255, 0.6);
-}
-
+body[data-ui-style="astral"] .layout-toggles,
 body[data-ui-style="astral"] .dock-tab,
 body[data-ui-style="astral"] .dtab,
-body[data-ui-style="astral"] .file-tab {
+body[data-ui-style="astral"] .file-tab,
+body[data-ui-style="astral"] .case-pill,
+body[data-ui-style="astral"] .badge,
+body[data-ui-style="astral"] .chip {
   border-radius: 999px;
+}
+
+body[data-ui-style="astral"] .btn {
+  border-color: color-mix(in srgb, var(--cyan) 30%, var(--border));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 body[data-ui-style="astral"] .dock-tab.active,
 body[data-ui-style="astral"] .dtab.active,
 body[data-ui-style="astral"] .file-tab.active {
-  background: var(--style-accent-soft);
-  border-color: var(--style-border);
-  color: var(--style-accent);
-  box-shadow: inset 0 0 12px rgba(230, 198, 135, 0.14);
-}
-
-body[data-ui-style="astral"] .case-pill,
-body[data-ui-style="astral"] .badge,
-body[data-ui-style="astral"] .chip {
-  border-radius: 999px;
+  background: color-mix(in srgb, var(--cyan) 18%, var(--bg-elev));
+  border-color: color-mix(in srgb, var(--cyan) 65%, var(--border));
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--cyan) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 22%, transparent);
 }
 
 body[data-ui-style="astral"] .out-box,
@@ -5632,99 +5663,98 @@ body[data-ui-style="astral"] .snippet-card,
 body[data-ui-style="astral"] .judge-summary-bar,
 body[data-ui-style="astral"] .save-modal:not(#uiColorPanel),
 body[data-ui-style="astral"] .cmd-palette-box,
-body[data-ui-style="astral"] .overflow-popover {
-  border-radius: 14px;
-  border-color: var(--style-border);
-  box-shadow: 0 10px 30px rgba(8, 12, 24, 0.32), inset 0 1px 0 rgba(255, 244, 214, 0.12);
+body[data-ui-style="astral"] .overflow-popover,
+body[data-ui-style="astral"] .settings-section {
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cyan) 32%, var(--border));
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-body[data-ui-style="astral"] .settings-section {
-  border-radius: 14px;
-  border-color: var(--style-border);
-  background: var(--style-elev);
+/* Ornamental diamond indicator on active section headings */
+body[data-ui-style="astral"] .settings-section-title::before,
+body[data-ui-style="astral"] .io-label::before {
+  content: "◇ ";
+  color: var(--cyan);
+}
+
+body[data-ui-style="astral"] .drawer-resize-handle,
+body[data-ui-style="astral"] .resize-handle {
+  background: transparent;
 }
 
 /* =========================================================================
-   UI Style 2: Monolith (Sharp Chamfered Tactical Sci-Fi & Signal Silver)
+   UI Style 2: Monolith — Chamfered Architectural Grid & Precision Lines
+   (Colors come purely from the active theme variables!)
    ========================================================================= */
-body[data-ui-style="monolith"] {
-  --style-accent: #7dd3fc;
-  --style-accent-soft: rgba(125, 211, 252, 0.13);
-  --style-border: rgba(148, 163, 184, 0.34);
-  --style-surface: rgba(13, 17, 23, 0.94);
-  --style-elev: rgba(20, 26, 35, 0.96);
-  --style-canvas-bg:
-    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    radial-gradient(circle at 80% 0%, rgba(125, 211, 252, 0.09), transparent 40%),
-    #0b0f14;
-}
-
-body[data-ui-style="monolith"][data-page-theme="light"] {
-  --style-accent: #0284c7;
-  --style-accent-soft: rgba(2, 132, 199, 0.10);
-  --style-border: rgba(71, 85, 105, 0.28);
-  --style-surface: rgba(244, 247, 250, 0.95);
-  --style-elev: rgba(255, 255, 255, 0.98);
-  --style-canvas-bg:
-    linear-gradient(rgba(71, 85, 105, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(71, 85, 105, 0.05) 1px, transparent 1px),
-    #eef2f6;
-}
-
 body[data-ui-style="monolith"] .app-viewport {
-  background: var(--style-canvas-bg);
-  background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+  background:
+    linear-gradient(color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px),
+    radial-gradient(circle at 86% 4%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 36%),
+    var(--bg-canvas);
+  background-size: 26px 26px, 26px 26px, 100% 100%, 100% 100%;
 }
 
 body[data-ui-style="monolith"] .topbar {
-  background: var(--style-surface);
-  border-bottom: 1px solid var(--style-border);
-  box-shadow: inset 0 -1px 0 rgba(125, 211, 252, 0.18);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 22%, var(--border));
+  border-bottom: 2px solid var(--cyan);
+  box-shadow: none;
 }
 
 body[data-ui-style="monolith"] .brand-badge {
-  border-radius: 2px;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
-  background: linear-gradient(135deg, #e2e8f0 0%, #64748b 100%);
-  color: #0b0f14;
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 
-body[data-ui-style="monolith"] .brand-title {
-  letter-spacing: 0.12em;
+body[data-ui-style="monolith"] .brand-title,
+body[data-ui-style="monolith"] .settings-section-title,
+body[data-ui-style="monolith"] .io-label,
+body[data-ui-style="monolith"] .dock-tab,
+body[data-ui-style="monolith"] .dtab {
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 13px;
+}
+
+body[data-ui-style="monolith"] .side-drawer,
+body[data-ui-style="monolith"] .bottom-dock,
+body[data-ui-style="monolith"] .editor-wrap,
+body[data-ui-style="monolith"] .editor-tabs,
+body[data-ui-style="monolith"] .editor-breadcrumb,
+body[data-ui-style="monolith"] .editor-status-bar {
+  border-radius: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 20%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 10%, transparent);
 }
 
 body[data-ui-style="monolith"] .btn,
 body[data-ui-style="monolith"] .lang-select,
 body[data-ui-style="monolith"] .limit-pill,
 body[data-ui-style="monolith"] .file-tab,
-body[data-ui-style="monolith"] .case-pill {
-  border-radius: 2px;
-  border-color: var(--style-border);
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
-}
-
-body[data-ui-style="monolith"] .btn-run {
-  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 100%);
-  color: #041018;
-  border-color: #7dd3fc;
+body[data-ui-style="monolith"] .case-pill,
+body[data-ui-style="monolith"] .chip {
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  border-color: color-mix(in srgb, var(--text) 24%, var(--border));
 }
 
 body[data-ui-style="monolith"] .dock-tab,
 body[data-ui-style="monolith"] .dtab {
   border-radius: 0;
-  letter-spacing: 0.04em;
+  position: relative;
 }
 
 body[data-ui-style="monolith"] .dock-tab.active,
 body[data-ui-style="monolith"] .dtab.active,
 body[data-ui-style="monolith"] .file-tab.active {
-  background: var(--style-accent-soft);
-  border-color: var(--style-accent);
-  color: var(--style-accent);
-  box-shadow: inset 0 -2px 0 var(--style-accent);
+  background: color-mix(in srgb, var(--cyan) 15%, var(--bg-elev));
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: inset 0 -3px 0 var(--cyan);
 }
 
 body[data-ui-style="monolith"] .out-box,
@@ -5734,129 +5764,103 @@ body[data-ui-style="monolith"] .save-modal:not(#uiColorPanel),
 body[data-ui-style="monolith"] .cmd-palette-box,
 body[data-ui-style="monolith"] .overflow-popover,
 body[data-ui-style="monolith"] .settings-section {
-  border-radius: 2px;
-  border-color: var(--style-border);
+  border-radius: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 22%, var(--border));
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
 }
 
-body[data-ui-style="monolith"] .side-drawer,
-body[data-ui-style="monolith"] .bottom-dock,
-body[data-ui-style="monolith"] .editor-tabs,
-body[data-ui-style="monolith"] .editor-breadcrumb,
-body[data-ui-style="monolith"] .editor-status-bar {
-  background: var(--style-surface);
-  border-color: var(--style-border);
-}
-
-body[data-ui-style="monolith"] .settings-section-title,
-body[data-ui-style="monolith"] .io-label {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+body[data-ui-style="monolith"] .settings-section-title::before,
+body[data-ui-style="monolith"] .io-label::before {
+  content: "// ";
+  color: var(--cyan);
+  font-family: var(--mono);
 }
 
 /* =========================================================================
-   UI Style 3: Industrial (Field Terminal / Matte Charcoal & Signal Amber)
+   UI Style 3: Industrial — Field Terminal, Heavy Frames & Hazard Stripes
+   (Colors come purely from the active theme variables!)
    ========================================================================= */
-body[data-ui-style="industrial"] {
-  --style-accent: #facc15;
-  --style-accent-soft: rgba(250, 204, 21, 0.14);
-  --style-border: rgba(250, 204, 21, 0.34);
-  --style-muted-border: rgba(255, 255, 255, 0.14);
-  --style-surface: #16171a;
-  --style-elev: #202226;
-  --style-canvas-bg:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(250, 204, 21, 0.025) 0px,
-      rgba(250, 204, 21, 0.025) 2px,
-      transparent 2px,
-      transparent 16px
-    ),
-    #111214;
-}
-
-body[data-ui-style="industrial"][data-page-theme="light"] {
-  --style-accent: #d97706;
-  --style-accent-soft: rgba(217, 119, 6, 0.12);
-  --style-border: rgba(24, 24, 27, 0.32);
-  --style-muted-border: rgba(24, 24, 27, 0.18);
-  --style-surface: #f4f4f1;
-  --style-elev: #ffffff;
-  --style-canvas-bg:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(24, 24, 27, 0.025) 0px,
-      rgba(24, 24, 27, 0.025) 2px,
-      transparent 2px,
-      transparent 16px
-    ),
-    #eaeae5;
-}
-
 body[data-ui-style="industrial"] .app-viewport {
-  background: var(--style-canvas-bg);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--cyan) 4%, transparent) 0px,
+      color-mix(in srgb, var(--cyan) 4%, transparent) 3px,
+      transparent 3px,
+      transparent 16px
+    ),
+    var(--bg-canvas);
 }
 
 body[data-ui-style="industrial"] .topbar {
-  background: var(--style-surface);
-  border-bottom: 2px solid var(--style-accent);
-  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.35);
+  border-radius: 2px;
+  background: var(--bg-surface);
+  border: 2px solid color-mix(in srgb, var(--text) 20%, var(--border));
+  border-bottom: 4px solid var(--cyan);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--cyan) 18%, transparent);
 }
 
 body[data-ui-style="industrial"] .brand-badge {
   border-radius: 2px;
-  background: var(--style-accent);
-  color: #111214;
+  border: 2px solid var(--cyan);
   font-weight: 900;
+  transform: skewX(-8deg);
 }
 
 body[data-ui-style="industrial"] .brand-title {
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  font-weight: 900;
+}
+
+body[data-ui-style="industrial"] .side-drawer,
+body[data-ui-style="industrial"] .bottom-dock,
+body[data-ui-style="industrial"] .editor-wrap,
+body[data-ui-style="industrial"] .editor-tabs,
+body[data-ui-style="industrial"] .editor-breadcrumb,
+body[data-ui-style="industrial"] .editor-status-bar {
+  border-radius: 2px;
+  border: 2px solid color-mix(in srgb, var(--text) 18%, var(--border));
+  background: var(--bg-surface);
+}
+
+body[data-ui-style="industrial"] .editor-tabs,
+body[data-ui-style="industrial"] .dock-header {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0px,
+      transparent 10px,
+      color-mix(in srgb, var(--cyan) 6%, transparent) 10px,
+      color-mix(in srgb, var(--cyan) 6%, transparent) 16px
+    ),
+    var(--bg-card);
+  border-bottom: 2px solid color-mix(in srgb, var(--cyan) 42%, var(--border));
 }
 
 body[data-ui-style="industrial"] .btn,
 body[data-ui-style="industrial"] .lang-select,
 body[data-ui-style="industrial"] .limit-pill,
-body[data-ui-style="industrial"] .layout-toggles {
-  border-radius: 2px;
-  border-color: var(--style-muted-border);
-}
-
-body[data-ui-style="industrial"] .btn-run {
-  background: var(--style-accent);
-  color: #111214;
-  border-color: var(--style-accent);
-  font-weight: 800;
-}
-
-body[data-ui-style="industrial"] .btn-submit {
-  background: #27272a;
-  color: var(--style-accent);
-  border-color: var(--style-accent);
-}
-
+body[data-ui-style="industrial"] .layout-toggles,
 body[data-ui-style="industrial"] .dock-tab,
 body[data-ui-style="industrial"] .dtab,
-body[data-ui-style="industrial"] .file-tab {
-  border-radius: 0;
+body[data-ui-style="industrial"] .file-tab,
+body[data-ui-style="industrial"] .case-pill,
+body[data-ui-style="industrial"] .badge,
+body[data-ui-style="industrial"] .chip {
+  border-radius: 2px;
+  border-width: 1.5px;
+  font-weight: 700;
 }
 
 body[data-ui-style="industrial"] .dock-tab.active,
 body[data-ui-style="industrial"] .dtab.active,
-body[data-ui-style="industrial"] .file-tab.active {
-  background: var(--style-accent);
-  color: #111214;
-  border-color: var(--style-accent);
-  font-weight: 800;
-}
-
-body[data-ui-style="industrial"] .side-drawer,
-body[data-ui-style="industrial"] .bottom-dock,
-body[data-ui-style="industrial"] .editor-tabs,
-body[data-ui-style="industrial"] .editor-breadcrumb,
-body[data-ui-style="industrial"] .editor-status-bar {
-  background: var(--style-surface);
-  border-color: var(--style-muted-border);
+body[data-ui-style="industrial"] .file-tab.active,
+body[data-ui-style="industrial"] .case-pill.active {
+  background: var(--cyan);
+  color: #090d16;
+  border-color: var(--cyan);
+  font-weight: 900;
 }
 
 body[data-ui-style="industrial"] .out-box,
@@ -5867,21 +5871,161 @@ body[data-ui-style="industrial"] .cmd-palette-box,
 body[data-ui-style="industrial"] .overflow-popover,
 body[data-ui-style="industrial"] .settings-section {
   border-radius: 2px;
-  border-color: var(--style-muted-border);
-  border-left: 3px solid var(--style-accent);
+  border: 2px solid color-mix(in srgb, var(--text) 16%, var(--border));
+  border-left: 4px solid var(--cyan);
 }
 
-body[data-ui-style="industrial"] .case-pill.active {
-  background: var(--style-accent);
-  color: #111214;
-  border-color: var(--style-accent);
-  font-weight: 700;
-}
-
-body[data-ui-style="industrial"] .settings-section-title {
-  color: var(--style-accent);
+body[data-ui-style="industrial"] .settings-section-title,
+body[data-ui-style="industrial"] .io-label {
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  font-weight: 800;
+}
+
+body[data-ui-style="industrial"] .settings-section-title::before {
+  content: "▮ ";
+  color: var(--cyan);
+}
+
+/* =========================================================================
+   UI Style 4: Iris — Holographic Arc Tactical HUD & Skewed Dual-Signal Pills
+   (Colors come purely from the active theme variables!)
+   ========================================================================= */
+body[data-ui-style="iris"] .app-viewport {
+  background:
+    radial-gradient(circle at 92% 14%, transparent 180px, color-mix(in srgb, var(--cyan) 22%, transparent) 182px, transparent 185px),
+    radial-gradient(circle at 92% 14%, transparent 250px, color-mix(in srgb, var(--red) 16%, transparent) 252px, transparent 254px),
+    radial-gradient(circle at 8% 88%, transparent 140px, color-mix(in srgb, var(--blue) 18%, transparent) 142px, transparent 145px),
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 60%),
+    var(--bg-canvas);
+}
+
+body[data-ui-style="iris"] .topbar {
+  border-radius: 20px 6px 20px 6px;
+  background: color-mix(in srgb, var(--bg-surface) 74%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 32%, var(--border));
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--cyan) 55%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+body[data-ui-style="iris"] .brand-badge {
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--text) 78%, var(--cyan));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--cyan) 24%, transparent),
+    0 0 18px color-mix(in srgb, var(--red) 35%, var(--cyan));
+}
+
+body[data-ui-style="iris"] .brand-title {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+body[data-ui-style="iris"] .side-drawer,
+body[data-ui-style="iris"] .bottom-dock,
+body[data-ui-style="iris"] .editor-wrap {
+  border-radius: 18px 6px 18px 6px;
+  border: 1px solid color-mix(in srgb, var(--text) 26%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 76%, transparent);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 24%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+body[data-ui-style="iris"] .editor-tabs,
+body[data-ui-style="iris"] .editor-breadcrumb,
+body[data-ui-style="iris"] .editor-status-bar {
+  border-radius: 12px 4px 12px 4px;
+  border: 1px solid color-mix(in srgb, var(--text) 24%, var(--border));
+  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body[data-ui-style="iris"] .btn,
+body[data-ui-style="iris"] .lang-select,
+body[data-ui-style="iris"] .limit-pill {
+  border-radius: 8px 2px 8px 2px;
+  border: 1px solid color-mix(in srgb, var(--text) 28%, var(--border));
+  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+}
+
+body[data-ui-style="iris"] .btn-run {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  border-radius: 0;
+  padding-left: 14px;
+  padding-right: 14px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 40%, transparent);
+}
+
+body[data-ui-style="iris"] .btn-submit {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  border-radius: 0;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+body[data-ui-style="iris"] .dock-tab,
+body[data-ui-style="iris"] .dtab,
+body[data-ui-style="iris"] .file-tab,
+body[data-ui-style="iris"] .case-pill {
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  border-radius: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+body[data-ui-style="iris"] .dock-tab.active,
+body[data-ui-style="iris"] .dtab.active,
+body[data-ui-style="iris"] .file-tab.active,
+body[data-ui-style="iris"] .case-pill.active {
+  background: linear-gradient(105deg, color-mix(in srgb, var(--cyan) 32%, var(--bg-elev)) 0%, color-mix(in srgb, var(--red) 24%, var(--bg-elev)) 100%);
+  color: var(--text);
+  box-shadow:
+    inset 0 -2px 0 var(--cyan),
+    0 0 14px color-mix(in srgb, var(--cyan) 28%, transparent);
+}
+
+body[data-ui-style="iris"] .out-box,
+body[data-ui-style="iris"] .snippet-card,
+body[data-ui-style="iris"] .judge-summary-bar,
+body[data-ui-style="iris"] .save-modal:not(#uiColorPanel),
+body[data-ui-style="iris"] .cmd-palette-box,
+body[data-ui-style="iris"] .overflow-popover,
+body[data-ui-style="iris"] .settings-section {
+  border-radius: 16px 4px 16px 4px;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, var(--border));
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 28%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+body[data-ui-style="iris"] .settings-section-title::before,
+body[data-ui-style="iris"] .io-label::before {
+  content: "◈ ";
+  color: var(--cyan);
+}
+
+body[data-ui-style="iris"] .badge,
+body[data-ui-style="iris"] .chip {
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  border-radius: 0;
+  padding-left: 9px;
+  padding-right: 9px;
+}
+
+body[data-ui-style="iris"] .drawer-resize-handle,
+body[data-ui-style="iris"] .resize-handle {
+  background: transparent;
 }
 
 /* Neon theme border/accent polish for new components */
@@ -6682,7 +6826,8 @@ body[data-page-theme="neon"] .hist-compare-card {
                 <option value="default" selected>標準 (Default)</option>
                 <option value="astral">アストラル (星光ガラス)</option>
                 <option value="monolith">モノリス (面取り・幾何学)</option>
-                <option value="industrial">インダストリアル (端末・アンバー)</option>
+                <option value="industrial">インダストリアル (端末・ストライプ)</option>
+                <option value="iris">アイリス (環状HUD・斜めカット)</option>
               </select>
             </div>
             <div id="uiStyleCards" class="ui-style-cards" role="radiogroup" aria-label="UI スタイル選択">
@@ -6694,7 +6839,7 @@ body[data-page-theme="neon"] .hist-compare-card {
               <button type="button" class="ui-style-card" data-ui-style-card="astral" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-astral" aria-hidden="true"></span>
                 <span class="ui-style-card-title">アストラル</span>
-                <span class="ui-style-card-desc">星光ゴールド×丸みガラス</span>
+                <span class="ui-style-card-desc">丸みガラス×装飾ライン</span>
               </button>
               <button type="button" class="ui-style-card" data-ui-style-card="monolith" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-monolith" aria-hidden="true"></span>
@@ -6704,7 +6849,12 @@ body[data-page-theme="neon"] .hist-compare-card {
               <button type="button" class="ui-style-card" data-ui-style-card="industrial" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-industrial" aria-hidden="true"></span>
                 <span class="ui-style-card-title">インダストリアル</span>
-                <span class="ui-style-card-desc">無骨フレーム×アンバー</span>
+                <span class="ui-style-card-desc">太枠フレーム×斜線帯</span>
+              </button>
+              <button type="button" class="ui-style-card ui-style-card-wide" data-ui-style-card="iris" role="radio" aria-checked="false">
+                <span class="ui-style-swatch ui-style-swatch-iris" aria-hidden="true"></span>
+                <span class="ui-style-card-title">アイリス</span>
+                <span class="ui-style-card-desc">透過フローティングHUD×環状ライン×斜めカットタブ</span>
               </button>
             </div>
           </div>
@@ -18411,17 +18561,18 @@ int main() {
   );
 
 
-  // --- UI Style Preset Controller (default / astral / monolith / industrial) ---
+  // --- UI Style Preset Controller (default / astral / monolith / industrial / iris) ---
   const UI_STYLE_KEY = "kcompiler_ui_style_v1";
   const UI_STYLE_LABELS = {
     default: "標準 (Default)",
     astral: "アストラル",
     monolith: "モノリス",
-    industrial: "インダストリアル"
+    industrial: "インダストリアル",
+    iris: "アイリス"
   };
   const uiStyleSelect = document.getElementById("uiStyleSelect");
   function applyUiStyle(style, silent = false) {
-    const valid = ["default", "astral", "monolith", "industrial"];
+    const valid = ["default", "astral", "monolith", "industrial", "iris"];
     const next = valid.includes(style) ? style : "default";
     document.body.setAttribute("data-ui-style", next);
     if (uiStyleSelect) uiStyleSelect.value = next;
@@ -19464,7 +19615,8 @@ int main() {
       { id: "style-default", category: "UIスタイル", label: "UI スタイル: 標準 (Default)", run: () => applyUiStyle("default") },
       { id: "style-astral", category: "UIスタイル", label: "UI スタイル: アストラル (星光ガラス)", run: () => applyUiStyle("astral") },
       { id: "style-monolith", category: "UIスタイル", label: "UI スタイル: モノリス (面取り・幾何学)", run: () => applyUiStyle("monolith") },
-      { id: "style-industrial", category: "UIスタイル", label: "UI スタイル: インダストリアル (端末・アンバー)", run: () => applyUiStyle("industrial") }
+      { id: "style-industrial", category: "UIスタイル", label: "UI スタイル: インダストリアル (端末・ストライプ)", run: () => applyUiStyle("industrial") },
+      { id: "style-iris", category: "UIスタイル", label: "UI スタイル: アイリス (環状HUD・斜めカット)", run: () => applyUiStyle("iris") }
     ];
   }
 
