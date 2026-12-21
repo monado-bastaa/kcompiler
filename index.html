@@ -5288,12 +5288,19 @@ body.zen-mode #exitZenBtn {
 }
 
 
-#outputContainer.empty-msg {
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: auto;
+#outputContainer {
+  align-items: stretch;
+  justify-content: flex-start;
+}
+#outputContainer > .summary-strip,
+#outputContainer > .out-box,
+#outputContainer > .wa-diff-box {
+  width: 100%;
+  box-sizing: border-box;
+}
+#outputContainer > .empty-state-rich {
+  flex: 1 1 auto;
+  width: 100%;
 }
 #outputContainer .empty-state-rich {
   padding: 6px 8px;
@@ -13513,6 +13520,7 @@ int main() {
       renderResult(data, runScope);
     } catch (err) {
       el.dockMetrics.textContent = "Execution Error";
+      el.outputContainer.classList.remove("empty-msg");
       el.outputContainer.innerHTML = `<div class="summary-strip"><span class="badge badge-IE">ERROR</span><span>${escapeHtml(err.message)}</span></div>`;
     } finally {
       isRunning = false;
@@ -13622,6 +13630,7 @@ int main() {
         outHtml += buildWaDiffHtml(visible.stdout || "", visible.expected || "", epsMode, waDiffViewMode);
       }
     }
+    el.outputContainer.classList.remove("empty-msg");
     el.outputContainer.innerHTML = outHtml;
 
     const copyBtn = document.getElementById("copyStdoutBtn");
