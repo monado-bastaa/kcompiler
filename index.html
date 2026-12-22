@@ -8689,6 +8689,14 @@ int main(void)
 }
 `;
 
+  const C_PLAYGROUND_CODE = `#include <stdio.h>
+
+int main(void)
+{
+    
+}
+`;
+
   const HTML_PLAYGROUND_CODE = `<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -9044,6 +9052,7 @@ int main() {
   const WORDWRAP_STORAGE_KEY = "kcompiler_word_wrap";
   const WORKSPACE_STORAGE_KEY = "kcompiler_workspace_v2";
   const TEMPLATE_STORAGE_KEY = "kcompiler_custom_template_v1";
+  const C_TEMPLATE_STORAGE_KEY = "kcompiler_custom_c_template_v1";
   const HTML_TEMPLATE_STORAGE_KEY = "kcompiler_custom_html_template_v1";
   const HTML_PREVIEW_WIDTH_KEY = "kcompiler_html_preview_width_v1";
   const HTML_AUTO_RELOAD_KEY = "kcompiler_html_auto_reload_v1";
@@ -9073,6 +9082,7 @@ int main() {
   let bottomDockVisible = true;
   let htmlPreviewVisible = true;
   let customTemplate = null;
+  let customCTemplate = null;
   let customHtmlTemplate = null;
   let workspace = null;
   let renamingTabId = null;
@@ -9406,6 +9416,41 @@ int main() {
 
   function isHtmlLang(lang) {
     return lang === "html";
+  }
+
+  function isCLang(lang) {
+    return lang === "c17";
+  }
+
+  function getLangFamily(lang) {
+    if (isHtmlLang(lang)) return "html";
+    if (isCLang(lang)) return "c";
+    return "cpp";
+  }
+
+  function getDefaultTemplateForLang(lang = getActiveLang()) {
+    if (isHtmlLang(lang)) return HTML_PLAYGROUND_CODE;
+    if (isCLang(lang)) return C_PLAYGROUND_CODE;
+    return PLAYGROUND_CODE;
+  }
+
+  function isUnmodifiedTemplateCode(code, lang, customMap = null) {
+    const norm = (str) => String(str ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+    const target = norm(code);
+    if (target.trim() === "") return true;
+    const defaults = [PLAYGROUND_CODE, C_PLAYGROUND_CODE, HTML_PLAYGROUND_CODE];
+    if (defaults.some(tpl => norm(tpl) === target)) return true;
+    if (customMap) {
+      const fam = getLangFamily(lang);
+      const custom = customMap[fam];
+      if (typeof custom === "string" && custom.length > 0 && norm(custom) === target) return true;
+    }
+    return false;
+  }
+
+  function shouldConfirmLangChange(code, prevLang, nextLang, customMap = null) {
+    if (!nextLang || prevLang === nextLang) return false;
+    return !isUnmodifiedTemplateCode(code, prevLang, customMap);
   }
 
   function getActiveLang() {
@@ -11141,6 +11186,9 @@ int main() {
     if (isHtmlLang(lang)) {
       return (typeof customHtmlTemplate === "string" && customHtmlTemplate.length > 0) ? customHtmlTemplate : HTML_PLAYGROUND_CODE;
     }
+    if (isCLang(lang)) {
+      return (typeof customCTemplate === "string" && customCTemplate.length > 0) ? customCTemplate : C_PLAYGROUND_CODE;
+    }
     return (typeof customTemplate === "string" && customTemplate.length > 0) ? customTemplate : PLAYGROUND_CODE;
   }
 
@@ -11667,7 +11715,7 @@ int main() {
   function resolveDiffSourceText(ref) {
     if (ref === "template:effective") {
       const lang = getActiveLang();
-      return { name: isHtmlLang(lang) ? "HTML テンプレート" : "保存済みテンプレート", code: getEffectiveTemplate(lang) };
+      return { name: isHtmlLang(lang) ? "HTML テンプレート" : (isCLang(lang) ? "C テンプレート" : "保存済みテンプレート"), code: getEffectiveTemplate(lang) };
     }
     if (ref && ref.startsWith("tab:") && workspace) {
       const tid = ref.slice(4);
@@ -11712,7 +11760,7 @@ int main() {
     if (!el.codeDiffModal || !el.diffLeftSelect || !el.diffRightSelect || !workspace) return;
     hideSuggest();
     const activeLang = getActiveLang();
-    const hasCustom = isHtmlLang(activeLang) ? (customHtmlTemplate !== null) : (customTemplate !== null);
+    const hasCustom = isHtmlLang(activeLang) ? (customHtmlTemplate !== null) : (isCLang(activeLang) ? (customCTemplate !== null) : (customTemplate !== null));
     const optionsHtml = workspace.tabs
       .map(t => `<option value="tab:${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
       .join("") + `<option value="template:effective">テンプレート (${hasCustom ? "カスタム" : "初期"})</option>`;
@@ -11965,7 +12013,7 @@ int main() {
         : (isC ? "c17" : (active && active.lang !== "c17" && !isHtmlLang(active.lang) ? active.lang : "gnu++20"));
       const isFreshDefault = workspace.tabs.length === 1 &&
         active &&
-        (active.code === PLAYGROUND_CODE || active.code === HTML_PLAYGROUND_CODE || active.code === getEffectiveTemplate(active.lang)) &&
+        isUnmodifiedTemplateCode(active.code, active.lang, { cpp: customTemplate, c: customCTemplate, html: customHtmlTemplate }) &&
         active.cases.length === 1 &&
         !active.cases[0].input &&
         !active.cases[0].expected;
@@ -16944,25 +16992,35 @@ int main() {
     });
   }
 
+  function getLangOptionLabel(lang) {
+    if (!el.langSelect) return String(lang ?? "");
+    const opt = Array.from(el.langSelect.options).find(o => o.value === lang);
+    return opt ? opt.textContent : String(lang ?? "");
+  }
+
   el.langSelect.addEventListener("change", () => {
     const tab = getActiveTab();
     if (tab) {
       const prevLang = tab.lang;
       const nextLang = el.langSelect.value;
-      if (!isHtmlLang(prevLang) && isHtmlLang(nextLang)) {
-        const trimmed = (tab.code || "").trim();
-        if (trimmed === "" || tab.code === PLAYGROUND_CODE || tab.code === getEffectiveTemplate(prevLang)) {
-          tab.code = getEffectiveTemplate("html");
-          if (el.codeEditor) el.codeEditor.value = tab.code;
+      if (prevLang === nextLang) return;
+      const curCode = el.codeEditor ? el.codeEditor.value : (tab.code || "");
+      const customTplMap = { cpp: customTemplate, c: customCTemplate, html: customHtmlTemplate };
+      if (shouldConfirmLangChange(curCode, prevLang, nextLang, customTplMap)) {
+        const msg = `すでにコードが書かれています。言語を「${getLangOptionLabel(prevLang)}」から「${getLangOptionLabel(nextLang)}」に本当に変えますか？`;
+        if (!window.confirm(msg)) {
+          el.langSelect.value = prevLang;
+          return;
         }
-        if (typeof tab.htmlTests !== "string" || tab.htmlTests === "") {
-          tab.htmlTests = DEFAULT_HTML_TESTS;
-        }
-      } else if (isHtmlLang(prevLang) && !isHtmlLang(nextLang)) {
-        const trimmed = (tab.code || "").trim();
-        if (trimmed === "" || tab.code === HTML_PLAYGROUND_CODE || tab.code === getEffectiveTemplate("html")) {
+      }
+      tab.code = curCode;
+      if (getLangFamily(prevLang) !== getLangFamily(nextLang)) {
+        if (isUnmodifiedTemplateCode(tab.code, prevLang, customTplMap)) {
           tab.code = getEffectiveTemplate(nextLang);
           if (el.codeEditor) el.codeEditor.value = tab.code;
+        }
+        if (isHtmlLang(nextLang) && (typeof tab.htmlTests !== "string" || tab.htmlTests === "")) {
+          tab.htmlTests = DEFAULT_HTML_TESTS;
         }
       }
       tab.lang = nextLang;
@@ -16973,10 +17031,23 @@ int main() {
       updateLineNumbers();
       renderFileTabs();
       populateStressSelectors();
+      if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
+      if (typeof updateBreadcrumb === "function") updateBreadcrumb();
       saveWorkspace();
     } else {
-      setCurrentFilename(syncFilenameExtensionForLang(currentFilename, el.langSelect.value));
-      applyLanguageModeUi(el.langSelect.value);
+      const prevLang = getActiveLang();
+      const nextLang = el.langSelect.value;
+      const curCode = el.codeEditor ? el.codeEditor.value : "";
+      const customTplMap = { cpp: customTemplate, c: customCTemplate, html: customHtmlTemplate };
+      if (shouldConfirmLangChange(curCode, prevLang, nextLang, customTplMap)) {
+        const msg = `すでにコードが書かれています。言語を「${getLangOptionLabel(prevLang)}」から「${getLangOptionLabel(nextLang)}」に本当に変えますか？`;
+        if (!window.confirm(msg)) {
+          el.langSelect.value = prevLang;
+          return;
+        }
+      }
+      setCurrentFilename(syncFilenameExtensionForLang(currentFilename, nextLang));
+      applyLanguageModeUi(nextLang);
       updateLineNumbers();
     }
   });
@@ -17057,6 +17128,12 @@ int main() {
       showToast("✓ HTML カスタムテンプレートを保存しました");
       return;
     }
+    if (isCLang(lang)) {
+      customCTemplate = String(text ?? "");
+      try { localStorage.setItem(C_TEMPLATE_STORAGE_KEY, customCTemplate); } catch {}
+      showToast("✓ C カスタムテンプレートを保存しました");
+      return;
+    }
     customTemplate = String(text ?? "");
     try { localStorage.setItem(TEMPLATE_STORAGE_KEY, customTemplate); } catch {}
     if (el.dockMetrics) el.dockMetrics.textContent = "カスタムテンプレートを保存しました";
@@ -17067,6 +17144,12 @@ int main() {
       customHtmlTemplate = null;
       try { localStorage.removeItem(HTML_TEMPLATE_STORAGE_KEY); } catch {}
       showToast("HTML 初期テンプレートにリセットしました");
+      return;
+    }
+    if (isCLang(lang)) {
+      customCTemplate = null;
+      try { localStorage.removeItem(C_TEMPLATE_STORAGE_KEY); } catch {}
+      showToast("C 初期テンプレートにリセットしました");
       return;
     }
     customTemplate = null;
@@ -17136,7 +17219,7 @@ int main() {
   if (el.modalResetDefaultTplBtn) {
     el.modalResetDefaultTplBtn.addEventListener("click", () => {
       const lang = getActiveLang();
-      if (el.templateEditorTextarea) el.templateEditorTextarea.value = isHtmlLang(lang) ? HTML_PLAYGROUND_CODE : PLAYGROUND_CODE;
+      if (el.templateEditorTextarea) el.templateEditorTextarea.value = getDefaultTemplateForLang(lang);
       resetCustomTemplate(lang);
     });
   }
@@ -18784,6 +18867,10 @@ int main() {
     const savedTpl = localStorage.getItem(TEMPLATE_STORAGE_KEY);
     if (savedTpl !== null && savedTpl.length > 0) {
       customTemplate = savedTpl;
+    }
+    const savedCTpl = localStorage.getItem(C_TEMPLATE_STORAGE_KEY);
+    if (savedCTpl !== null && savedCTpl.length > 0) {
+      customCTemplate = savedCTpl;
     }
     const savedHtmlTpl = localStorage.getItem(HTML_TEMPLATE_STORAGE_KEY);
     if (savedHtmlTpl !== null && savedHtmlTpl.length > 0) {
@@ -20533,7 +20620,14 @@ int main() {
   const profileSelect = document.getElementById("profileSelect");
   function applyExecutionProfile(prof) {
     if (prof === "atcoder") {
-      if (el.langSelect) { el.langSelect.value = "gnu++23"; el.langSelect.dispatchEvent(new Event("change")); }
+      if (el.langSelect) {
+        el.langSelect.value = "gnu++23";
+        el.langSelect.dispatchEvent(new Event("change"));
+        if (el.langSelect.value !== "gnu++23") {
+          if (profileSelect) profileSelect.value = "custom";
+          return;
+        }
+      }
       if (el.optSelect) { el.optSelect.value = "-O2"; el.optSelect.dispatchEvent(new Event("change")); }
       applyDlocal(false);
       applySanitize(false);
