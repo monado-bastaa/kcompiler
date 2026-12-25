@@ -8401,7 +8401,1261 @@ function resCompOut(s) {
 }
 `;
 
+  function fastHashHex(str) {
+    const s = String(str ?? "");
+    let h1 = 0x811c9dc5 >>> 0;
+    let h2 = 0x01000193 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i) & 0xffff;
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+
+  function createInstantCxxRuntime() {
+    const MAX_SAFE = 9007199254740991;
+    const UNSUPPORTED_KW_RE = /\b(?:template|typename|class|struct|union|enum|typedef|goto|switch|sizeof|malloc|calloc|realloc|free|memcpy|memset|memmove|qsort|bsearch|new|delete|unsigned|bitset|stringstream|istringstream|ostringstream|regex|mt19937|chrono|lower_bound|upper_bound|binary_search|next_permutation|prev_permutation|unique|nth_element|iota|partial_sum|static|extern|volatile|register|inline|constexpr|consteval|decltype|throw|try|catch|operator|LLONG_MAX|LLONG_MIN|ULLONG_MAX|INT64_MAX|INT64_MIN)\b/;
+    const FLOAT_TYPE_RE = /^(?:long\s+double|double|float)$/;
+    const BASE_TYPE_WORDS = "(?:long\\s+long|long\\s+double|long|int|short|double|float|char|bool|string|void|auto)";
+
+    function maskLiteralsAndComments(code) {
+      const strings = [];
+      const chars = [];
+      let out = "";
+      let i = 0;
+      const n = code.length;
+      while (i < n) {
+        const ch = code[i];
+        const next = i + 1 < n ? code[i + 1] : "";
+        if (ch === "/" && next === "/") {
+          i += 2;
+          while (i < n && code[i] !== "\n") i++;
+          continue;
+        }
+        if (ch === "/" && next === "*") {
+          i += 2;
+          let closed = false;
+          while (i < n) {
+            if (code[i] === "*" && i + 1 < n && code[i + 1] === "/") {
+              i += 2;
+              closed = true;
+              break;
+            }
+            if (code[i] === "\n") out += "\n";
+            i++;
+          }
+          if (!closed) return { ok: false };
+          out += " ";
+          continue;
+        }
+        if (ch === '"') {
+          i++;
+          let val = "";
+          let closed = false;
+          while (i < n) {
+            const c = code[i++];
+            if (c === "\\") {
+              if (i >= n) return { ok: false };
+              const e = code[i++];
+              if (e === "n") val += "\n";
+              else if (e === "t") val += "\t";
+              else if (e === "r") val += "\r";
+              else if (e === "\\") val += "\\";
+              else if (e === '"') val += '"';
+              else if (e === "'") val += "'";
+              else if (e === "0") val += "\0";
+              else val += e;
+            } else if (c === '"') {
+              closed = true;
+              break;
+            } else {
+              val += c;
+            }
+          }
+          if (!closed) return { ok: false };
+          const id = strings.length;
+          strings.push(val);
+          out += `__STR_${id}__`;
+          continue;
+        }
+        if (ch === "'") {
+          const prev = i > 0 ? code[i - 1] : "";
+          if (/\d/.test(prev) && /\d/.test(next)) {
+            i++;
+            continue;
+          }
+          i++;
+          let val = "";
+          let closed = false;
+          while (i < n) {
+            const c = code[i++];
+            if (c === "\\") {
+              if (i >= n) return { ok: false };
+              const e = code[i++];
+              if (e === "n") val += "\n";
+              else if (e === "t") val += "\t";
+              else if (e === "r") val += "\r";
+              else if (e === "\\") val += "\\";
+              else if (e === '"') val += '"';
+              else if (e === "'") val += "'";
+              else if (e === "0") val += "\0";
+              else val += e;
+            } else if (c === "'") {
+              closed = true;
+              break;
+            } else {
+              val += c;
+            }
+          }
+          if (!closed || val.length !== 1) return { ok: false };
+          const id = chars.length;
+          chars.push(val);
+          out += `__CHR_${id}__`;
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return { ok: true, text: out, strings, chars };
+    }
+
+    function isBalanced(s) {
+      const stack = [];
+      const pairs = { "(": ")", "[": "]", "{": "}" };
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (c === "(" || c === "[" || c === "{") stack.push(pairs[c]);
+        else if (c === ")" || c === "]" || c === "}") {
+          if (stack.pop() !== c) return false;
+        }
+      }
+      return stack.length === 0;
+    }
+
+    function findMatching(s, openIdx, openCh, closeCh) {
+      let depth = 0;
+      for (let i = openIdx; i < s.length; i++) {
+        if (s[i] === openCh) depth++;
+        else if (s[i] === closeCh) {
+          depth--;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function splitTopLevel(s, sep) {
+      const parts = [];
+      let pDepth = 0, bDepth = 0, cDepth = 0, aDepth = 0;
+      let start = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === "(") pDepth++;
+        else if (ch === ")") pDepth = Math.max(0, pDepth - 1);
+        else if (ch === "[") bDepth++;
+        else if (ch === "]") bDepth = Math.max(0, bDepth - 1);
+        else if (ch === "{") cDepth++;
+        else if (ch === "}") cDepth = Math.max(0, cDepth - 1);
+        else if (sep === "," && ch === "<" && /[A-Za-z_]/.test(s[i - 1] || "")) aDepth++;
+        else if (sep === "," && ch === ">" && aDepth > 0) aDepth--;
+        if (pDepth === 0 && bDepth === 0 && cDepth === 0 && aDepth === 0 && s.startsWith(sep, i)) {
+          parts.push(s.slice(start, i));
+          i += sep.length - 1;
+          start = i + 1;
+        }
+      }
+      parts.push(s.slice(start));
+      return parts;
+    }
+
+    function splitTopLevelShift(s, op) {
+      const parts = [];
+      let pDepth = 0, bDepth = 0, cDepth = 0;
+      let start = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === "(") pDepth++;
+        else if (ch === ")") pDepth = Math.max(0, pDepth - 1);
+        else if (ch === "[") bDepth++;
+        else if (ch === "]") bDepth = Math.max(0, bDepth - 1);
+        else if (ch === "{") cDepth++;
+        else if (ch === "}") cDepth = Math.max(0, cDepth - 1);
+        if (pDepth === 0 && bDepth === 0 && cDepth === 0 && s.startsWith(op, i)) {
+          const prev = s[i - 1] || "";
+          const after = s[i + op.length] || "";
+          if (prev !== op[0] && after !== op[0] && after !== "=") {
+            parts.push(s.slice(start, i));
+            i += op.length - 1;
+            start = i + 1;
+          }
+        }
+      }
+      parts.push(s.slice(start));
+      return parts;
+    }
+
+    function isValidLvalue(expr) {
+      const t = expr.trim();
+      return /^[A-Za-z_]\w*(?:\s*\[[^\]]+\])*$/.test(t);
+    }
+
+    function rewriteStreamOut(src, streamName, helperName) {
+      let out = "";
+      let i = 0;
+      const re = new RegExp(`\\b${streamName}\\s*<<`, "g");
+      let m;
+      while ((m = re.exec(src)) !== null) {
+        const start = m.index;
+        const bodyStart = re.lastIndex;
+        let pDepth = 0, bDepth = 0, cDepth = 0;
+        let end = -1;
+        for (let k = bodyStart; k < src.length; k++) {
+          const ch = src[k];
+          if (ch === "(") pDepth++;
+          else if (ch === ")") pDepth = Math.max(0, pDepth - 1);
+          else if (ch === "[") bDepth++;
+          else if (ch === "]") bDepth = Math.max(0, bDepth - 1);
+          else if (ch === "{") cDepth++;
+          else if (ch === "}") cDepth = Math.max(0, cDepth - 1);
+          else if (ch === ";" && pDepth === 0 && bDepth === 0 && cDepth === 0) {
+            end = k;
+            break;
+          }
+        }
+        if (end === -1) return null;
+        out += src.slice(i, start);
+        const body = src.slice(bodyStart, end);
+        const rawParts = splitTopLevelShift(body, "<<").map(p => p.trim()).filter(Boolean);
+        const mapped = rawParts.map(p => {
+          if (p === "endl") return "__ENDL__";
+          if (p === "flush") return "__FLUSH__";
+          if (p === "fixed") return "__FIXED__";
+          if (p === "boolalpha") return "__BOOLALPHA_ON__";
+          if (p === "noboolalpha") return "__BOOLALPHA_OFF__";
+          const spMatch = p.match(/^setprecision\s*\(([\s\S]+)\)$/);
+          if (spMatch) return `__SETPREC__(${spMatch[1]})`;
+          return p;
+        });
+        out += `${helperName}([${mapped.join(", ")}])`;
+        i = end;
+        re.lastIndex = end;
+      }
+      out += src.slice(i);
+      return out;
+    }
+
+    function rewriteCin(src, floatVars, stringVars, charVars, boolVars) {
+      let out = "";
+      let i = 0;
+      const re = /\bcin\s*>>/g;
+      let m;
+      while ((m = re.exec(src)) !== null) {
+        const start = m.index;
+        const bodyStart = re.lastIndex;
+        let pDepth = 0, bDepth = 0, cDepth = 0;
+        let end = src.length;
+        for (let k = bodyStart; k < src.length; k++) {
+          const ch = src[k];
+          if (ch === "(") pDepth++;
+          else if (ch === ")") {
+            if (pDepth === 0) { end = k; break; }
+            pDepth--;
+          } else if (ch === "[") bDepth++;
+          else if (ch === "]") bDepth = Math.max(0, bDepth - 1);
+          else if (ch === "{") cDepth++;
+          else if (ch === "}") {
+            if (cDepth === 0) { end = k; break; }
+            cDepth--;
+          } else if ((ch === ";" || ch === ",") && pDepth === 0 && bDepth === 0 && cDepth === 0) {
+            end = k;
+            break;
+          } else if ((ch === "&" && src[k + 1] === "&") || (ch === "|" && src[k + 1] === "|")) {
+            if (pDepth === 0 && bDepth === 0 && cDepth === 0) { end = k; break; }
+          }
+        }
+        const body = src.slice(bodyStart, end);
+        const targets = splitTopLevelShift(body, ">>").map(t => t.trim()).filter(Boolean);
+        if (!targets.length || !targets.every(isValidLvalue)) return null;
+        out += src.slice(i, start);
+        const calls = targets.map(t => {
+          const base = t.replace(/\[[\s\S]*$/, "").trim();
+          let kind = "int";
+          if (stringVars.has(base)) kind = t.includes("[") ? "chr" : "str";
+          else if (charVars.has(base)) kind = "chr";
+          else if (floatVars.has(base)) kind = "flt";
+          else if (boolVars.has(base)) kind = "bool";
+          return `__cinRead((__v) => { ${t} = __v; }, ${JSON.stringify(kind)})`;
+        });
+        out += calls.length === 1 ? calls[0] : `(${calls.join(" && ")})`;
+        i = end;
+        re.lastIndex = end;
+      }
+      out += src.slice(i);
+      return out;
+    }
+
+    function rewriteScanf(src, stringVars) {
+      let out = "";
+      let i = 0;
+      const re = /\bscanf\s*\(/g;
+      let m;
+      while ((m = re.exec(src)) !== null) {
+        const openIdx = re.lastIndex - 1;
+        const closeIdx = findMatching(src, openIdx, "(", ")");
+        if (closeIdx === -1) return null;
+        const inner = src.slice(openIdx + 1, closeIdx);
+        const args = splitTopLevel(inner, ",").map(a => a.trim());
+        if (args.length === 0) return null;
+        const fmt = args[0];
+        const setters = [];
+        for (let k = 1; k < args.length; k++) {
+          let arg = args[k];
+          if (arg.startsWith("&")) {
+            const target = arg.slice(1).trim();
+            if (!isValidLvalue(target)) return null;
+            setters.push(`(__v) => { ${target} = __v; }`);
+          } else {
+            const base = arg.replace(/\[[\s\S]*$/, "").trim();
+            if (!isValidLvalue(arg) || !stringVars.has(base)) return null;
+            setters.push(`(__v) => { ${arg} = __v; }`);
+          }
+        }
+        out += src.slice(i, m.index);
+        out += `__scanf(${fmt}, [${setters.join(", ")}])`;
+        i = closeIdx + 1;
+        re.lastIndex = closeIdx + 1;
+      }
+      out += src.slice(i);
+      return out;
+    }
+
+    function rewriteCallTransform(src, fnName, transformer) {
+      let out = "";
+      let i = 0;
+      const re = new RegExp(`\\b${fnName}\\s*\\(`, "g");
+      let m;
+      while ((m = re.exec(src)) !== null) {
+        if (m.index > 0 && src[m.index - 1] === ".") continue;
+        const openIdx = re.lastIndex - 1;
+        const closeIdx = findMatching(src, openIdx, "(", ")");
+        if (closeIdx === -1) return null;
+        const inner = src.slice(openIdx + 1, closeIdx);
+        const args = splitTopLevel(inner, ",").map(a => a.trim()).filter((a, idx, arr) => !(a === "" && arr.length === 1));
+        const repl = transformer(args);
+        if (repl === null) return null;
+        out += src.slice(i, m.index) + repl;
+        i = closeIdx + 1;
+        re.lastIndex = closeIdx + 1;
+      }
+      out += src.slice(i);
+      return out;
+    }
+
+    function looksFloatExpr(expr, floatVars) {
+      if (/\d+\.\d*|\.\d+|\d+[eE][+-]?\d+/.test(expr)) return true;
+      if (/__f64\s*\(/.test(expr)) return true;
+      if (/\b(?:sqrt|cbrt|pow|sin|cos|tan|asin|acos|atan|atan2|log|log2|log10|exp|hypot|fmod|atof|fabs|floor|ceil|round)\s*\(/.test(expr)) return true;
+      const ids = expr.match(/\b[A-Za-z_]\w*\b/g) || [];
+      for (const id of ids) {
+        if (floatVars.has(id)) return true;
+      }
+      return false;
+    }
+
+    function scanLeftOperand(s, slashIdx) {
+      let j = slashIdx - 1;
+      while (j >= 0 && /\s/.test(s[j])) j--;
+      if (j < 0) return -1;
+      if (s[j] === ")" || s[j] === "]") {
+        const closeCh = s[j];
+        const openCh = closeCh === ")" ? "(" : "[";
+        let depth = 1;
+        j--;
+        while (j >= 0 && depth > 0) {
+          if (s[j] === closeCh) depth++;
+          else if (s[j] === openCh) depth--;
+          j--;
+        }
+        while (j >= 0 && /[A-Za-z0-9_.]/.test(s[j])) j--;
+        return j + 1;
+      }
+      while (j >= 0 && /[A-Za-z0-9_.]/.test(s[j])) j--;
+      return j + 1;
+    }
+
+    function scanRightOperand(s, slashIdx) {
+      let j = slashIdx + 1;
+      while (j < s.length && /\s/.test(s[j])) j++;
+      if (j >= s.length) return -1;
+      if (s[j] === "-" || s[j] === "+") {
+        j++;
+        while (j < s.length && /\s/.test(s[j])) j++;
+      }
+      if (j >= s.length) return -1;
+      if (s[j] === "(") {
+        const closeIdx = findMatching(s, j, "(", ")");
+        return closeIdx === -1 ? -1 : closeIdx + 1;
+      }
+      while (j < s.length && /[A-Za-z0-9_.]/.test(s[j])) j++;
+      while (j < s.length && (s[j] === "(" || s[j] === "[")) {
+        const closeIdx = findMatching(s, j, s[j], s[j] === "(" ? ")" : "]");
+        if (closeIdx === -1) return -1;
+        j = closeIdx + 1;
+      }
+      return j;
+    }
+
+    function rewriteIntDivision(code, floatVars) {
+      // First handle integer /=
+      let s = code.replace(/([A-Za-z_]\w*(?:\s*\[[^\]]+\])*)\s*\/=\s*([^;,)]+)/g, (full, lhs, rhs) => {
+        if (looksFloatExpr(lhs, floatVars) || looksFloatExpr(rhs, floatVars)) return full;
+        return `${lhs} = __idiv(${lhs}, ${rhs.trim()})`;
+      });
+
+      // Handle binary / left-to-right conservatively
+      for (let pass = 0; pass < 32; pass++) {
+        let changed = false;
+        let idx = 0;
+        while (idx < s.length) {
+          const ch = s[idx];
+          if (ch === "/" && s[idx + 1] !== "/" && s[idx + 1] !== "*" && s[idx + 1] !== "=" && s[idx - 1] !== "*") {
+            const lStart = scanLeftOperand(s, idx);
+            const rEnd = scanRightOperand(s, idx);
+            if (lStart >= 0 && rEnd > idx + 1) {
+              const lhs = s.slice(lStart, idx).trim();
+              const rhs = s.slice(idx + 1, rEnd).trim();
+              const okLhs = lhs && !/^__idiv\b/.test(lhs) ? true : /^__idiv\(/.test(lhs);
+              const skipAlready = s.slice(Math.max(0, lStart - 7), lStart) === "__idiv(";
+              const prevSlice = s.slice(Math.max(0, s.lastIndexOf(";", lStart) + 1), lStart);
+              const inFloatMul = /\*\s*$/.test(prevSlice) && looksFloatExpr(prevSlice.split(/[=,(?:]/).pop() || "", floatVars);
+              if (!skipAlready && !inFloatMul && lhs && rhs && okLhs && !looksFloatExpr(lhs, floatVars) && !looksFloatExpr(rhs, floatVars) && !/\b(?:return|let|const|var|if|while|for)\b/.test(lhs)) {
+                const repl = `__idiv(${lhs}, ${rhs})`;
+                s = s.slice(0, lStart) + repl + s.slice(rEnd);
+                changed = true;
+                break;
+              }
+            }
+          }
+          idx++;
+        }
+        if (!changed) break;
+      }
+      return s;
+    }
+
+    function transpile(rawCode, lang = "gnu++20", dlocal = false, sanitize = false) {
+      if (sanitize) return { bailout: true, reason: "sanitize" };
+      const code = String(rawCode ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const masked = maskLiteralsAndComments(code);
+      if (!masked.ok) return { bailout: true, reason: "lexical" };
+      let s = masked.text;
+      if (!isBalanced(s) || !/\bmain\s*\(/.test(s)) {
+        return { bailout: true, reason: "structure" };
+      }
+
+      const typeAliases = new Map();
+      const lines = s.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^\s*#/.test(line)) {
+          if (/\\\s*$/.test(line)) return { bailout: true, reason: "multiline_macro" };
+          const trimmed = line.trim();
+          if (/^#\s*(?:include|pragma)\b/.test(trimmed)) {
+            lines[i] = "";
+            continue;
+          }
+          const defType = trimmed.match(/^#\s*define\s+([A-Za-z_]\w*)\s+(long\s+long|long\s+double|int|double|float|string|char|bool)\s*$/);
+          if (defType) {
+            typeAliases.set(defType[1], defType[2]);
+            lines[i] = "";
+            continue;
+          }
+          const defConst = trimmed.match(/^#\s*define\s+([A-Za-z_]\w*)(\s+)(.+)$/);
+          if (defConst) {
+            lines[i] = `const ${defConst[1]} = (${defConst[3].trim()});`;
+            continue;
+          }
+          return { bailout: true, reason: "directive" };
+        }
+      }
+      s = lines.join("\n");
+
+      // Handle `using namespace std;` and simple `using ll = long long;`
+      s = s.replace(/\busing\s+namespace\s+std\s*;/g, "");
+      s = s.replace(/\busing\s+([A-Za-z_]\w*)\s*=\s*(long\s+long|long\s+double|int|double|float|string|char|bool)\s*;/g, (_, alias, target) => {
+        typeAliases.set(alias, target);
+        return "";
+      });
+      if (/\busing\b/.test(s)) return { bailout: true, reason: "using" };
+
+      // Expand type aliases
+      for (const [alias, target] of typeAliases.entries()) {
+        s = s.replace(new RegExp(`\\b${alias}\\b`, "g"), target);
+      }
+
+      // Normalize main signature before pointer check
+      s = s.replace(/\bint\s+main\s*\(\s*(?:void|int\s+\w+\s*,\s*char\s*(?:\*\s*\w+\s*\[\s*\]|\*\*\s*\w+))?\s*\)/g, "int main()");
+
+      // Strip std:: prefix early
+      s = s.replace(/\bstd::/g, "");
+      s = s.replace(/\bios_base::sync_with_stdio\s*\([^)]*\)\s*;/g, "");
+      s = s.replace(/\bios::sync_with_stdio\s*\([^)]*\)\s*;/g, "");
+      s = s.replace(/\bcin\.tie\s*\([^)]*\)\s*;/g, "");
+      s = s.replace(/\bcout\.tie\s*\([^)]*\)\s*;/g, "");
+
+      // Strip const T& in params/decls
+      s = s.replace(/\bconst\s+((?:vector\s*<[^>;]+>|pair\s*<[^>;]+>|map\s*<[^>;]+>|set\s*<[^>;]+>|unordered_map\s*<[^>;]+>|unordered_set\s*<[^>;]+>|long\s+long|long\s+double|int|double|float|char|bool|string|auto))\s*&/g, "$1");
+
+      // Conservative bailouts
+      if (UNSUPPORTED_KW_RE.test(s)) return { bailout: true, reason: "keyword" };
+      if (/\bnamespace\s+\w+\s*\{/.test(s)) return { bailout: true, reason: "namespace" };
+      if (/->/.test(s)) return { bailout: true, reason: "arrow" };
+      if (new RegExp(`\\b${BASE_TYPE_WORDS}\\s*\\*`).test(s)) return { bailout: true, reason: "pointer" };
+      if (/(?:^|[;(,])\s*(?:long\s+long|long\s+double|long|int|short|char|double|float|bool|string|auto|vector\s*<[^>;]+>)\s*&/.test(s)) {
+        return { bailout: true, reason: "ref" };
+      }
+
+      // Numeric literal suffixes (e.g. 100LL, 1.5f, 0ULL)
+      s = s.replace(/\b(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)[uUlLfF]+\b/g, "$1");
+
+      // Track variable types
+      const floatVars = new Set();
+      const stringVars = new Set();
+      const charVars = new Set();
+      const boolVars = new Set();
+
+      const recordDeclType = (typeStr, name) => {
+        const t = typeStr.replace(/\s+/g, " ").trim();
+        if (FLOAT_TYPE_RE.test(t) || /vector\s*<\s*(?:long\s+double|double|float)\s*>/.test(t)) floatVars.add(name);
+        else if (t === "string") stringVars.add(name);
+        else if (t === "char") charVars.add(name);
+        else if (t === "bool") boolVars.add(name);
+      };
+
+      // Pre-scan declarations (including function params and char buf[N])
+      const declScanRe = new RegExp(`\\b(${BASE_TYPE_WORDS})\\s+([A-Za-z_]\\w*(?:\\s*\\[[^\\]]+\\])?(?:\\s*=\\s*[^,;)]+)?(?:\\s*,\\s*[A-Za-z_]\\w*(?:\\s*\\[[^\\]]+\\])?(?:\\s*=\\s*[^,;)]+)?)*)`, "g");
+      let dm;
+      while ((dm = declScanRe.exec(s)) !== null) {
+        const t = dm[1];
+        const rest = dm[2];
+        for (const piece of splitTopLevel(rest, ",")) {
+          const pm = piece.trim().match(/^([A-Za-z_]\w*)(\s*\[[^\]]+\])?/);
+          if (!pm) continue;
+          if (t === "char" && pm[2]) stringVars.add(pm[1]);
+          else recordDeclType(t, pm[1]);
+        }
+      }
+      const vecTypeRe = /\bvector\s*<\s*(long\s+double|double|float|string|char|bool)\s*>\s+([A-Za-z_]\w*)/g;
+      while ((dm = vecTypeRe.exec(s)) !== null) {
+        recordDeclType(dm[1], dm[2]);
+      }
+
+      // Bail out on string index mutation (JS strings are immutable)
+      for (const sv of stringVars) {
+        if (new RegExp(`\\b${sv}\\s*\\[[^\\]]+\\]\\s*=(?!=)`).test(s)) {
+          return { bailout: true, reason: "string_mut" };
+        }
+      }
+
+      // Char arithmetic: s[i] - '0', c - 'a', 'z' - c
+      s = s.replace(/([A-Za-z_]\w*(?:\s*\[[^\]]+\])?)\s*-\s*(__CHR_\d+__)/g, "(__ch($1) - __ch($2))");
+      s = s.replace(/(__CHR_\d+__)\s*-\s*([A-Za-z_]\w*(?:\s*\[[^\]]+\])?)/g, "(__ch($1) - __ch($2))");
+      s = s.replace(/(?:\bchar|\(\s*char\s*\))\s*\(([^()]+)\)/g, "String.fromCharCode($1)");
+
+      // Casts
+      s = s.replace(/\bstatic_cast\s*<\s*(?:long\s+double|double|float)\s*>\s*\(([^)]+)\)/g, "__f64($1)");
+      s = s.replace(/\bstatic_cast\s*<\s*(?:long\s+long|long|int|short)\s*>\s*\(([^)]+)\)/g, "__i64($1)");
+      s = s.replace(/\(\s*(?:long\s+double|double|float)\s*\)\s*(\([^()]*\)|[A-Za-z_]\w*(?:\[[^\]]+\]|\.\w+(?:\([^()]*\))?)*|\d+(?:\.\d+)?)/g, "__f64($1)");
+      s = s.replace(/\(\s*(?:long\s+long|long|int|short)\s*\)\s*(\([^()]*\)|[A-Za-z_]\w*(?:\[[^\]]+\]|\.\w+(?:\([^()]*\))?)*|\d+(?:\.\d+)?)/g, "__i64($1)");
+
+      // I/O transforms (must run BEFORE >>/<< are touched)
+      s = rewriteCallTransform(s, "getline", (args) => {
+        if (args.length !== 2 || args[0] !== "cin" || !isValidLvalue(args[1])) return null;
+        return `__getline((__v) => { ${args[1]} = __v; })`;
+      });
+      if (s === null) return { bailout: true, reason: "getline" };
+
+      s = rewriteScanf(s, stringVars);
+      if (s === null) return { bailout: true, reason: "scanf" };
+
+      s = rewriteCin(s, floatVars, stringVars, charVars, boolVars);
+      if (s === null) return { bailout: true, reason: "cin" };
+
+      s = rewriteStreamOut(s, "cout", "__coutWrite");
+      if (s === null) return { bailout: true, reason: "cout" };
+
+      s = rewriteStreamOut(s, "cerr", "__cerrWrite");
+      if (s === null) return { bailout: true, reason: "cerr" };
+
+      // Helper function definitions (excluding control keywords)
+      s = s.replace(
+        new RegExp(`(^|\\n|\\}|;)\\s*(?:const\\s+)?(${BASE_TYPE_WORDS})\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)\\s*\\{`, "g"),
+        (full, lead, ret, name, params) => {
+          if (/^(?:if|for|while|else)$/.test(name)) return full;
+          if (name === "main") return `${lead}function main() {`;
+          const pNames = params.trim()
+            ? splitTopLevel(params, ",").map(p => {
+                const toks = p.trim().split(/\s+/);
+                const last = toks[toks.length - 1] || "";
+                return last.replace(/\[\]/g, "").trim();
+              }).filter(Boolean)
+            : [];
+          return `${lead}function ${name}(${pNames.join(", ")}) {`;
+        }
+      );
+
+      // STL containers (match outer containers containing nested vector<>/pair<> first!)
+      s = s.replace(/\bpriority_queue\s*<[^;]+?greater\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makePQ(true);");
+      s = s.replace(/\bpriority_queue\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makePQ(false);");
+      s = s.replace(/\bqueue\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeQueue();");
+      s = s.replace(/\bdeque\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeDeque();");
+      s = s.replace(/\bstack\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeStack();");
+      s = s.replace(/\bunordered_map\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeMap(false);");
+      s = s.replace(/\bmap\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeMap(true);");
+      s = s.replace(/\bunordered_set\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeSet(false);");
+      s = s.replace(/\bset\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makeSet(true);");
+
+      s = s.replace(/\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*\(([^,()]+),\s*vector\s*<[^>]+>\s*\(([^,()]+),\s*([^()]+)\)\s*\)\s*;/g,
+        "let $1 = __makeVec2D($2, $3, $4);");
+      s = s.replace(/\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*\(([^,()]+),\s*vector\s*<[^>]+>\s*\(([^()]+)\)\s*\)\s*;/g,
+        "let $1 = __makeVec2D($2, $3, 0);");
+      s = s.replace(/\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*\(([^()]+)\)\s*;/g,
+        "let $1 = Array.from({ length: Number($2) }, () => []);");
+      s = s.replace(/\bvector\s*<\s*([^<>]+?)\s*>\s+([A-Za-z_]\w*)\s*\(([^,]+),\s*([^)]+)\)\s*;/g,
+        "let $2 = __makeVec($3, $4);");
+      s = s.replace(/\bvector\s*<\s*([^<>]+?)\s*>\s+([A-Za-z_]\w*)\s*\(([^)]+)\)\s*;/g,
+        (_, elemT, name, len) => {
+          const def = elemT.trim() === "string" ? '""' : (elemT.trim() === "bool" ? "false" : "0");
+          return `let ${name} = __makeVec(${len}, ${def});`;
+        });
+      s = s.replace(/\bvector\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*(?:=\s*\{([^}]*)\}|\{([^}]*)\})\s*;/g,
+        (_, name, a, b) => `let ${name} = [${a !== undefined ? a : b}];`);
+      s = s.replace(/\bvector\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = [];");
+
+      // pair declarations
+      s = s.replace(/\bpair\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*=\s*\{([^}]+)\}\s*;/g, "let $1 = __makePair($2);");
+      s = s.replace(/\bpair\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*\(([^)]+)\)\s*;/g, "let $1 = __makePair($2);");
+      s = s.replace(/\bpair\s*<[^;]+?>\s+([A-Za-z_]\w*)\s*;/g, "let $1 = __makePair(0, 0);");
+
+      // Range-based for & structured binding
+      s = s.replace(/\bfor\s*\(\s*(?:const\s+)?(?:auto|pair\s*<[^>]+>|long\s+long|int|double|float|char|bool|string)\s*\[([^\]]+)\]\s*:\s*([^)]+)\)/g, "for (let [$1] of $2)");
+      s = s.replace(/\bfor\s*\(\s*(?:const\s+)?(?:auto|long\s+long|int|double|float|char|bool|string)\s+([A-Za-z_]\w*)\s*:\s*([^)]+)\)/g, "for (let $1 of $2)");
+      s = s.replace(/\bauto\s*\[([^\]]+)\]\s*=/g, "let [$1] =");
+
+      // Classic for loop init
+      s = s.replace(new RegExp(`\\bfor\\s*\\(\\s*${BASE_TYPE_WORDS}\\s+`, "g"), "for (let ");
+
+      // Fixed arrays
+      s = s.replace(new RegExp(`\\b(?:const\\s+)?(${BASE_TYPE_WORDS})\\s+([A-Za-z_]\\w*)\\s*\\[([^\\]]+)\\]\\s*\\[([^\\]]+)\\]\\s*;`, "g"),
+        (_, t, name, r, c) => `let ${name} = __makeVec2D(${r}, ${c}, ${t === "string" ? '""' : (t === "bool" ? "false" : "0")});`);
+      s = s.replace(new RegExp(`\\b(?:const\\s+)?(${BASE_TYPE_WORDS})\\s+([A-Za-z_]\\w*)\\s*\\[[^\\]]*\\]\\s*=\\s*\\{([^}]*)\\}\\s*;`, "g"),
+        "let $2 = [$3];");
+      s = s.replace(new RegExp(`\\bchar\\s+([A-Za-z_]\\w*)\\s*\\[[^\\]]+\\]\\s*;`, "g"), 'let $1 = "";');
+      s = s.replace(new RegExp(`\\b(${BASE_TYPE_WORDS})\\s+([A-Za-z_]\\w*)\\s*\\[([^\\]]+)\\]\\s*;`, "g"),
+        (_, t, name, n) => `let ${name} = __makeVec(${n}, ${t === "string" ? '""' : (t === "bool" ? "false" : "0")});`);
+
+      // Scalar declarations (const & mutable, single or comma-separated)
+      s = s.replace(new RegExp(`\\bconst\\s+(${BASE_TYPE_WORDS})\\s+([^;\\n]+);`, "g"), (_, t, rest) => {
+        const items = splitTopLevel(rest, ",").map(p => p.trim()).filter(Boolean);
+        return "const " + items.join(", ") + ";";
+      });
+      s = s.replace(new RegExp(`\\b(${BASE_TYPE_WORDS})\\s+([A-Za-z_]\\w*[^;\\n]*);`, "g"), (full, t, rest) => {
+        if (/^(?:return|if|else|while|for)$/.test(rest.trim().split(/\s+/)[0])) return full;
+        const def = t === "string" ? '""' : (t === "bool" ? "false" : (t === "char" ? '""' : "0"));
+        const items = splitTopLevel(rest, ",").map(part => {
+          const tr = part.trim();
+          if (!tr) return "";
+          if (tr.includes("=")) return tr;
+          return `${tr} = ${def}`;
+        }).filter(Boolean);
+        return "let " + items.join(", ") + ";";
+      });
+
+      // sort, reverse, swap, min/max initializer-list
+      s = rewriteCallTransform(s, "sort", (args) => {
+        if (args.length < 2) return null;
+        const a0 = args[0];
+        const a1 = args[1];
+        const rev = /\.rbegin\s*\(\s*\)/.test(a0) && /\.rend\s*\(\s*\)/.test(a1);
+        const nameMatch = a0.match(/^([A-Za-z_]\w*)\.(?:r)?begin\s*\(\s*\)$/);
+        if (!nameMatch) return null;
+        const name = nameMatch[1];
+        if (args.length === 2) return `__cppSort(${name}, ${rev ? "true" : "false"})`;
+        if (args.length === 3) {
+          if (/^greater\s*<[^>]*>\s*\(\s*\)$/.test(args[2])) return `__cppSort(${name}, true)`;
+          if (/^less\s*<[^>]*>\s*\(\s*\)$/.test(args[2])) return `__cppSort(${name}, false)`;
+          return `${name}.sort((__a, __b) => (${args[2]})(__a, __b) ? -1 : ((${args[2]})(__b, __a) ? 1 : 0))`;
+        }
+        return null;
+      });
+      if (s === null) return { bailout: true, reason: "sort" };
+
+      s = rewriteCallTransform(s, "reverse", (args) => {
+        if (args.length !== 2) return null;
+        const nameMatch = args[0].match(/^([A-Za-z_]\w*)\.begin\s*\(\s*\)$/);
+        if (!nameMatch) return null;
+        const name = nameMatch[1];
+        return `(typeof ${name} === "string" ? (${name} = ${name}.split("").reverse().join("")) : ${name}.reverse())`;
+      });
+      if (s === null) return { bailout: true, reason: "reverse" };
+
+      s = rewriteCallTransform(s, "swap", (args) => {
+        if (args.length !== 2 || !isValidLvalue(args[0]) || !isValidLvalue(args[1])) return null;
+        return `[${args[0]}, ${args[1]}] = [${args[1]}, ${args[0]}]`;
+      });
+      if (s === null) return { bailout: true, reason: "swap" };
+
+      s = s.replace(/\b(min|max)\s*\(\s*\{([^}]+)\}\s*\)/g, "Math.$1($2)");
+      s = s.replace(/\.length\s*\(\s*\)/g, ".size()");
+      s = s.replace(/\bnullptr\b/g, "null");
+      s = s.replace(/\bNULL\b/g, "null");
+      s = s.replace(/\bpush_back\s*\(\s*\{([^}]+)\}\s*\)/g, "push_back(__makePair($1))");
+      s = s.replace(/\bpush\s*\(\s*\{([^}]+)\}\s*\)/g, "push(__makePair($1))");
+
+      // Integer division rewrite BEFORE restoring strings/chars
+      s = rewriteIntDivision(s, floatVars);
+
+      // Restore string and char literals
+      s = s.replace(/__STR_(\d+)__/g, (_, id) => JSON.stringify(masked.strings[Number(id)]));
+      s = s.replace(/__CHR_(\d+)__/g, (_, id) => JSON.stringify(masked.chars[Number(id)]));
+
+      return { bailout: false, js: s };
+    }
+
+    function runCases(code, lang, cases, memoryLimitMb = 256, dlocal = false, sanitize = false, onExecStart = null) {
+      const tComp0 = performance.now();
+      const tr = transpile(code, lang, dlocal, sanitize);
+      if (tr.bailout) {
+        return { bailout: true, reason: tr.reason || "unsupported" };
+      }
+
+      const addedArr = [];
+      const addedStr = [];
+      const defProto = (proto, bucket, key, fn) => {
+        if (!(key in proto)) {
+          Object.defineProperty(proto, key, { value: fn, configurable: true, writable: true, enumerable: false });
+          bucket.push(key);
+        }
+      };
+
+      let compiledFn;
+      try {
+        compiledFn = new Function(
+          "__ctx",
+          `"use strict";
+          const {
+            __cinRead, __getline, __scanf, __coutWrite, __cerrWrite,
+            __ENDL__, __FLUSH__, __FIXED__, __BOOLALPHA_ON__, __BOOLALPHA_OFF__, __SETPREC__,
+            __makeVec, __makeVec2D, __makeQueue, __makeDeque, __makeStack, __makePQ,
+            __makeMap, __makeSet, __makePair, __cppSort, __idiv, __ch, __f64, __i64,
+            min, max, abs, labs, llabs, fabs, sqrt, cbrt, pow, sin, cos, tan, asin, acos, atan, atan2,
+            log, log2, log10, exp, floor, ceil, round, trunc, hypot, fmod,
+            gcd, __gcd, lcm, __builtin_popcount, __builtin_popcountll,
+            printf, sprintf, puts, putchar, getchar, strlen, strcmp, atoi, atoll, atof,
+            exit, abort, make_pair, INT_MAX, INT_MIN, M_PI, EOF
+          } = __ctx;
+          ${tr.js}
+          return typeof main === "function" ? main() : 0;`
+        );
+      } catch (err) {
+        return { bailout: true, reason: "transpile_syntax:" + (err && err.message ? err.message : String(err)) };
+      }
+
+      const compileTimeMs = Math.max(1, Math.round(performance.now() - tComp0));
+      const MAX_OUTPUT = 1024 * 1024;
+      const caseResults = [];
+
+      defProto(Array.prototype, addedArr, "size", function() { return this.length; });
+      defProto(Array.prototype, addedArr, "empty", function() { return this.length === 0; });
+      defProto(Array.prototype, addedArr, "push_back", function(v) { this.push(v); });
+      defProto(Array.prototype, addedArr, "emplace_back", function(v) { this.push(v); });
+      defProto(Array.prototype, addedArr, "pop_back", function() { this.pop(); });
+      defProto(Array.prototype, addedArr, "back", function() { return this[this.length - 1]; });
+      defProto(Array.prototype, addedArr, "front", function() { return this[0]; });
+      defProto(Array.prototype, addedArr, "clear", function() { this.length = 0; });
+      defProto(Array.prototype, addedArr, "resize", function(n, v = 0) {
+        const len = Math.max(0, Number(n) || 0);
+        if (len < this.length) this.length = len;
+        else while (this.length < len) this.push(v);
+      });
+      defProto(Array.prototype, addedArr, "assign", function(n, v = 0) {
+        const len = Math.max(0, Number(n) || 0);
+        this.length = 0;
+        for (let i = 0; i < len; i++) this.push(v);
+      });
+      defProto(Array.prototype, addedArr, "begin", function() { return 0; });
+      defProto(Array.prototype, addedArr, "end", function() { return this.length; });
+      defProto(Array.prototype, addedArr, "rbegin", function() { return 0; });
+      defProto(Array.prototype, addedArr, "rend", function() { return this.length; });
+      defProto(String.prototype, addedStr, "size", function() { return this.length; });
+      defProto(String.prototype, addedStr, "empty", function() { return this.length === 0; });
+
+      try {
+        for (let ci = 0; ci < cases.length; ci++) {
+          const tc = cases[ci];
+          const rawIn = String(tc.input ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+          let inPos = 0;
+          let stdout = "";
+          let stderr = "";
+          let ole = false;
+          let mle = false;
+          let exitCode = 0;
+          let peakMemKb = 2048;
+          let fixedMode = false;
+          let precisionVal = 6;
+          let boolAlpha = false;
+
+          const __ENDL__ = Symbol("endl");
+          const __FLUSH__ = Symbol("flush");
+          const __FIXED__ = Symbol("fixed");
+          const __BOOLALPHA_ON__ = Symbol("boolalpha_on");
+          const __BOOLALPHA_OFF__ = Symbol("boolalpha_off");
+          const __SETPREC__ = (n) => ({ __setprec: Number(n) || 0 });
+
+          const checkSafeOut = (v) => {
+            if (typeof v === "number") {
+              if (!Number.isFinite(v)) return;
+              if (Number.isInteger(v) && Math.abs(v) > MAX_SAFE) {
+                throw new Error("__BAILOUT_PRECISION__");
+              }
+            }
+          };
+
+          const appendOut = (s, isErr = false) => {
+            if (isErr) {
+              stderr += s;
+              if (stderr.length > MAX_OUTPUT) { ole = true; throw new Error("__OLE__"); }
+            } else {
+              stdout += s;
+              if (stdout.length > MAX_OUTPUT) { ole = true; throw new Error("__OLE__"); }
+            }
+          };
+
+          const formatValue = (v) => {
+            if (v === __ENDL__) return "\n";
+            if (v === __FLUSH__) return "";
+            if (v === __FIXED__) { fixedMode = true; return ""; }
+            if (v === __BOOLALPHA_ON__) { boolAlpha = true; return ""; }
+            if (v === __BOOLALPHA_OFF__) { boolAlpha = false; return ""; }
+            if (v && typeof v === "object" && "__setprec" in v) { precisionVal = Math.max(0, Math.min(20, v.__setprec)); return ""; }
+            if (typeof v === "boolean") return boolAlpha ? (v ? "true" : "false") : (v ? "1" : "0");
+            if (typeof v === "number") {
+              checkSafeOut(v);
+              if (Object.is(v, -0)) return "0";
+              if (fixedMode) return v.toFixed(precisionVal);
+              if (Number.isInteger(v)) return String(v);
+              return Number(v.toPrecision(precisionVal)).toString();
+            }
+            return String(v);
+          };
+
+          const readToken = () => {
+            while (inPos < rawIn.length && /\s/.test(rawIn[inPos])) inPos++;
+            if (inPos >= rawIn.length) return null;
+            const start = inPos;
+            while (inPos < rawIn.length && !/\s/.test(rawIn[inPos])) inPos++;
+            return rawIn.slice(start, inPos);
+          };
+
+          const __cinRead = (setter, kind) => {
+            if (kind === "chr") {
+              while (inPos < rawIn.length && /\s/.test(rawIn[inPos])) inPos++;
+              if (inPos >= rawIn.length) return false;
+              setter(rawIn[inPos++]);
+              return true;
+            }
+            const tok = readToken();
+            if (tok === null) return false;
+            if (kind === "str") setter(tok);
+            else if (kind === "bool") setter(tok !== "0" && tok !== "false");
+            else {
+              const num = Number(tok);
+              if (Number.isNaN(num)) return false;
+              if (kind === "int" && Number.isInteger(num) && Math.abs(num) > MAX_SAFE) {
+                throw new Error("__BAILOUT_PRECISION__");
+              }
+              setter(num);
+            }
+            return true;
+          };
+
+          const __getline = (setter) => {
+            if (inPos >= rawIn.length) return false;
+            const nl = rawIn.indexOf("\n", inPos);
+            if (nl === -1) { setter(rawIn.slice(inPos)); inPos = rawIn.length; }
+            else { setter(rawIn.slice(inPos, nl)); inPos = nl + 1; }
+            return true;
+          };
+
+          const __scanf = (fmt, setters) => {
+            const specRe = /%([0-9.*]*)(hh|h|ll|l|L)?([diuoxXfFeEgGcsp])/g;
+            let sm;
+            let idx = 0;
+            let matched = 0;
+            while ((sm = specRe.exec(String(fmt))) !== null && idx < setters.length) {
+              const conv = sm[3];
+              const setter = setters[idx++];
+              if (conv === "c") {
+                if (inPos >= rawIn.length) break;
+                setter(rawIn[inPos++]);
+                matched++;
+              } else if (conv === "s") {
+                const tok = readToken();
+                if (tok === null) break;
+                setter(tok);
+                matched++;
+              } else {
+                const tok = readToken();
+                if (tok === null) break;
+                const num = Number(tok);
+                if (Number.isNaN(num)) break;
+                if (/[diuoxX]/.test(conv) && Math.abs(num) > MAX_SAFE) throw new Error("__BAILOUT_PRECISION__");
+                setter(num);
+                matched++;
+              }
+            }
+            return matched === 0 && inPos >= rawIn.length ? -1 : matched;
+          };
+
+          const formatPrintf = (fmt, args) => {
+            let argIdx = 0;
+            return String(fmt).replace(/%%|%([-+ #0]*)(\d*)(?:\.(\d+))?(hh|h|ll|l|L)?([diuoxXfFeEgGcsp])/g, (full, flags, widthStr, precStr, _len, conv) => {
+              if (full === "%%") return "%";
+              const raw = args[argIdx++];
+              let out = "";
+              if (conv === "d" || conv === "i" || conv === "u") {
+                const n = Number(raw);
+                checkSafeOut(n);
+                out = String(Math.trunc(n) || 0);
+              } else if (conv === "x" || conv === "X") {
+                const n = Math.trunc(Number(raw)) >>> 0;
+                out = n.toString(16);
+                if (conv === "X") out = out.toUpperCase();
+              } else if (conv === "o") {
+                out = (Math.trunc(Number(raw)) >>> 0).toString(8);
+              } else if (conv === "f" || conv === "F") {
+                const p = precStr !== undefined ? Number(precStr) : 6;
+                out = Number(raw).toFixed(p);
+              } else if (conv === "e" || conv === "E") {
+                const p = precStr !== undefined ? Number(precStr) : 6;
+                out = Number(raw).toExponential(p);
+                if (conv === "E") out = out.toUpperCase();
+              } else if (conv === "g" || conv === "G") {
+                const p = precStr !== undefined ? Number(precStr) : 6;
+                out = Number(Number(raw).toPrecision(Math.max(1, p))).toString();
+                if (conv === "G") out = out.toUpperCase();
+              } else if (conv === "c") {
+                out = typeof raw === "string" ? raw[0] || "" : String.fromCharCode(Number(raw) || 0);
+              } else if (conv === "s") {
+                out = String(raw ?? "");
+              } else {
+                out = String(raw ?? "");
+              }
+              const width = widthStr ? Number(widthStr) : 0;
+              if (width > out.length) {
+                const padCount = width - out.length;
+                if (flags.includes("-")) out = out + " ".repeat(padCount);
+                else if (flags.includes("0") && /[diuoxXfFeEgG]/.test(conv)) {
+                  if (out.startsWith("-")) out = "-" + "0".repeat(padCount) + out.slice(1);
+                  else out = "0".repeat(padCount) + out;
+                } else out = " ".repeat(padCount) + out;
+              }
+              return out;
+            });
+          };
+
+          const trackMem = (bytes) => {
+            if (bytes > memoryLimitMb * 1024 * 1024) { mle = true; throw new Error("__MLE__"); }
+            peakMemKb = Math.max(peakMemKb, Math.round(bytes / 1024));
+          };
+
+          const __makeVec = (len, val = 0) => {
+            const n = Math.max(0, Number(len) || 0);
+            trackMem(n * 8);
+            const arr = new Array(n);
+            for (let i = 0; i < n; i++) arr[i] = val;
+            return arr;
+          };
+          const __makeVec2D = (r, c, val = 0) => {
+            const rn = Math.max(0, Number(r) || 0);
+            const cn = Math.max(0, Number(c) || 0);
+            trackMem(rn * cn * 8);
+            return Array.from({ length: rn }, () => {
+              const row = new Array(cn);
+              for (let i = 0; i < cn; i++) row[i] = val;
+              return row;
+            });
+          };
+          const __makeQueue = () => {
+            const q = [];
+            let head = 0;
+            return {
+              push(v) { q.push(v); },
+              pop() { if (head < q.length) head++; if (head > 1024 && head * 2 >= q.length) { q.splice(0, head); head = 0; } },
+              front() { return q[head]; },
+              back() { return q[q.length - 1]; },
+              size() { return q.length - head; },
+              empty() { return head >= q.length; },
+              clear() { q.length = 0; head = 0; }
+            };
+          };
+          const __makeDeque = () => {
+            const d = [];
+            return {
+              push_back(v) { d.push(v); },
+              push_front(v) { d.unshift(v); },
+              pop_back() { d.pop(); },
+              pop_front() { d.shift(); },
+              front() { return d[0]; },
+              back() { return d[d.length - 1]; },
+              size() { return d.length; },
+              empty() { return d.length === 0; },
+              clear() { d.length = 0; }
+            };
+          };
+          const __makeStack = () => {
+            const st = [];
+            return {
+              push(v) { st.push(v); },
+              pop() { st.pop(); },
+              top() { return st[st.length - 1]; },
+              size() { return st.length; },
+              empty() { return st.length === 0; },
+              clear() { st.length = 0; }
+            };
+          };
+          const cmpVals = (a, b) => {
+            if (a && b && typeof a === "object" && "first" in a && "first" in b) {
+              const c = cmpVals(a.first, b.first);
+              return c !== 0 ? c : cmpVals(a.second, b.second);
+            }
+            if (typeof a === "number" && typeof b === "number") return a - b;
+            return a < b ? -1 : (a > b ? 1 : 0);
+          };
+          const __makePQ = (isMin) => {
+            const h = [];
+            const better = (a, b) => isMin ? cmpVals(a, b) < 0 : cmpVals(a, b) > 0;
+            return {
+              push(v) {
+                h.push(v);
+                let i = h.length - 1;
+                while (i > 0) {
+                  const p = (i - 1) >> 1;
+                  if (better(h[i], h[p])) { const t = h[i]; h[i] = h[p]; h[p] = t; i = p; }
+                  else break;
+                }
+              },
+              pop() {
+                if (!h.length) return;
+                const last = h.pop();
+                if (!h.length) return;
+                h[0] = last;
+                let i = 0;
+                while (true) {
+                  const l = i * 2 + 1, r = l + 1;
+                  let best = i;
+                  if (l < h.length && better(h[l], h[best])) best = l;
+                  if (r < h.length && better(h[r], h[best])) best = r;
+                  if (best !== i) { const t = h[i]; h[i] = h[best]; h[best] = t; i = best; }
+                  else break;
+                }
+              },
+              top() { return h[0]; },
+              size() { return h.length; },
+              empty() { return h.length === 0; }
+            };
+          };
+          const __makeMap = (ordered) => {
+            const m = new Map();
+            const methods = {
+              count: (k) => m.has(k) ? 1 : 0,
+              contains: (k) => m.has(k),
+              erase: (k) => m.delete(k),
+              size: () => m.size,
+              empty: () => m.size === 0,
+              clear: () => m.clear(),
+              [Symbol.iterator]: function* () {
+                const entries = Array.from(m.entries());
+                if (ordered) entries.sort((a, b) => cmpVals(a[0], b[0]));
+                for (const e of entries) yield e;
+              }
+            };
+            return new Proxy(methods, {
+              get(target, prop) {
+                if (prop in target) return target[prop];
+                if (typeof prop === "symbol") return target[prop];
+                const key = /^-?\d+$/.test(String(prop)) ? Number(prop) : prop;
+                if (!m.has(key)) m.set(key, 0);
+                return m.get(key);
+              },
+              set(target, prop, value) {
+                const key = /^-?\d+$/.test(String(prop)) ? Number(prop) : prop;
+                m.set(key, value);
+                return true;
+              }
+            });
+          };
+          const __makeSet = (ordered) => {
+            const st = new Set();
+            return {
+              insert: (v) => { st.add(v); },
+              erase: (v) => { st.delete(v); },
+              count: (v) => st.has(v) ? 1 : 0,
+              contains: (v) => st.has(v),
+              size: () => st.size,
+              empty: () => st.size === 0,
+              clear: () => st.clear(),
+              [Symbol.iterator]: function* () {
+                const arr = Array.from(st.values());
+                if (ordered) arr.sort(cmpVals);
+                for (const v of arr) yield v;
+              }
+            };
+          };
+          const __makePair = (first, second) => ({
+            first, second,
+            *[Symbol.iterator]() { yield this.first; yield this.second; }
+          });
+          const __cppSort = (arr, desc) => {
+            arr.sort((a, b) => desc ? cmpVals(b, a) : cmpVals(a, b));
+          };
+          const __idiv = (a, b) => {
+            if (b === 0) throw new Error("__RE_DIV0__");
+            if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > MAX_SAFE || Math.abs(b) > MAX_SAFE) {
+              throw new Error("__BAILOUT_PRECISION__");
+            }
+            return Math.trunc(a / b) || 0;
+          };
+          const __ch = (x) => typeof x === "string" ? x.charCodeAt(0) : Number(x);
+          const __f64 = (x) => Number(x);
+          const __i64 = (x) => Math.trunc(Number(x)) || 0;
+          const __gcd = (a, b) => {
+            a = Math.abs(Math.trunc(Number(a)));
+            b = Math.abs(Math.trunc(Number(b)));
+            while (b !== 0) { const t = a % b; a = b; b = t; }
+            return a;
+          };
+          const lcm = (a, b) => {
+            const g = __gcd(a, b);
+            if (!g) return 0;
+            const res = Math.abs(Math.trunc(Number(a)) / g * Math.trunc(Number(b)));
+            if (Math.abs(res) > MAX_SAFE) throw new Error("__BAILOUT_PRECISION__");
+            return res;
+          };
+          const __popcount = (x) => {
+            let n = Math.trunc(Number(x));
+            if (n < 0 || n > 0xffffffff) throw new Error("__BAILOUT_PRECISION__");
+            n = n >>> 0;
+            let c = 0;
+            while (n) { n &= (n - 1); c++; }
+            return c;
+          };
+
+          const ctx = {
+            __cinRead, __getline, __scanf,
+            __coutWrite: (vals) => { for (const v of vals) appendOut(formatValue(v), false); },
+            __cerrWrite: (vals) => { for (const v of vals) appendOut(formatValue(v), true); },
+            __ENDL__, __FLUSH__, __FIXED__, __BOOLALPHA_ON__, __BOOLALPHA_OFF__, __SETPREC__,
+            __makeVec, __makeVec2D, __makeQueue, __makeDeque, __makeStack, __makePQ,
+            __makeMap, __makeSet, __makePair, __cppSort, __idiv, __ch, __f64, __i64,
+            min: Math.min, max: Math.max, abs: Math.abs, labs: Math.abs, llabs: Math.abs, fabs: Math.abs,
+            sqrt: Math.sqrt, cbrt: Math.cbrt, pow: Math.pow,
+            sin: Math.sin, cos: Math.cos, tan: Math.tan,
+            asin: Math.asin, acos: Math.acos, atan: Math.atan, atan2: Math.atan2,
+            log: Math.log, log2: Math.log2, log10: Math.log10, exp: Math.exp,
+            floor: Math.floor, ceil: Math.ceil, round: Math.round, trunc: Math.trunc,
+            hypot: Math.hypot, fmod: (a, b) => a % b,
+            gcd: __gcd, __gcd, lcm,
+            __builtin_popcount: __popcount, __builtin_popcountll: __popcount,
+            printf: (fmt, ...args) => { appendOut(formatPrintf(fmt, args), false); return 0; },
+            sprintf: (fmt, ...args) => formatPrintf(fmt, args),
+            puts: (s) => { appendOut(String(s ?? "") + "\n", false); return 0; },
+            putchar: (c) => { appendOut(typeof c === "string" ? c[0] || "" : String.fromCharCode(Number(c) || 0), false); return 0; },
+            getchar: () => inPos < rawIn.length ? rawIn.charCodeAt(inPos++) : -1,
+            strlen: (s) => String(s ?? "").length,
+            strcmp: (a, b) => (a < b ? -1 : (a > b ? 1 : 0)),
+            atoi: (s) => Math.trunc(parseInt(s, 10) || 0),
+            atoll: (s) => Math.trunc(parseInt(s, 10) || 0),
+            atof: (s) => parseFloat(s) || 0,
+            exit: (c) => { const e = new Error("__EXIT__"); e.code = (Number(c) || 0) >>> 0; throw e; },
+            abort: () => { throw new Error("__ABORT__"); },
+            make_pair: __makePair,
+            INT_MAX: 2147483647, INT_MIN: -2147483648, M_PI: Math.PI, EOF: -1
+          };
+
+          if (typeof onExecStart === "function") onExecStart();
+          const t0 = performance.now();
+          try {
+            const ret = compiledFn(ctx);
+            if (typeof ret === "number" && ret !== 0) exitCode = ret;
+          } catch (err) {
+            if (err && err.message === "__OLE__") ole = true;
+            else if (err && err.message === "__MLE__") mle = true;
+            else if (err && err.message === "__EXIT__") exitCode = err.code || 0;
+            else if (err && err.message === "__ABORT__") { exitCode = 134; stderr += "\nAborted"; }
+            else if (err && err.message === "__RE_DIV0__") { exitCode = 136; stderr += "\nFloating point exception (division by zero)"; }
+            else return { bailout: true, reason: "runtime:" + (err && err.message ? err.message : String(err)) };
+          }
+          const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
+          caseResults.push({
+            name: tc.name,
+            hidden: !!tc.hidden,
+            expected: tc.expected || "",
+            stdout,
+            stderr,
+            exitCode,
+            ole,
+            mle,
+            elapsedMs,
+            peakMemKb
+          });
+        }
+      } finally {
+        for (const k of addedArr) delete Array.prototype[k];
+        for (const k of addedStr) delete String.prototype[k];
+      }
+
+      return {
+        bailout: false,
+        compileOk: true,
+        compileTimeMs,
+        compilerOutput: "",
+        caseResults
+      };
+    }
+
+    return { transpile, runCases };
+  }
+
   const RUNNER_WORKER_SOURCE = `
+${createInstantCxxRuntime.toString()}
+const __instantRuntime = createInstantCxxRuntime();
+const moduleCache = new Map();
+const MAX_MODULE_CACHE = 16;
+
+async function getOrCompileModule(compileKey, wasmBytes) {
+  if (compileKey && moduleCache.has(compileKey)) {
+    const mod = moduleCache.get(compileKey);
+    moduleCache.delete(compileKey);
+    moduleCache.set(compileKey, mod);
+    return mod;
+  }
+  if (!wasmBytes) {
+    throw new Error("WASM module bytes missing");
+  }
+  const mod = await WebAssembly.compile(wasmBytes);
+  if (compileKey) {
+    moduleCache.set(compileKey, mod);
+    if (moduleCache.size > MAX_MODULE_CACHE) {
+      const oldest = moduleCache.keys().next().value;
+      moduleCache.delete(oldest);
+    }
+  }
+  return mod;
+}
 class ProcExit extends Error {
   constructor(code) { super("exit:" + code); this.code = code; }
 }
@@ -8764,10 +10018,36 @@ function runMiniCxxFallback(code, cases, memoryLimitMb, onExecStart) {
 self.onmessage = async (e) => {
   const msg = e.data;
   if (!msg) return;
-  if (msg.type === "run_wasm") {
-    const { jobId, wasmBytes, cases, memoryLimitMb } = msg;
+  if (msg.type === "cache_module") {
     try {
-      const module = await WebAssembly.compile(wasmBytes);
+      await getOrCompileModule(msg.compileKey, msg.wasmBytes);
+      self.postMessage({ type: "module_cached", compileKey: msg.compileKey, ok: true });
+    } catch (err) {
+      self.postMessage({ type: "module_cached", compileKey: msg.compileKey, ok: false, message: err && err.message ? err.message : String(err) });
+    }
+    return;
+  }
+  if (msg.type === "run_instant") {
+    const { jobId, code, lang, dlocal, sanitize, cases, memoryLimitMb } = msg;
+    try {
+      const res = __instantRuntime.runCases(code, lang, cases, memoryLimitMb, !!dlocal, !!sanitize, () => {
+        self.postMessage({ type: "exec_start", jobId });
+      });
+      self.postMessage({ type: "run_done", jobId, ...res });
+    } catch (err) {
+      self.postMessage({
+        type: "run_done",
+        jobId,
+        bailout: true,
+        reason: err && err.message ? err.message : String(err)
+      });
+    }
+    return;
+  }
+  if (msg.type === "run_wasm") {
+    const { jobId, compileKey, wasmBytes, cases, memoryLimitMb } = msg;
+    try {
+      const module = await getOrCompileModule(compileKey, wasmBytes);
       const caseResults = [];
       for (let idx = 0; idx < cases.length; idx++) {
         const tc = cases[idx];
@@ -9229,6 +10509,17 @@ int main() {
   let compilerWorker = null;
   let compilerToolchainReady = false;
   let runnerWorker = null;
+  const wasmModuleReadyKeys = new Set();
+  const execResultCache = new Map();
+  const compileDiagCache = new Map();
+  const inFlightGodboltMap = new Map();
+  const MAX_EXEC_CACHE = 64;
+  const MAX_DIAG_CACHE = 32;
+  let activeExecSeq = 0;
+  let prewarmTimer = null;
+  let prewarmWasmTimer = null;
+  let lastBgGodboltAt = 0;
+  let lastBgWasmKey = "";
   let htmlPreviewToken = 0;
   let htmlPreviewReady = false;
   let htmlPreviewReadyWaiters = [];
@@ -9660,6 +10951,7 @@ int main() {
       runnerWorker.terminate();
       runnerWorker = null;
     }
+    wasmModuleReadyKeys.clear();
   }
 
   async function sha256Short(text) {
@@ -11601,6 +12893,7 @@ int main() {
     renamingTabId = null;
     syncActiveTabInputsToDom();
     saveWorkspace();
+    scheduleExecutionPrewarm(100, false);
   }
 
   function nextUntitledName(lang = "gnu++20") {
@@ -12089,6 +13382,7 @@ int main() {
     if (el.expectedInput) el.expectedInput.value = tc.expected || "";
     renderCaseBar();
     saveWorkspace();
+    scheduleExecutionPrewarm(100, false);
   }
 
   function addNewCase(name = null, input = "", expected = "") {
@@ -13145,7 +14439,52 @@ int main() {
     };
   }
 
-  async function executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal = dlocalEnabled, sanitize = sanitizeEnabled) {
+  function makeCompileKey(code, lang, optFlag, dlocal, sanitize) {
+    return `${lang}|${optFlag}|${dlocal ? 1 : 0}|${sanitize ? 1 : 0}|${fastHashHex(code)}|${code.length}`;
+  }
+
+  function makeWasmKey(code, lang, optFlag, dlocal, sanitize) {
+    return `wasm|${lang}|${optFlag}|${dlocal ? 1 : 0}|${sanitize ? 1 : 0}|${fastHashHex(code)}|${code.length}`;
+  }
+
+  function lruSet(map, key, value, maxSize) {
+    if (map.has(key)) map.delete(key);
+    map.set(key, value);
+    if (map.size > maxSize) {
+      const oldest = map.keys().next().value;
+      map.delete(oldest);
+    }
+  }
+
+  function lruGet(map, key) {
+    if (!map.has(key)) return undefined;
+    const val = map.get(key);
+    map.delete(key);
+    map.set(key, val);
+    return val;
+  }
+
+  function isLikelyCompilableForPrewarm(code) {
+    const t = String(code ?? "").trim();
+    if (t.length < 16 || t.length > 60000) return false;
+    if (!/\bmain\s*\(/.test(t)) return false;
+    const ob = (t.match(/\{/g) || []).length;
+    const cb = (t.match(/\}/g) || []).length;
+    if (ob === 0 || ob !== cb) return false;
+    return true;
+  }
+
+  function cacheWasmModuleInRunner(wasmKey, wasmBytes) {
+    if (!wasmKey || !wasmBytes || wasmModuleReadyKeys.has(wasmKey)) return;
+    try {
+      const rw = getRunnerWorker();
+      const copy = wasmBytes.slice();
+      rw.postMessage({ type: "cache_module", compileKey: wasmKey, wasmBytes: copy }, [copy.buffer]);
+      wasmModuleReadyKeys.add(wasmKey);
+    } catch {}
+  }
+
+  async function executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, extSignal = null) {
     const compilers = GODBOLT_COMPILERS[lang] || ["g142", "g132"];
     const payload = buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal, sanitize);
     const timeoutMs = Math.min(35000, Math.max(12000, timeLimitMs + 10000));
@@ -13153,6 +14492,11 @@ int main() {
     for (let i = 0; i < compilers.length; i++) {
       const compId = compilers[i];
       const ctrl = new AbortController();
+      const onExtAbort = () => ctrl.abort();
+      if (extSignal) {
+        if (extSignal.aborted) return { ok: false, aborted: true, error: "aborted" };
+        extSignal.addEventListener("abort", onExtAbort, { once: true });
+      }
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       const t0 = performance.now();
       try {
@@ -13181,18 +14525,182 @@ int main() {
         };
       } catch (err) {
         if (err && err.name === "AbortError") {
-          return { ok: false, aborted: true, error: "timeout" };
+          return { ok: false, aborted: true, error: extSignal && extSignal.aborted ? "aborted" : "timeout" };
         }
         return { ok: false, networkError: true, error: err && err.message ? err.message : String(err) };
       } finally {
         clearTimeout(timer);
+        if (extSignal) extSignal.removeEventListener("abort", onExtAbort);
       }
     }
     return { ok: false, error: "No available compiler endpoint" };
   }
 
+  function fetchGodboltCached(code, lang, optFlag, stdinStr, timeLimitMs, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, isBackground = false) {
+    const compileKey = makeCompileKey(code, lang, optFlag, dlocal, sanitize);
+    const execKey = `${compileKey}\0${String(stdinStr ?? "")}`;
+    const cachedDiag = lruGet(compileDiagCache, compileKey);
+    if (cachedDiag) {
+      return Promise.resolve({ ...cachedDiag, fromCache: true });
+    }
+    const cachedExec = lruGet(execResultCache, execKey);
+    if (cachedExec) {
+      return Promise.resolve({ ...cachedExec, fromCache: true });
+    }
+    const inflight = inFlightGodboltMap.get(execKey);
+    if (inflight) {
+      if (!isBackground) inflight.backgroundOnly = false;
+      return inflight.promise;
+    }
+    if (isBackground) {
+      for (const [k, entry] of inFlightGodboltMap.entries()) {
+        if (entry.backgroundOnly && k !== execKey) {
+          try { entry.ctrl.abort(); } catch {}
+          inFlightGodboltMap.delete(k);
+        }
+      }
+    }
+    const ctrl = new AbortController();
+    const record = { promise: null, ctrl, backgroundOnly: isBackground };
+    const promise = executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal, sanitize, ctrl.signal)
+      .then((res) => {
+        if (res && res.ok && res.parsed) {
+          if (!res.parsed.compileOk && !res.parsed.timedOut) {
+            lruSet(compileDiagCache, compileKey, res, MAX_DIAG_CACHE);
+          } else if (res.parsed.compileOk && !res.parsed.timedOut) {
+            lruSet(execResultCache, execKey, res, MAX_EXEC_CACHE);
+          }
+        }
+        return res;
+      })
+      .finally(() => {
+        if (inFlightGodboltMap.get(execKey) === record) {
+          inFlightGodboltMap.delete(execKey);
+        }
+      });
+    record.promise = promise;
+    inFlightGodboltMap.set(execKey, record);
+    return promise;
+  }
+
+  function runInstantCasesInWorker(code, lang, dlocal, sanitize, cases, timeLimitMs, memoryLimitMb) {
+    const jobId = "ins_" + Math.random().toString(16).slice(2, 10);
+    return new Promise((resolve) => {
+      const rw = getRunnerWorker();
+      let timer = null;
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(timer);
+        rw.removeEventListener("message", onMsg);
+        rw.removeEventListener("error", onErr);
+      };
+      const armExecTimer = (ms) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resetRunnerWorker();
+          resolve({ bailout: false, timedOut: true });
+        }, ms);
+      };
+      armExecTimer(Math.max(400, timeLimitMs + 150));
+
+      const onMsg = (ev) => {
+        const m = ev.data;
+        if (!m || settled) return;
+        if (m.type === "exec_start" && m.jobId === jobId) {
+          armExecTimer(timeLimitMs + 150);
+          return;
+        }
+        if (m.type === "run_done" && m.jobId === jobId) {
+          settled = true;
+          cleanup();
+          resolve(m);
+        }
+      };
+      const onErr = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve({ bailout: true, reason: "worker_error" });
+      };
+
+      rw.addEventListener("message", onMsg);
+      rw.addEventListener("error", onErr);
+      const casesPayload = cases.map(tc => ({
+        name: tc.name,
+        input: tc.input || "",
+        expected: tc.expected || "",
+        hidden: false
+      }));
+      rw.postMessage({
+        type: "run_instant",
+        jobId,
+        code,
+        lang,
+        dlocal: !!dlocal,
+        sanitize: !!sanitize,
+        cases: casesPayload,
+        memoryLimitMb
+      });
+    });
+  }
+
+  function scheduleExecutionPrewarm(delayMs = 450, includeAllCases = false) {
+    clearTimeout(prewarmTimer);
+    prewarmTimer = setTimeout(() => {
+      if (isHtmlLang(getActiveLang())) return;
+      const tab = getActiveTab();
+      const activeCase = getActiveCase(tab);
+      if (!tab || !activeCase) return;
+      const code = el.codeEditor ? el.codeEditor.value : (tab.code || "");
+      const lang = el.langSelect ? el.langSelect.value : (tab.lang || "gnu++20");
+      const optFlag = el.optSelect ? el.optSelect.value : "-O2";
+      const engine = getSelectedEngine();
+      const dlocal = dlocalEnabled;
+      const sanitize = sanitizeEnabled;
+      if (!isLikelyCompilableForPrewarm(code)) return;
+      const sec = inspectSource(code);
+      if (!sec.allowed) return;
+      const timeLimitMs = Math.max(100, Math.min(30000, Number(el.timeLimitInput && el.timeLimitInput.value) || 2000));
+
+      if (engine === "auto" || engine === "cloud") {
+        const now = Date.now();
+        const casesToWarm = includeAllCases ? tab.cases.slice(0, 4) : [activeCase];
+        const compileKey = makeCompileKey(code, lang, optFlag, dlocal, sanitize);
+        if (!compileDiagCache.has(compileKey) && (delayMs === 0 || now - lastBgGodboltAt >= 850)) {
+          let dispatched = false;
+          for (const tc of casesToWarm) {
+            const inp = tc.input || "";
+            if (inp.length > 65536) continue;
+            const execKey = `${compileKey}\0${inp}`;
+            if (!execResultCache.has(execKey) && !inFlightGodboltMap.has(execKey)) {
+              fetchGodboltCached(code, lang, optFlag, inp, timeLimitMs, dlocal, sanitize, true).catch(() => {});
+              dispatched = true;
+            }
+          }
+          if (dispatched) lastBgGodboltAt = now;
+        }
+      }
+
+      if (compilerToolchainReady && !sanitize && (engine === "wasm" || engine === "auto")) {
+        const wasmKey = makeWasmKey(code, lang, optFlag, dlocal, sanitize);
+        if (!wasmModuleReadyKeys.has(wasmKey) && wasmKey !== lastBgWasmKey) {
+          clearTimeout(prewarmWasmTimer);
+          prewarmWasmTimer = setTimeout(() => {
+            if (isRunning) return;
+            lastBgWasmKey = wasmKey;
+            compileWasmOnce(code, lang, optFlag, dlocal, sanitize).catch(() => {});
+          }, delayMs === 0 ? 10 : 600);
+        }
+      }
+    }, Math.max(0, delayMs));
+  }
+
   function compileWasmOnce(code, lang, optFlag, dlocal, sanitize, onPhase) {
     const jobId = "cmp_" + Math.random().toString(16).slice(2, 10);
+    const wasmKey = makeWasmKey(code, lang, optFlag, dlocal, sanitize);
     return new Promise((resolve, reject) => {
       const cw = getCompilerWorker();
       let timer = null;
@@ -13221,6 +14729,10 @@ int main() {
         if (m.type === "compile_done" && m.jobId === jobId) {
           settled = true;
           cleanup();
+          if (m.compileOk && !m.fallback && m.wasmBytes) {
+            cacheWasmModuleInRunner(wasmKey, m.wasmBytes);
+            m.wasmKey = wasmKey;
+          }
           resolve(m);
         } else if (m.type === "compile_error" && m.jobId === jobId) {
           settled = true;
@@ -13293,9 +14805,12 @@ int main() {
       const casesPayload = [{ name: tc.name, input: tc.input || "", expected: tc.expected || "", hidden: false }];
       if (compileRes.fallback) {
         rw.postMessage({ type: "run_fallback", jobId, code, cases: casesPayload, memoryLimitMb });
+      } else if (compileRes.wasmKey && wasmModuleReadyKeys.has(compileRes.wasmKey)) {
+        rw.postMessage({ type: "run_wasm", jobId, compileKey: compileRes.wasmKey, cases: casesPayload, memoryLimitMb });
       } else {
         const copy = compileRes.wasmBytes.slice();
-        rw.postMessage({ type: "run_wasm", jobId, wasmBytes: copy, cases: casesPayload, memoryLimitMb }, [copy.buffer]);
+        if (compileRes.wasmKey) wasmModuleReadyKeys.add(compileRes.wasmKey);
+        rw.postMessage({ type: "run_wasm", jobId, compileKey: compileRes.wasmKey || "", wasmBytes: copy, cases: casesPayload, memoryLimitMb }, [copy.buffer]);
       }
     });
   }
@@ -13338,6 +14853,8 @@ int main() {
       return;
     }
     if (isRunning) return;
+    const clickT0 = performance.now();
+    const execSeq = ++activeExecSeq;
     const tab = getActiveTab();
     const activeCase = getActiveCase(tab);
     if (!tab || !activeCase) return;
@@ -13364,9 +14881,14 @@ int main() {
       : [{ ...activeCase }];
 
     const jobId = "job_" + Math.random().toString(16).slice(2, 10);
-    const codeHash = await sha256Short(code);
-    if (typeof saveSnapshot === "function") saveSnapshot("実行前自動保存", code, lang, true);
+    const codeHash = fastHashHex(code);
     const timestamp = new Date().toTimeString().slice(0, 8);
+    const deferPersist = () => {
+      setTimeout(() => {
+        if (typeof saveSnapshot === "function") saveSnapshot("実行前自動保存", code, lang, true);
+        saveWorkspace();
+      }, 0);
+    };
 
     const buildMsgMap = (passed, total) => ({
       AC: `Accepted! 全テストケース (${passed}/${total}) に正解しました。`,
@@ -13378,12 +14900,103 @@ int main() {
       RE: "Runtime Error"
     });
 
+    const assembleCloudResult = (cloudArr) => {
+      let engineLabel = "Cloud GCC 14";
+      let compileTimeMs = 0;
+      let compilerOutput = "";
+      let passed = 0;
+      let maxTimeMs = 0;
+      let hasExpectedAny = false;
+      let overallVerdict = null;
+      const results = [];
+      let allFromCache = cloudArr.length > 0;
+
+      for (let ci = 0; ci < targetCases.length; ci++) {
+        const tc = targetCases[ci];
+        const cloud = cloudArr[ci];
+        if (!cloud || !cloud.fromCache) allFromCache = false;
+        if (!cloud || !cloud.ok) {
+          if (cloud && cloud.aborted && (cloudReachable || engine === "cloud")) {
+            maxTimeMs = Math.max(maxTimeMs, timeLimitMs);
+            if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") overallVerdict = "TLE";
+            results.push({
+              caseId: tc.id, name: tc.name, hidden: false, verdict: "TLE",
+              time_ms: timeLimitMs, memory_kb: null, detail: "制限時間超過 (Cloud Timeout)",
+              input: tc.input || "", expected: tc.expected || "", stdout: "", stderr: ""
+            });
+            const orig = tab.cases.find(c => c.id === tc.id);
+            if (orig) orig.lastVerdict = "TLE";
+            continue;
+          }
+          return { failed: true, firstCloud: cloud, results };
+        }
+        engineLabel = cloud.compilerId.includes("132") ? "Cloud GCC 13" : "Cloud GCC 14";
+        const p = cloud.parsed;
+        compileTimeMs = Math.max(compileTimeMs, p.compileTimeMs);
+        if (!compilerOutput && p.compilerOutput) compilerOutput = p.compilerOutput;
+        if (!p.compileOk) {
+          return {
+            failed: false,
+            data: {
+              job_id: jobId, code_hash: codeHash, lang,
+              verdict: "CE",
+              compile_time_ms: p.compileTimeMs,
+              compile_mode: allFromCache ? `${engineLabel} Cache` : engineLabel,
+              compiler_output: p.compilerOutput,
+              message: p.timedOut ? "クラウドコンパイルがタイムアウトしました。" : "コンパイルエラーが発生しました。",
+              results: []
+            },
+            engineLabel
+          };
+        }
+        const hasExp = (tc.expected || "").trim() !== "";
+        if (hasExp) hasExpectedAny = true;
+        const ev = evaluateCaseVerdict(p, tc.expected || "", hasExp, timeLimitMs, memoryLimitMb);
+        if (ev.passed) passed++;
+        if (p.elapsedMs > maxTimeMs) maxTimeMs = p.elapsedMs;
+        if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") {
+          if (ev.cv !== "AC" && ev.cv !== "OK") overallVerdict = ev.cv;
+          else if (overallVerdict === null) overallVerdict = ev.cv;
+          else if (ev.cv === "AC") overallVerdict = "AC";
+        }
+        const orig = tab.cases.find(c => c.id === tc.id);
+        if (orig) orig.lastVerdict = ev.cv;
+        results.push({
+          caseId: tc.id, name: tc.name, hidden: false, verdict: ev.cv,
+          time_ms: p.elapsedMs, memory_kb: null, detail: ev.detail,
+          input: tc.input || "", expected: tc.expected || "",
+          stdout: p.stdout, stderr: p.stderr
+        });
+      }
+      if (!overallVerdict) overallVerdict = hasExpectedAny ? "AC" : "OK";
+      const msgMap = buildMsgMap(passed, results.length);
+      return {
+        failed: false,
+        engineLabel,
+        data: {
+          job_id: jobId, code_hash: codeHash, lang,
+          verdict: overallVerdict,
+          compile_time_ms: compileTimeMs,
+          compile_mode: allFromCache ? `${engineLabel} Cache` : engineLabel,
+          compiler_output: compilerOutput,
+          max_time_ms: maxTimeMs,
+          max_memory_kb: undefined,
+          passed,
+          total: results.length,
+          message: msgMap[overallVerdict] || overallVerdict,
+          results
+        }
+      };
+    };
+
     try {
       const sec = inspectSource(code);
       if (!sec.allowed) {
         const data = {
           job_id: jobId, code_hash: codeHash, lang,
-          verdict: "BLOCKED", security_rule: sec.rule_id, message: sec.reason, results: []
+          verdict: "BLOCKED", security_rule: sec.rule_id, message: sec.reason,
+          wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+          results: []
         };
         recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "BLOCKED", code_hash: codeHash, max_time_ms: 0, max_memory_kb: 0, detail: `${sec.rule_id}: ${sec.reason}` });
         renderResult(data, runScope);
@@ -13394,7 +15007,9 @@ int main() {
         if (new TextEncoder().encode(tc.input || "").length > MAX_STDIN_BYTES) {
           const data = {
             job_id: jobId, code_hash: codeHash, lang,
-            verdict: "BLOCKED", security_rule: "STDIN_TOO_LARGE", message: `${tc.name}: 標準入力サイズが上限 (2 MB) を超えています。`, results: []
+            verdict: "BLOCKED", security_rule: "STDIN_TOO_LARGE", message: `${tc.name}: 標準入力サイズが上限 (2 MB) を超えています。`,
+            wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+            results: []
           };
           recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "BLOCKED", code_hash: codeHash, max_time_ms: 0, max_memory_kb: 0, detail: "STDIN_TOO_LARGE" });
           renderResult(data, runScope);
@@ -13402,22 +15017,246 @@ int main() {
         }
       }
 
-      // Tier 1: Fast Native Cloud Execution (Godbolt GCC 14 / Linux x86_64)
-      if (engine === "auto" || engine === "cloud") {
-        let cloudFailedNetwork = false;
-        let engineLabel = "Cloud GCC 14";
-        let compileTimeMs = 0;
-        let compilerOutput = "";
-        let passed = 0;
-        let maxTimeMs = 0;
-        let hasExpectedAny = false;
-        let overallVerdict = null;
-        const results = [];
+      const compileKey = makeCompileKey(code, lang, optFlag, dlocal, sanitize);
+      const wasmKey = makeWasmKey(code, lang, optFlag, dlocal, sanitize);
 
-        for (let ci = 0; ci < targetCases.length; ci++) {
-          const tc = targetCases[ci];
+      // Fast Path A: Instant Cloud Cache Hit (~1 ms)
+      if (engine === "auto" || engine === "cloud") {
+        const cachedDiag = lruGet(compileDiagCache, compileKey);
+        if (cachedDiag && cachedDiag.parsed) {
+          const data = {
+            job_id: jobId, code_hash: codeHash, lang,
+            verdict: "CE",
+            compile_time_ms: cachedDiag.parsed.compileTimeMs,
+            compile_mode: "Cloud GCC 14 Cache",
+            compiler_output: cachedDiag.parsed.compilerOutput,
+            wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+            message: cachedDiag.parsed.timedOut ? "クラウドコンパイルがタイムアウトしました。" : "コンパイルエラーが発生しました。",
+            results: []
+          };
+          recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "CE", code_hash: codeHash, max_time_ms: data.compile_time_ms, max_memory_kb: null, detail: "Compile Error (Cache)" });
+          renderResult(data, runScope);
+          deferPersist();
+          return;
+        }
+        const cachedCases = targetCases.map(tc => lruGet(execResultCache, `${compileKey}\0${tc.input || ""}`));
+        if (cachedCases.every(Boolean)) {
+          const assembled = assembleCloudResult(cachedCases.map(c => ({ ...c, fromCache: true })));
+          if (!assembled.failed) {
+            assembled.data.wall_ms = Math.max(1, Math.round(performance.now() - clickT0));
+            renderCaseBar();
+            recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: assembled.data.verdict, code_hash: codeHash, max_time_ms: assembled.data.max_time_ms || 0, max_memory_kb: null, detail: assembled.data.message });
+            renderResult(assembled.data, runScope);
+            deferPersist();
+            return;
+          }
+        }
+      }
+
+      // Fast Path B: Pre-compiled WASM Module Hit in Runner Worker (~2-8 ms)
+      if ((engine === "wasm" || (engine === "auto" && !sanitize)) && wasmModuleReadyKeys.has(wasmKey)) {
+        const fakeCompileRes = { compileOk: true, fallback: false, fromCache: true, compileTimeMs: 0, compilerOutput: "", wasmKey };
+        let maxTimeMs = 0, maxMemKb = 0, passed = 0, hasExpectedAny = false, overallVerdict = null;
+        const results = [];
+        for (const tc of targetCases) {
+          const runRes = await runSingleWasmCase(fakeCompileRes, code, tc, timeLimitMs, memoryLimitMb);
+          if (runRes.timedOut) {
+            maxTimeMs = Math.max(maxTimeMs, timeLimitMs);
+            if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") overallVerdict = "TLE";
+            const orig = tab.cases.find(c => c.id === tc.id);
+            if (orig) orig.lastVerdict = "TLE";
+            results.push({
+              caseId: tc.id, name: tc.name, hidden: false, verdict: "TLE",
+              time_ms: timeLimitMs, memory_kb: 0, detail: "時間制限超過 (Runner 強制終了)",
+              input: tc.input || "", expected: tc.expected || "", stdout: "", stderr: ""
+            });
+            continue;
+          }
+          const r = runRes.caseResults[0];
+          if (r.elapsedMs > maxTimeMs) maxTimeMs = r.elapsedMs;
+          if (r.peakMemKb > maxMemKb) maxMemKb = r.peakMemKb;
+          const hasExp = (tc.expected || "").trim() !== "";
+          if (hasExp) hasExpectedAny = true;
+          const ev = evaluateCaseVerdict(r, tc.expected || "", hasExp, timeLimitMs, memoryLimitMb);
+          if (ev.passed) passed++;
+          if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") {
+            if (ev.cv !== "AC" && ev.cv !== "OK") overallVerdict = ev.cv;
+            else if (overallVerdict === null) overallVerdict = ev.cv;
+            else if (ev.cv === "AC") overallVerdict = "AC";
+          }
+          const orig = tab.cases.find(c => c.id === tc.id);
+          if (orig) orig.lastVerdict = ev.cv;
+          results.push({
+            caseId: tc.id, name: tc.name, hidden: false, verdict: ev.cv,
+            time_ms: r.elapsedMs, memory_kb: r.peakMemKb, detail: ev.detail,
+            input: tc.input || "", expected: tc.expected || "", stdout: r.stdout, stderr: r.stderr
+          });
+        }
+        if (!overallVerdict) overallVerdict = hasExpectedAny ? "AC" : "OK";
+        const msgMap = buildMsgMap(passed, results.length);
+        const data = {
+          job_id: jobId, code_hash: codeHash, lang,
+          verdict: overallVerdict,
+          compile_time_ms: 0,
+          compile_mode: "WASM Cache",
+          compiler_output: "",
+          max_time_ms: maxTimeMs,
+          max_memory_kb: maxMemKb,
+          passed,
+          total: results.length,
+          wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+          message: msgMap[overallVerdict] || overallVerdict,
+          results
+        };
+        renderCaseBar();
+        recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: overallVerdict, code_hash: codeHash, max_time_ms: maxTimeMs, max_memory_kb: maxMemKb, detail: data.message });
+        renderResult(data, runScope);
+        deferPersist();
+        return;
+      }
+
+      // Tier 1 / Fast Path C: Parallel Cloud GCC 14 + Instant JIT Worker (< 100ms in auto mode)
+      if (engine === "auto" || engine === "cloud") {
+        const cloudAllPromise = Promise.all(
+          targetCases.map(tc => fetchGodboltCached(code, lang, optFlag, tc.input || "", timeLimitMs, dlocal, sanitize, false))
+        );
+
+        let instantHandled = false;
+        if (engine === "auto" && !sanitize) {
+          const instantPromise = runInstantCasesInWorker(code, lang, dlocal, sanitize, targetCases, timeLimitMs, memoryLimitMb);
+          const first = await Promise.race([
+            instantPromise.then(res => ({ src: "instant", res })),
+            cloudAllPromise.then(res => ({ src: "cloud", res }))
+          ]);
+
+          if (first.src === "cloud") {
+            const assembled = assembleCloudResult(first.res);
+            if (!assembled.failed) {
+              if (assembled.engineLabel) updateEngineStatusPill(`${assembled.engineLabel} (オンライン)`, false);
+              assembled.data.wall_ms = Math.max(1, Math.round(performance.now() - clickT0));
+              renderCaseBar();
+              recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: assembled.data.verdict, code_hash: codeHash, max_time_ms: assembled.data.max_time_ms || 0, max_memory_kb: null, detail: assembled.data.message });
+              renderResult(assembled.data, runScope);
+              deferPersist();
+              return;
+            }
+          } else {
+            const ins = first.res;
+            if (ins && !ins.bailout && !ins.timedOut && Array.isArray(ins.caseResults) && ins.caseResults.length === targetCases.length) {
+              let maxTimeMs = 0, maxMemKb = 0, passed = 0, hasExpectedAny = false, overallVerdict = null;
+              const results = [];
+              for (let ci = 0; ci < targetCases.length; ci++) {
+                const tc = targetCases[ci];
+                const r = ins.caseResults[ci];
+                if (r.elapsedMs > maxTimeMs) maxTimeMs = r.elapsedMs;
+                if (r.peakMemKb > maxMemKb) maxMemKb = r.peakMemKb;
+                const hasExp = (tc.expected || "").trim() !== "";
+                if (hasExp) hasExpectedAny = true;
+                const ev = evaluateCaseVerdict(r, tc.expected || "", hasExp, timeLimitMs, memoryLimitMb);
+                if (ev.passed) passed++;
+                if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") {
+                  if (ev.cv !== "AC" && ev.cv !== "OK") overallVerdict = ev.cv;
+                  else if (overallVerdict === null) overallVerdict = ev.cv;
+                  else if (ev.cv === "AC") overallVerdict = "AC";
+                }
+                const orig = tab.cases.find(c => c.id === tc.id);
+                if (orig) orig.lastVerdict = ev.cv;
+                results.push({
+                  caseId: tc.id, name: tc.name, hidden: false, verdict: ev.cv,
+                  time_ms: r.elapsedMs, memory_kb: r.peakMemKb, detail: ev.detail,
+                  input: tc.input || "", expected: tc.expected || "", stdout: r.stdout, stderr: r.stderr
+                });
+              }
+              if (!overallVerdict) overallVerdict = hasExpectedAny ? "AC" : "OK";
+              const msgMap = buildMsgMap(passed, results.length);
+              const instantData = {
+                job_id: jobId, code_hash: codeHash, lang,
+                verdict: overallVerdict,
+                compile_time_ms: ins.compileTimeMs || 1,
+                compile_mode: "Instant JIT",
+                compiler_output: "",
+                max_time_ms: maxTimeMs,
+                max_memory_kb: maxMemKb,
+                passed,
+                total: results.length,
+                wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+                message: msgMap[overallVerdict] || overallVerdict,
+                results
+              };
+              instantHandled = true;
+              renderCaseBar();
+              recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: overallVerdict, code_hash: codeHash, max_time_ms: maxTimeMs, max_memory_kb: maxMemKb, detail: `${instantData.message} (Instant JIT ${instantData.wall_ms}ms)` });
+              renderResult(instantData, runScope);
+              deferPersist();
+              isRunning = false;
+              el.runCustomBtn.disabled = false;
+              if (el.runAllCasesBtn) el.runAllCasesBtn.disabled = false;
+
+              // Non-blocking background verification against Cloud GCC 14
+              cloudAllPromise.then((cloudArr) => {
+                const assembled = assembleCloudResult(cloudArr);
+                if (assembled.failed) return;
+                if (assembled.engineLabel) updateEngineStatusPill(`${assembled.engineLabel} (オンライン)`, false);
+                if (activeExecSeq !== execSeq || el.codeEditor.value !== code) return;
+                const cd = assembled.data;
+                let mismatch = cd.verdict === "CE" || cd.verdict === "TLE" || cd.verdict === "RE";
+                if (!mismatch && Array.isArray(cd.results) && cd.results.length === results.length) {
+                  for (let k = 0; k < results.length; k++) {
+                    if (normalizeOutput(cd.results[k].stdout) !== normalizeOutput(results[k].stdout) || cd.results[k].verdict !== results[k].verdict) {
+                      mismatch = true;
+                      break;
+                    }
+                  }
+                }
+                if (mismatch) {
+                  cd.wall_ms = Math.max(1, Math.round(performance.now() - clickT0));
+                  renderCaseBar();
+                  renderResult(cd, runScope);
+                } else if (cd.compiler_output && cd.compiler_output.trim() !== "") {
+                  const diags = parseCompilerDiagnostics(cd.compiler_output, "", code);
+                  if (tab) {
+                    tab.diagnostics = diags;
+                    updateLineNumbers();
+                  }
+                }
+              }).catch(() => {});
+              return;
+            } else if (ins && ins.timedOut) {
+              const results = targetCases.map(tc => ({
+                caseId: tc.id, name: tc.name, hidden: false, verdict: "TLE",
+                time_ms: timeLimitMs, memory_kb: 0, detail: "時間制限超過 (Runner 強制終了)",
+                input: tc.input || "", expected: tc.expected || "", stdout: "", stderr: ""
+              }));
+              for (const tc of targetCases) {
+                const orig = tab.cases.find(c => c.id === tc.id);
+                if (orig) orig.lastVerdict = "TLE";
+              }
+              const data = {
+                job_id: jobId, code_hash: codeHash, lang,
+                verdict: "TLE",
+                compile_time_ms: 0,
+                compile_mode: "Instant JIT",
+                compiler_output: "",
+                max_time_ms: timeLimitMs,
+                max_memory_kb: 0,
+                passed: 0,
+                total: results.length,
+                wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+                message: "Time Limit Exceeded",
+                results
+              };
+              renderCaseBar();
+              recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "TLE", code_hash: codeHash, max_time_ms: timeLimitMs, max_memory_kb: 0, detail: "TLE (Instant JIT)" });
+              renderResult(data, runScope);
+              deferPersist();
+              return;
+            }
+          }
+        }
+
+        if (!instantHandled) {
           const progressText = targetCases.length > 1
-            ? `Cloud GCC 14 で実行中 (${ci + 1}/${targetCases.length}: ${tc.name})...`
+            ? `Cloud GCC 14 で ${targetCases.length} ケースを並列実行中...`
             : "Cloud GCC 14 でコンパイル＆実行中...";
           el.dockMetrics.textContent = progressText;
           if (!isBatch) {
@@ -13425,125 +15264,35 @@ int main() {
           } else {
             el.judgeContainer.innerHTML = `<div class="empty-msg">${escapeHtml(progressText)}</div>`;
           }
-
-          const cloud = await executeViaGodbolt(code, lang, optFlag, tc.input || "", timeLimitMs, dlocal, sanitize);
-
-          if (!cloud.ok) {
-            if (cloud.aborted && (cloudReachable || engine === "cloud")) {
-              maxTimeMs = Math.max(maxTimeMs, timeLimitMs);
-              const cv = "TLE";
-              if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") overallVerdict = "TLE";
-              results.push({
-                caseId: tc.id,
-                name: tc.name,
-                hidden: false,
-                verdict: cv,
-                time_ms: timeLimitMs,
-                memory_kb: null,
-                detail: "制限時間超過 (Cloud Timeout)",
-                input: tc.input || "",
-                expected: tc.expected || "",
-                stdout: "",
-                stderr: ""
-              });
-              const orig = tab.cases.find(c => c.id === tc.id);
-              if (orig) orig.lastVerdict = cv;
-              continue;
-            }
-            if (ci === 0 && engine === "auto" && !cloudReachable) {
-              cloudFailedNetwork = true;
-              break;
-            }
-            if (engine === "cloud" || ci === 0) {
-              const errMsg = "クラウドコンパイラ (godbolt.org) に接続できませんでした。ネットワーク/CSP 制限環境の場合はエンジンを「自動 (高速GCC)」または「ブラウザ (Clang 21)」へ切り替えてください。";
-              const data = {
-                job_id: jobId, code_hash: codeHash, lang,
-                verdict: "IE",
-                compile_mode: engineLabel,
-                compiler_output: cloud.error || "",
-                message: errMsg,
-                results
-              };
-              recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "IE", code_hash: codeHash, max_time_ms: 0, max_memory_kb: null, detail: errMsg });
-              renderResult(data, runScope);
-              return;
-            }
+          const cloudArr = await cloudAllPromise;
+          const assembled = assembleCloudResult(cloudArr);
+          if (!assembled.failed) {
+            if (assembled.engineLabel) updateEngineStatusPill(`${assembled.engineLabel} (オンライン)`, false);
+            assembled.data.wall_ms = Math.max(1, Math.round(performance.now() - clickT0));
+            renderCaseBar();
+            recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: assembled.data.verdict, code_hash: codeHash, max_time_ms: assembled.data.max_time_ms || 0, max_memory_kb: null, detail: assembled.data.message });
+            renderResult(assembled.data, runScope);
+            deferPersist();
+            return;
           }
-
-          engineLabel = cloud.compilerId.includes("132") ? "Cloud GCC 13" : "Cloud GCC 14";
-          updateEngineStatusPill(`${engineLabel} (オンライン)`, false);
-          const p = cloud.parsed;
-          compileTimeMs = p.compileTimeMs;
-          compilerOutput = p.compilerOutput;
-
-          if (!p.compileOk) {
+          const firstCloud = assembled.firstCloud;
+          if (engine === "cloud" || cloudReachable) {
+            const errMsg = "クラウドコンパイラ (godbolt.org) に接続できませんでした。ネットワーク/CSP 制限環境の場合はエンジンを「自動 (高速GCC)」または「ブラウザ (Clang 21)」へ切り替えてください。";
             const data = {
               job_id: jobId, code_hash: codeHash, lang,
-              verdict: "CE",
-              compile_time_ms: p.compileTimeMs,
-              compile_mode: engineLabel,
-              compiler_output: p.compilerOutput,
-              message: p.timedOut ? "クラウドコンパイルがタイムアウトしました。" : "コンパイルエラーが発生しました。",
-              results: []
+              verdict: "IE",
+              compile_mode: "Cloud GCC 14",
+              compiler_output: (firstCloud && firstCloud.error) || "",
+              wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
+              message: errMsg,
+              results: assembled.results || []
             };
-            recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "CE", code_hash: codeHash, max_time_ms: p.compileTimeMs, max_memory_kb: null, detail: p.timedOut ? "Cloud Compile Timeout" : "Compile Error" });
+            recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "IE", code_hash: codeHash, max_time_ms: 0, max_memory_kb: null, detail: errMsg });
             renderResult(data, runScope);
             return;
           }
-
-          const hasExp = (tc.expected || "").trim() !== "";
-          if (hasExp) hasExpectedAny = true;
-          const ev = evaluateCaseVerdict(p, tc.expected || "", hasExp, timeLimitMs, memoryLimitMb);
-          if (ev.passed) passed++;
-          if (p.elapsedMs > maxTimeMs) maxTimeMs = p.elapsedMs;
-          if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") {
-            if (ev.cv !== "AC" && ev.cv !== "OK") overallVerdict = ev.cv;
-            else if (overallVerdict === null) overallVerdict = ev.cv;
-            else if (ev.cv === "AC") overallVerdict = "AC";
-          }
-
-          const orig = tab.cases.find(c => c.id === tc.id);
-          if (orig) orig.lastVerdict = ev.cv;
-
-          results.push({
-            caseId: tc.id,
-            name: tc.name,
-            hidden: false,
-            verdict: ev.cv,
-            time_ms: p.elapsedMs,
-            memory_kb: null,
-            detail: ev.detail,
-            input: tc.input || "",
-            expected: tc.expected || "",
-            stdout: p.stdout,
-            stderr: p.stderr
-          });
+          updateEngineStatusPill("Clang 21 WASM へ自動切替...", true);
         }
-
-        if (!cloudFailedNetwork) {
-          if (!overallVerdict) overallVerdict = hasExpectedAny ? "AC" : "OK";
-          const msgMap = buildMsgMap(passed, results.length);
-          const data = {
-            job_id: jobId, code_hash: codeHash, lang,
-            verdict: overallVerdict,
-            compile_time_ms: compileTimeMs,
-            compile_mode: engineLabel,
-            compiler_output: compilerOutput,
-            max_time_ms: maxTimeMs,
-            max_memory_kb: undefined,
-            passed,
-            total: results.length,
-            message: msgMap[overallVerdict] || overallVerdict,
-            results
-          };
-          renderCaseBar();
-          saveWorkspace();
-          recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: overallVerdict, code_hash: codeHash, max_time_ms: maxTimeMs, max_memory_kb: null, detail: data.message });
-          renderResult(data, runScope);
-          return;
-        }
-
-        updateEngineStatusPill("Clang 21 WASM へ自動切替...", true);
       }
 
       // Tier 2 / Tier 3: Phase 1 - Compile once in Compiler Worker
@@ -13564,6 +15313,7 @@ int main() {
           job_id: jobId, code_hash: codeHash, lang,
           verdict: "CE",
           compiler_output: "WASM コンパイルが制限時間内に完了しませんでした（初回は Clang 21 WASM 約 23MB の読込に時間がかかる場合があります）。再実行するかエンジンを「自動 (高速GCC)」に切り替えてください。",
+          wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
           message: "コンパイルがタイムアウトしました。",
           results: []
         };
@@ -13579,6 +15329,7 @@ int main() {
           compile_time_ms: compileRes.compileTimeMs,
           compile_mode: "Clang 21 WASM",
           compiler_output: compileRes.compilerOutput,
+          wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
           message: "コンパイルエラーが発生しました。",
           results: []
         };
@@ -13621,6 +15372,7 @@ int main() {
             compile_time_ms: runRes.compileTimeMs,
             compile_mode: "Fallback",
             compiler_output: runRes.compilerOutput,
+            wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
             message: "コンパイルエラーが発生しました。",
             results: []
           };
@@ -13697,21 +15449,24 @@ int main() {
         max_memory_kb: maxMemKb,
         passed,
         total: results.length,
+        wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
         message: msgMap[overallVerdict] || overallVerdict,
         results
       };
       renderCaseBar();
-      saveWorkspace();
       recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: overallVerdict, code_hash: codeHash, max_time_ms: maxTimeMs, max_memory_kb: maxMemKb, detail: data.message });
       renderResult(data, runScope);
+      deferPersist();
     } catch (err) {
       el.dockMetrics.textContent = "Execution Error";
       el.outputContainer.classList.remove("empty-msg");
       el.outputContainer.innerHTML = `<div class="summary-strip"><span class="badge badge-IE">ERROR</span><span>${escapeHtml(err.message)}</span></div>`;
     } finally {
-      isRunning = false;
-      el.runCustomBtn.disabled = false;
-      if (el.runAllCasesBtn) el.runAllCasesBtn.disabled = false;
+      if (activeExecSeq === execSeq) {
+        isRunning = false;
+        el.runCustomBtn.disabled = false;
+        if (el.runAllCasesBtn) el.runAllCasesBtn.disabled = false;
+      }
     }
   }
 
@@ -13803,7 +15558,10 @@ int main() {
           <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(v)}</span>
           <span style="margin-left:10px;font-size:13px;">${escapeHtml(data.message || "")}</span>
         </div>
-        ${data.total ? `<span class="chip">${data.passed}/${data.total} Passed</span>` : ""}
+        <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${data.wall_ms !== undefined ? `<span class="chip" id="execLatencyChip" title="実行ボタン押下から結果表示までの応答時間">⚡ ${(data.wall_ms / 1000).toFixed(3)}s (${data.wall_ms}ms)</span>` : ""}
+          ${data.total ? `<span class="chip">${data.passed}/${data.total} Passed</span>` : ""}
+        </div>
       </div>
     `;
 
@@ -13864,8 +15622,9 @@ int main() {
       metricParts.push(`Compile ${data.compile_time_ms}ms${data.compile_mode ? ` (${data.compile_mode})` : ""}`);
     }
     if (data.max_time_ms !== undefined) metricParts.push(`Time ${data.max_time_ms}ms`);
+    if (data.wall_ms !== undefined) metricParts.push(`応答 ${data.wall_ms}ms`);
     if (data.max_memory_kb != null) metricParts.push(`Mem ${data.max_memory_kb}KB`);
-    if (data.code_hash) metricParts.push(`SHA256:${data.code_hash}`);
+    if (data.code_hash) metricParts.push(`Hash:${data.code_hash}`);
     el.dockMetrics.textContent = metricParts.join("  |  ") || v;
 
     const visible = Array.isArray(data.results) ? data.results.find(r => !r.hidden) : null;
@@ -17083,7 +18842,7 @@ int main() {
     }
     updateOverflowActiveIndicators();
     try { localStorage.setItem(DLOCAL_STORAGE_KEY, dlocalEnabled ? "1" : "0"); } catch {}
-    if (!skipTabSave) persistActiveTabExecSettings();
+    if (!skipTabSave) { persistActiveTabExecSettings(); scheduleExecutionPrewarm(100, false); }
   }
 
   function applySanitize(enabled, skipTabSave = false) {
@@ -17094,7 +18853,7 @@ int main() {
     }
     updateOverflowActiveIndicators();
     try { localStorage.setItem(SANITIZE_STORAGE_KEY, sanitizeEnabled ? "1" : "0"); } catch {}
-    if (!skipTabSave) persistActiveTabExecSettings();
+    if (!skipTabSave) { persistActiveTabExecSettings(); scheduleExecutionPrewarm(100, false); }
   }
 
   function applyEpsMode(mode) {
@@ -17172,6 +18931,7 @@ int main() {
       if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
       if (typeof updateBreadcrumb === "function") updateBreadcrumb();
       saveWorkspace();
+      scheduleExecutionPrewarm(100, false);
     } else {
       const prevLang = getActiveLang();
       const nextLang = el.langSelect.value;
@@ -17194,6 +18954,7 @@ int main() {
     el.optSelect.addEventListener("change", () => {
       try { localStorage.setItem(OPT_STORAGE_KEY, el.optSelect.value); } catch {}
       persistActiveTabExecSettings();
+      scheduleExecutionPrewarm(100, false);
     });
   }
 
@@ -18108,6 +19869,8 @@ int main() {
           else runHtmlStaticLint();
         }
       }, 300);
+    } else {
+      scheduleExecutionPrewarm(480, false);
     }
   }
 
@@ -18271,7 +20034,7 @@ int main() {
     syncEditorScroll();
     hideSuggest();
   });
-  el.codeEditor.addEventListener("blur", hideSuggest);
+  el.codeEditor.addEventListener("blur", () => { hideSuggest(); scheduleExecutionPrewarm(0, false); });
   el.codeEditor.addEventListener("mousedown", hideSuggest);
   el.codeEditor.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
@@ -18707,8 +20470,10 @@ int main() {
         tc.lastVerdict = "";
         renderCaseBar();
         saveWorkspace();
+        scheduleExecutionPrewarm(260, false);
       }
     });
+    el.stdinInput.addEventListener("blur", () => scheduleExecutionPrewarm(0, false));
   }
   if (el.expectedStdinMirror) {
     el.expectedStdinMirror.addEventListener("input", () => {
@@ -18719,8 +20484,10 @@ int main() {
         tc.lastVerdict = "";
         renderCaseBar();
         saveWorkspace();
+        scheduleExecutionPrewarm(260, false);
       }
     });
+    el.expectedStdinMirror.addEventListener("blur", () => scheduleExecutionPrewarm(0, false));
   }
   if (el.expectedInput) {
     el.expectedInput.addEventListener("input", () => {
@@ -18762,7 +20529,15 @@ int main() {
 
   // Run buttons
   el.runCustomBtn.addEventListener("click", () => execute("single"));
-  if (el.runAllCasesBtn) el.runAllCasesBtn.addEventListener("click", () => execute("all"));
+  ["mouseenter", "pointerdown", "focus"].forEach(ev => {
+    el.runCustomBtn.addEventListener(ev, () => scheduleExecutionPrewarm(0, false));
+  });
+  if (el.runAllCasesBtn) {
+    el.runAllCasesBtn.addEventListener("click", () => execute("all"));
+    ["mouseenter", "pointerdown", "focus"].forEach(ev => {
+      el.runAllCasesBtn.addEventListener(ev, () => scheduleExecutionPrewarm(0, true));
+    });
+  }
   el.refreshAuditBtn.addEventListener("click", () => { auditLogs.length = 0; renderAudit(); });
 
   // HTML Preview, Test Runner, Console REPL & Lint Listeners
@@ -19113,6 +20888,18 @@ int main() {
   if (initEngine === "wasm" && !isHtmlLang(getActiveLang())) {
     updateEngineStatusPill("Clang 21 WASM 読込中...", true);
     getCompilerWorker().postMessage({ type: "preload" });
+  } else if (initEngine === "auto" && !isHtmlLang(getActiveLang())) {
+    setTimeout(() => {
+      try {
+        if (!isHtmlLang(getActiveLang()) && getSelectedEngine() === "auto") {
+          getCompilerWorker().postMessage({ type: "preload" });
+        }
+      } catch {}
+    }, 1800);
+  }
+  setTimeout(() => { try { getRunnerWorker(); } catch {} }, 50);
+  if (!isHtmlLang(getActiveLang())) {
+    scheduleExecutionPrewarm(300, false);
   }
   refreshEngineStatusPill();
 
