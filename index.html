@@ -730,6 +730,7 @@ select:focus, input[type="number"]:focus {
 .mode-select { max-width: 215px; }
 .lang-select { max-width: 165px; }
 #langSelect { max-width: 230px; }
+#workModeSelect { max-width: 160px; }
 
 .sandbox-status {
   display: flex;
@@ -6579,6 +6580,14 @@ body[data-page-theme="neon"] .hist-compare-card {
         </select>
       </div>
 
+      <div class="ovf-slot" data-ovf-id="workmode" data-ovf-priority="8.5">
+        <span class="ovf-slot-label">作業モード</span>
+        <select id="workModeSelect" class="lang-select" aria-label="作業モード" title="競技プログラミングモード (TL 2秒・TLEはWA扱い) / 通常開発モード (TL 10秒・開発向け)">
+          <option value="cp">モード: 競プロ</option>
+          <option value="dev">モード: 通常開発</option>
+        </select>
+      </div>
+
       <div class="ovf-slot" data-ovf-id="lang" data-ovf-priority="9">
         <span class="ovf-slot-label">言語選択</span>
         <select id="langSelect" class="lang-select" aria-label="言語選択">
@@ -7028,6 +7037,7 @@ body[data-page-theme="neon"] .hist-compare-card {
           <span id="statusVimMode" class="status-item status-vim-badge" style="display:none;">NORMAL</span>
         </div>
         <div class="status-bar-group">
+          <button type="button" id="statusWorkModeBtn" class="status-item" title="クリックで作業モードを切替（競技プログラミング / 通常開発）">競プロ · TL 2s</button>
           <button type="button" id="statusEolBtn" class="status-item" title="改行コード">LF</button>
           <button type="button" id="statusLangBtn" class="status-item" title="言語 / プロファイル設定">C++20</button>
           <button type="button" id="statusOptBtn" class="status-item" title="最適化レベル">-O2</button>
@@ -10299,6 +10309,7 @@ int main() {
     healthPill: document.getElementById("healthPill"),
     healthText: document.getElementById("healthText"),
     engineSelect: document.getElementById("engineSelect"),
+    workModeSelect: document.getElementById("workModeSelect"),
     langSelect: document.getElementById("langSelect"),
     optSelect: document.getElementById("optSelect"),
     dlocalToggleBtn: document.getElementById("dlocalToggleBtn"),
@@ -10544,6 +10555,7 @@ int main() {
   const DLOCAL_STORAGE_KEY = "kcompiler_dlocal";
   const SANITIZE_STORAGE_KEY = "kcompiler_sanitize";
   const EPS_STORAGE_KEY = "kcompiler_eps_mode";
+  const WORK_MODE_STORAGE_KEY = "kcompiler_work_mode_v1";
   const STRESS_GEN_CPP_KEY = "kcompiler_stress_gen_cpp";
   const STRESS_GEN_JS_KEY = "kcompiler_stress_gen_js";
   const STRESS_NAIVE_KEY = "kcompiler_stress_naive";
@@ -10560,6 +10572,7 @@ int main() {
   let dlocalEnabled = false;
   let sanitizeEnabled = false;
   let epsMode = "exact";
+  let currentWorkMode = "cp";
   let topbarVisible = true;
   let bottomDockVisible = true;
   let htmlPreviewVisible = true;
@@ -12683,7 +12696,7 @@ int main() {
     el.auditTableWrap.innerHTML = auditLogs.map(item => `
       <div class="audit-card">
         <div class="audit-head">
-          <span class="badge badge-${escapeHtml(item.verdict)}">${escapeHtml(item.verdict)}</span>
+          <span class="badge badge-${escapeHtml(item.verdict)}">${escapeHtml(formatVerdictBadgeLabel(item.verdict, currentWorkMode))}</span>
           <span class="audit-sub">${escapeHtml(item.timestamp)} | ${escapeHtml(item.mode)} | ${escapeHtml(item.lang)}</span>
         </div>
         <div style="margin-bottom:3px;">${escapeHtml(item.detail)}</div>
@@ -12858,6 +12871,7 @@ int main() {
     renderCaseBar();
     populateStressSelectors();
     if (typeof renderHistoryPane === "function") renderHistoryPane();
+    if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
   }
 
   let toastRemainingMs = 2600;
@@ -14511,7 +14525,8 @@ int main() {
     const stdout = joinCeLines(resp.stdout);
     const stderr = joinCeLines(resp.stderr);
     const exitCode = Number.isFinite(Number(resp.code)) ? Number(resp.code) : 0;
-    const timedOut = Boolean(resp.timedOut) || elapsedMs > timeLimitMs;
+    const serverTimedOut = Boolean(resp.timedOut);
+    const timedOut = serverTimedOut || elapsedMs > timeLimitMs;
     const ole = Boolean(resp.truncated);
     return {
       compileOk: true,
@@ -14521,6 +14536,7 @@ int main() {
       stdout,
       stderr,
       elapsedMs,
+      serverTimedOut,
       timedOut,
       ole
     };
@@ -14902,12 +14918,67 @@ int main() {
     });
   }
 
-  function evaluateCaseVerdict(rawRes, expectedStr, hasExpected, timeLimitMs, memoryLimitMb) {
+  // START WORK MODE HELPERS
+  const WORK_MODE_CONFIGS = {
+    cp: {
+      id: "cp",
+      label: "競技プログラミングモード",
+      shortLabel: "競プロ",
+      timeLimitMs: 2000,
+      memoryLimitMb: 256,
+      optFlag: "-O2",
+      dlocal: false,
+      sanitize: false,
+      tleAsWa: true
+    },
+    dev: {
+      id: "dev",
+      label: "通常開発モード",
+      shortLabel: "通常開発",
+      timeLimitMs: 10000,
+      memoryLimitMb: 512,
+      optFlag: "-O0",
+      dlocal: true,
+      sanitize: false,
+      tleAsWa: false
+    }
+  };
+
+  function normalizeWorkMode(mode) {
+    return mode === "dev" ? "dev" : "cp";
+  }
+
+  function getWorkModeConfig(mode = currentWorkMode) {
+    return WORK_MODE_CONFIGS[normalizeWorkMode(mode)];
+  }
+
+  function formatVerdictBadgeLabel(verdict, mode = currentWorkMode) {
+    const v = String(verdict || "");
+    if (v === "TLE" && getWorkModeConfig(mode).tleAsWa) return "TLE (WA)";
+    return v;
+  }
+
+  function formatTleDetail(timeLimitMs, mode = currentWorkMode, reason = "") {
+    const cfg = getWorkModeConfig(mode);
+    const suffix = reason ? ` (${reason})` : "";
+    if (cfg.tleAsWa) {
+      return `制限時間 (${timeLimitMs} ms) 超過 — TLE / WA扱い${suffix}`;
+    }
+    return `実行時間制限 (${timeLimitMs} ms) を超過${suffix}`;
+  }
+  // END WORK MODE HELPERS
+
+  function evaluateCaseVerdict(rawRes, expectedStr, hasExpected, timeLimitMs, memoryLimitMb, workMode = currentWorkMode) {
+    const cfg = getWorkModeConfig(workMode);
     let cv = "OK";
     let detail = "実行完了";
     let passed = false;
-    if (rawRes.timedOut || rawRes.elapsedMs > timeLimitMs) {
-      cv = "TLE"; detail = `実行時間制限 (${timeLimitMs} ms) を超過`;
+    let isWa = false;
+    const isTimedOut = rawRes.serverTimedOut !== undefined ? Boolean(rawRes.serverTimedOut) : Boolean(rawRes.timedOut);
+    if (isTimedOut || rawRes.elapsedMs > timeLimitMs) {
+      cv = "TLE";
+      detail = formatTleDetail(timeLimitMs, workMode);
+      isWa = cfg.tleAsWa;
     } else if (rawRes.mle) {
       cv = "MLE"; detail = `メモリ制限 (${memoryLimitMb} MB) を超過`;
     } else if (rawRes.ole) {
@@ -14919,12 +14990,12 @@ int main() {
       if (cmp.ok) {
         cv = "AC"; detail = cmp.detail; passed = true;
       } else {
-        cv = "WA"; detail = cmp.detail;
+        cv = "WA"; detail = cmp.detail; isWa = true;
       }
     } else {
       passed = true;
     }
-    return { cv, detail, passed };
+    return { cv, detail, passed, isWa };
   }
 
   async function execute(runScope = "single") {
@@ -14981,7 +15052,9 @@ int main() {
       AC: `Accepted! 全テストケース (${passed}/${total}) に正解しました。`,
       OK: "コンパイルおよび実行が正常に完了しました。",
       WA: `Wrong Answer (${passed}/${total} Passed)`,
-      TLE: "Time Limit Exceeded",
+      TLE: getWorkModeConfig(currentWorkMode).tleAsWa
+        ? `制限時間 (${timeLimitMs} ms) 超過 — TLE (WA扱い)`
+        : `実行時間制限 (${timeLimitMs} ms) を超過しました。`,
       MLE: "Memory Limit Exceeded",
       OLE: "Output Limit Exceeded",
       RE: "Runtime Error"
@@ -15008,7 +15081,7 @@ int main() {
             if (!overallVerdict || overallVerdict === "AC" || overallVerdict === "OK") overallVerdict = "TLE";
             results.push({
               caseId: tc.id, name: tc.name, hidden: false, verdict: "TLE",
-              time_ms: timeLimitMs, memory_kb: null, detail: "制限時間超過 (Cloud Timeout)",
+              time_ms: timeLimitMs, memory_kb: null, detail: formatTleDetail(timeLimitMs, currentWorkMode, "Cloud Timeout"),
               input: tc.input || "", expected: tc.expected || "", stdout: "", stderr: ""
             });
             const orig = tab.cases.find(c => c.id === tc.id);
@@ -15154,7 +15227,7 @@ int main() {
             if (orig) orig.lastVerdict = "TLE";
             results.push({
               caseId: tc.id, name: tc.name, hidden: false, verdict: "TLE",
-              time_ms: timeLimitMs, memory_kb: 0, detail: "時間制限超過 (Runner 強制終了)",
+              time_ms: timeLimitMs, memory_kb: 0, detail: formatTleDetail(timeLimitMs, currentWorkMode, "Runner 強制終了"),
               input: tc.input || "", expected: tc.expected || "", stdout: "", stderr: ""
             });
             continue;
@@ -15309,15 +15382,17 @@ int main() {
               }).catch(() => {});
               return;
             } else if (ins && ins.timedOut) {
+              const tleDetail = formatTleDetail(timeLimitMs, currentWorkMode, "Runner 強制終了");
               const results = targetCases.map(tc => ({
                 caseId: tc.id, name: tc.name, hidden: false, verdict: "TLE",
-                time_ms: timeLimitMs, memory_kb: 0, detail: "時間制限超過 (Runner 強制終了)",
+                time_ms: timeLimitMs, memory_kb: 0, detail: tleDetail,
                 input: tc.input || "", expected: tc.expected || "", stdout: "", stderr: ""
               }));
               for (const tc of targetCases) {
                 const orig = tab.cases.find(c => c.id === tc.id);
                 if (orig) orig.lastVerdict = "TLE";
               }
+              const tleMsg = buildMsgMap(0, results.length).TLE;
               const data = {
                 job_id: jobId, code_hash: codeHash, lang,
                 verdict: "TLE",
@@ -15329,11 +15404,11 @@ int main() {
                 passed: 0,
                 total: results.length,
                 wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
-                message: "Time Limit Exceeded",
+                message: tleMsg,
                 results
               };
               renderCaseBar();
-              recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "TLE", code_hash: codeHash, max_time_ms: timeLimitMs, max_memory_kb: 0, detail: "TLE (Instant JIT)" });
+              recordAudit({ timestamp, job_id: jobId, mode: runScope, lang, verdict: "TLE", code_hash: codeHash, max_time_ms: timeLimitMs, max_memory_kb: 0, detail: `${tleMsg} (Instant JIT)` });
               renderResult(data, runScope);
               deferPersist();
               return;
@@ -15485,7 +15560,7 @@ int main() {
             verdict: cv,
             time_ms: timeLimitMs,
             memory_kb: 0,
-            detail: "時間制限超過 (Runner 強制終了)",
+            detail: formatTleDetail(timeLimitMs, currentWorkMode, "Runner 強制終了"),
             input: tc.input || "",
             expected: tc.expected || "",
             stdout: "",
@@ -15642,7 +15717,7 @@ int main() {
     let outHtml = `
       <div class="summary-strip">
         <div>
-          <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(v)}</span>
+          <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(formatVerdictBadgeLabel(v, currentWorkMode))}</span>
           <span style="margin-left:10px;font-size:13px;">${escapeHtml(data.message || "")}</span>
         </div>
         <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -15702,7 +15777,7 @@ int main() {
 
   function renderResult(data, runScope = "single") {
     const v = data.verdict || "IE";
-    el.verdictTabBadge.innerHTML = `<span class="badge badge-${escapeHtml(v)}" style="font-size:10px;padding:1px 6px;">${escapeHtml(v)}</span>`;
+    el.verdictTabBadge.innerHTML = `<span class="badge badge-${escapeHtml(v)}" style="font-size:10px;padding:1px 6px;">${escapeHtml(formatVerdictBadgeLabel(v, currentWorkMode))}</span>`;
 
     const metricParts = [];
     if (data.compile_time_ms !== undefined) {
@@ -15712,7 +15787,7 @@ int main() {
     if (data.wall_ms !== undefined) metricParts.push(`応答 ${data.wall_ms}ms`);
     if (data.max_memory_kb != null) metricParts.push(`Mem ${data.max_memory_kb}KB`);
     if (data.code_hash) metricParts.push(`Hash:${data.code_hash}`);
-    el.dockMetrics.textContent = metricParts.join("  |  ") || v;
+    el.dockMetrics.textContent = metricParts.join("  |  ") || formatVerdictBadgeLabel(v, currentWorkMode);
 
     const visible = Array.isArray(data.results) ? data.results.find(r => !r.hidden) : null;
     renderSingleOutputPane(data, visible);
@@ -15737,12 +15812,12 @@ int main() {
         if (Number(r.time_ms) > maxCaseMs) maxCaseMs = Number(r.time_ms);
       }
       const breakdownHtml = Object.entries(vCounts).map(([vk, cnt]) =>
-        `<span class="badge badge-${escapeHtml(vk)}" style="font-size:10.5px;padding:1px 6px;">${verdictIcon(vk)}${escapeHtml(vk)}: ${cnt}</span>`
+        `<span class="badge badge-${escapeHtml(vk)}" style="font-size:10.5px;padding:1px 6px;">${verdictIcon(vk)}${escapeHtml(formatVerdictBadgeLabel(vk, currentWorkMode))}: ${cnt}</span>`
       ).join("");
       let judgeHtml = `
         <div id="judgeSummaryBar" class="judge-summary-bar">
           <div class="judge-summary-left">
-            <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(v)}</span>
+            <span class="badge badge-${escapeHtml(v)}">${verdictIcon(v)}${escapeHtml(formatVerdictBadgeLabel(v, currentWorkMode))}</span>
             <strong>${data.passed ?? 0} / ${data.total ?? data.results.length} Passed</strong>
             ${breakdownHtml}
           </div>
@@ -15758,7 +15833,7 @@ int main() {
             ${data.results.map((r, idx) => `
               <tr>
                 <td>${escapeHtml(r.name)}</td>
-                <td><span class="badge badge-${escapeHtml(r.verdict)}">${escapeHtml(r.verdict)}</span></td>
+                <td><span class="badge badge-${escapeHtml(r.verdict)}">${escapeHtml(formatVerdictBadgeLabel(r.verdict, currentWorkMode))}</span></td>
                 <td style="font-family:var(--mono)">${r.time_ms} ms</td>
                 <td style="font-family:var(--mono)">${r.memory_kb != null ? r.memory_kb + " KB" : "-"}</td>
                 <td style="color:var(--text-dim)">${escapeHtml(r.detail || "")}</td>
@@ -18951,6 +19026,50 @@ int main() {
     try { localStorage.setItem(EPS_STORAGE_KEY, epsMode); } catch {}
   }
 
+  function applyWorkMode(mode, { applyPreset = true, persist = true, announce = false } = {}) {
+    currentWorkMode = normalizeWorkMode(mode);
+    const cfg = getWorkModeConfig(currentWorkMode);
+    if (document.body) document.body.dataset.workMode = currentWorkMode;
+    if (el.workModeSelect) el.workModeSelect.value = currentWorkMode;
+    if (applyPreset) {
+      if (el.timeLimitInput) el.timeLimitInput.value = String(cfg.timeLimitMs);
+      if (el.memLimitInput) el.memLimitInput.value = String(cfg.memoryLimitMb);
+      if (el.optSelect) {
+        el.optSelect.value = cfg.optFlag;
+        try { localStorage.setItem(OPT_STORAGE_KEY, cfg.optFlag); } catch {}
+      }
+      applyDlocal(cfg.dlocal, true);
+      applySanitize(cfg.sanitize, true);
+      const profSel = document.getElementById("profileSelect");
+      if (profSel) profSel.value = "custom";
+      if (persist) persistActiveTabExecSettings();
+    }
+    if (persist) {
+      try { localStorage.setItem(WORK_MODE_STORAGE_KEY, currentWorkMode); } catch {}
+    }
+    if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
+    if (typeof scheduleToolbarOverflowSync === "function") scheduleToolbarOverflowSync(true);
+    if (applyPreset && typeof scheduleExecutionPrewarm === "function") scheduleExecutionPrewarm(100, false);
+    if (announce && typeof showToast === "function") {
+      const msg = currentWorkMode === "cp"
+        ? "✓ 競技プログラミングモード (TL 2秒・TLEはWA扱い / -O2)"
+        : "✓ 通常開発モード (TL 10秒 / -O0 / -DLOCAL ON)";
+      showToast(msg, "success", 2400);
+    }
+  }
+
+  if (el.workModeSelect) {
+    el.workModeSelect.addEventListener("change", () => {
+      applyWorkMode(el.workModeSelect.value, { applyPreset: true, persist: true, announce: true });
+    });
+  }
+  const statusWorkModeBtnEl = document.getElementById("statusWorkModeBtn");
+  if (statusWorkModeBtnEl) {
+    statusWorkModeBtnEl.addEventListener("click", () => {
+      applyWorkMode(currentWorkMode === "cp" ? "dev" : "cp", { applyPreset: true, persist: true, announce: true });
+    });
+  }
+
   if (el.dlocalToggleBtn) {
     el.dlocalToggleBtn.addEventListener("click", () => applyDlocal(!dlocalEnabled));
   }
@@ -20870,6 +20989,7 @@ int main() {
   if (el.stopStressBtn) el.stopStressBtn.addEventListener("click", () => { stressAbortRequested = true; });
 
   // Init
+  let savedWorkMode = "cp";
   try {
     el.problemMemo.value = localStorage.getItem(MEMO_STORAGE_KEY) || "";
     const savedTpl = localStorage.getItem(TEMPLATE_STORAGE_KEY);
@@ -20896,6 +21016,7 @@ int main() {
     if (el.engineSelect && (savedEngine === "auto" || savedEngine === "cloud" || savedEngine === "wasm")) {
       el.engineSelect.value = savedEngine;
     }
+    savedWorkMode = normalizeWorkMode(localStorage.getItem(WORK_MODE_STORAGE_KEY));
     applyDlocal(localStorage.getItem(DLOCAL_STORAGE_KEY) === "1");
     applySanitize(localStorage.getItem(SANITIZE_STORAGE_KEY) === "1");
     applyEpsMode(localStorage.getItem(EPS_STORAGE_KEY) || "exact");
@@ -20959,6 +21080,9 @@ int main() {
   } catch {}
 
   if (!workspace) {
+    if (savedWorkMode === "dev") {
+      applyWorkMode("dev", { applyPreset: true, persist: false, announce: false });
+    }
     let initName = "main.cpp";
     try {
       const legacyName = localStorage.getItem(FILENAME_STORAGE_KEY);
@@ -20972,6 +21096,7 @@ int main() {
   }
 
   syncActiveTabInputsToDom();
+  applyWorkMode(savedWorkMode || "cp", { applyPreset: false, persist: false, announce: false });
   switchDockTab("stdinPane");
   setDrawerOpen(true);
   renderAudit();
@@ -21633,7 +21758,7 @@ int main() {
             <tr>
               <td><input type="checkbox" data-hist-chk="${escapeHtml(r.id)}" ${selectedHistoryIds.includes(r.id) ? "checked" : ""}></td>
               <td>${escapeHtml(r.ts)}</td>
-              <td><span class="badge badge-${escapeHtml(r.verdict)}" style="font-size:10px;padding:1px 6px;">${verdictIcon(r.verdict)}${escapeHtml(r.verdict)}</span></td>
+              <td><span class="badge badge-${escapeHtml(r.verdict)}" style="font-size:10px;padding:1px 6px;">${verdictIcon(r.verdict)}${escapeHtml(formatVerdictBadgeLabel(r.verdict, currentWorkMode))}</span></td>
               <td>${escapeHtml(r.optFlag)}</td>
               <td>${r.dlocal ? "-DLOCAL " : ""}${r.sanitize ? "ASan" : ""}</td>
               <td>${r.timeMs} ms</td>
@@ -22120,6 +22245,8 @@ int main() {
     return [
       { id: "run-single", category: "実行", label: "コードを実行", kbd: "Ctrl+Enter", run: () => execute("single") },
       { id: "run-all", category: "実行", label: "全テストケースを実行", kbd: "Ctrl+Shift+Enter", run: () => execute("all") },
+      { id: "mode-cp", category: "モード", label: "モード: 競技プログラミング (TL 2秒・TLEはWA扱い / -O2)", run: () => applyWorkMode("cp", { applyPreset: true, persist: true, announce: true }) },
+      { id: "mode-dev", category: "モード", label: "モード: 通常開発 (TL 10秒 / -O0 / -DLOCAL ON)", run: () => applyWorkMode("dev", { applyPreset: true, persist: true, announce: true }) },
       { id: "opt-o3", category: "コンパイル", label: "最適化レベル: -O3 (最大)", run: () => { if (el.optSelect) { el.optSelect.value = "-O3"; el.optSelect.dispatchEvent(new Event("change")); showToast("最適化を -O3 に切替"); } } },
       { id: "opt-o2", category: "コンパイル", label: "最適化レベル: -O2 (高速)", run: () => { if (el.optSelect) { el.optSelect.value = "-O2"; el.optSelect.dispatchEvent(new Event("change")); showToast("最適化を -O2 に切替"); } } },
       { id: "opt-o0", category: "コンパイル", label: "最適化レベル: -O0 (最速ビルド)", run: () => { if (el.optSelect) { el.optSelect.value = "-O0"; el.optSelect.dispatchEvent(new Event("change")); showToast("最適化を -O0 に切替"); } } },
@@ -22281,7 +22408,10 @@ int main() {
   });
 
   // Save TL/ML per tab on change
-  if (el.timeLimitInput) el.timeLimitInput.addEventListener("change", persistActiveTabExecSettings);
+  if (el.timeLimitInput) {
+    el.timeLimitInput.addEventListener("input", () => { if (typeof updateEditorStatusBar === "function") updateEditorStatusBar(); });
+    el.timeLimitInput.addEventListener("change", () => { persistActiveTabExecSettings(); if (typeof updateEditorStatusBar === "function") updateEditorStatusBar(); });
+  }
   if (el.memLimitInput) el.memLimitInput.addEventListener("change", persistActiveTabExecSettings);
 
   // Empty-state quick action buttons
@@ -22386,6 +22516,15 @@ int main() {
       } else {
         selEl.style.display = "none";
       }
+    }
+
+    const modeEl = document.getElementById("statusWorkModeBtn");
+    if (modeEl) {
+      const cfg = getWorkModeConfig(currentWorkMode);
+      const tlMs = el.timeLimitInput ? Math.max(100, Math.min(30000, Number(el.timeLimitInput.value) || cfg.timeLimitMs)) : cfg.timeLimitMs;
+      const tlSec = (tlMs / 1000).toFixed(tlMs % 1000 === 0 ? 0 : 1);
+      modeEl.textContent = `${cfg.shortLabel} · TL ${tlSec}s`;
+      modeEl.title = `${cfg.label}${cfg.tleAsWa ? " (TLEはWA扱い)" : ""} — クリックで切替`;
     }
 
     const eolEl = document.getElementById("statusEolBtn");
