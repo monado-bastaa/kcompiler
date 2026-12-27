@@ -721,6 +721,7 @@ select:focus, input[type="number"]:focus {
 
 .mode-select { max-width: 215px; }
 .lang-select { max-width: 165px; }
+#langSelect { max-width: 230px; }
 
 .sandbox-status {
   display: flex;
@@ -2569,11 +2570,11 @@ mark.diff-act {
   margin-bottom: 8px;
 }
 .code-diff-toolbar select {
-  background: var(--bg-canvas);
+  background-color: var(--bg-canvas);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 4px 8px;
+  padding: 4px 24px 4px 8px;
   font-family: var(--mono);
   font-size: 12px;
 }
@@ -3621,6 +3622,11 @@ body[data-page-theme="neon"] .overflow-popover {
 .overflow-popover-list > .ovf-slot > select {
   max-width: 175px;
   flex: 0 1 175px;
+}
+
+.overflow-popover-list > .ovf-slot > #langSelect {
+  max-width: 215px;
+  flex: 0 1 215px;
 }
 
 .overflow-popover-list > .ovf-slot > .sandbox-status {
@@ -5256,10 +5262,10 @@ body.zen-mode #exitZenBtn {
 }
 
 .asm-controls select {
-  padding: 3px 6px;
+  padding: 3px 24px 3px 6px;
   border-radius: 6px;
   border: 1px solid var(--border);
-  background: var(--bg-card);
+  background-color: var(--bg-card);
   color: var(--text);
   font-size: 11.5px;
 }
@@ -6257,7 +6263,15 @@ body[data-ui-style="iris"] .lang-select,
 body[data-ui-style="iris"] .limit-pill {
   border-radius: 8px 2px 8px 2px;
   border: 1px solid color-mix(in srgb, var(--cyan) 34%, var(--border));
-  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  background-color: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+}
+
+body[data-ui-style="iris"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+body[data-ui-style="iris"][data-page-theme="light"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 body[data-ui-style="iris"] .btn:hover,
@@ -6512,12 +6526,12 @@ body[data-page-theme="neon"] .hist-compare-card {
       <div class="ovf-slot" data-ovf-id="lang" data-ovf-priority="9">
         <span class="ovf-slot-label">言語選択</span>
         <select id="langSelect" class="lang-select" aria-label="言語選択">
-          <option value="gnu++20">C++20 (gnu++20)</option>
-          <option value="gnu++23">C++23 (gnu++23)</option>
-          <option value="cpp20">C++20 (c++20)</option>
-          <option value="cpp17">C++17 (c++17)</option>
-          <option value="c17">C17</option>
-          <option value="html">HTML (Web プレビュー)</option>
+          <option value="gnu++20">言語: C++20 (gnu++20)</option>
+          <option value="gnu++23">言語: C++23 (gnu++23)</option>
+          <option value="cpp20">言語: C++20 (c++20)</option>
+          <option value="cpp17">言語: C++17 (c++17)</option>
+          <option value="c17">言語: C17</option>
+          <option value="html">言語: HTML (Web プレビュー)</option>
         </select>
       </div>
 
@@ -10874,6 +10888,23 @@ int main() {
   function shouldConfirmLangChange(code, prevLang, nextLang, customMap = null) {
     if (!nextLang || prevLang === nextLang) return false;
     return !isUnmodifiedTemplateCode(code, prevLang, customMap);
+  }
+
+  function resolveCodeAfterLangChange(curCode, prevLang, nextLang, confirmed, customMap = null) {
+    if (!nextLang || prevLang === nextLang) {
+      return { changed: false, code: String(curCode ?? "") };
+    }
+    const unmodified = isUnmodifiedTemplateCode(curCode, prevLang, customMap);
+    if (!unmodified && !confirmed) {
+      return { changed: false, code: String(curCode ?? "") };
+    }
+    const fam = getLangFamily(nextLang);
+    const custom = customMap && typeof customMap[fam] === "string" && customMap[fam].length > 0 ? customMap[fam] : null;
+    const nextTpl = custom !== null ? custom : getDefaultTemplateForLang(nextLang);
+    if (confirmed || getLangFamily(prevLang) !== fam || unmodified) {
+      return { changed: true, code: nextTpl };
+    }
+    return { changed: false, code: String(curCode ?? "") };
   }
 
   function getActiveLang() {
@@ -18892,7 +18923,7 @@ int main() {
   function getLangOptionLabel(lang) {
     if (!el.langSelect) return String(lang ?? "");
     const opt = Array.from(el.langSelect.options).find(o => o.value === lang);
-    return opt ? opt.textContent : String(lang ?? "");
+    return opt ? opt.textContent.replace(/^言語:\s*/, "") : String(lang ?? "");
   }
 
   el.langSelect.addEventListener("change", () => {
@@ -18903,22 +18934,23 @@ int main() {
       if (prevLang === nextLang) return;
       const curCode = el.codeEditor ? el.codeEditor.value : (tab.code || "");
       const customTplMap = { cpp: customTemplate, c: customCTemplate, html: customHtmlTemplate };
+      let confirmed = false;
       if (shouldConfirmLangChange(curCode, prevLang, nextLang, customTplMap)) {
-        const msg = `すでにコードが書かれています。言語を「${getLangOptionLabel(prevLang)}」から「${getLangOptionLabel(nextLang)}」に本当に変えますか？`;
+        const msg = `すでにコードが書かれています。言語を「${getLangOptionLabel(prevLang)}」から「${getLangOptionLabel(nextLang)}」に本当に変えますか？（現在のコードはデフォルトコードにリセットされます）`;
         if (!window.confirm(msg)) {
           el.langSelect.value = prevLang;
           return;
         }
+        confirmed = true;
       }
-      tab.code = curCode;
-      if (getLangFamily(prevLang) !== getLangFamily(nextLang)) {
-        if (isUnmodifiedTemplateCode(tab.code, prevLang, customTplMap)) {
-          tab.code = getEffectiveTemplate(nextLang);
-          if (el.codeEditor) el.codeEditor.value = tab.code;
-        }
-        if (isHtmlLang(nextLang) && (typeof tab.htmlTests !== "string" || tab.htmlTests === "")) {
-          tab.htmlTests = DEFAULT_HTML_TESTS;
-        }
+      const nextCodeRes = resolveCodeAfterLangChange(curCode, prevLang, nextLang, confirmed, customTplMap);
+      tab.code = nextCodeRes.code;
+      if (el.codeEditor) {
+        el.codeEditor.value = tab.code;
+        if (nextCodeRes.changed) el.codeEditor.scrollTop = 0;
+      }
+      if (isHtmlLang(nextLang) && (typeof tab.htmlTests !== "string" || tab.htmlTests === "")) {
+        tab.htmlTests = DEFAULT_HTML_TESTS;
       }
       tab.lang = nextLang;
       tab.name = syncFilenameExtensionForLang(tab.name, nextLang);
@@ -18937,12 +18969,19 @@ int main() {
       const nextLang = el.langSelect.value;
       const curCode = el.codeEditor ? el.codeEditor.value : "";
       const customTplMap = { cpp: customTemplate, c: customCTemplate, html: customHtmlTemplate };
+      let confirmed = false;
       if (shouldConfirmLangChange(curCode, prevLang, nextLang, customTplMap)) {
-        const msg = `すでにコードが書かれています。言語を「${getLangOptionLabel(prevLang)}」から「${getLangOptionLabel(nextLang)}」に本当に変えますか？`;
+        const msg = `すでにコードが書かれています。言語を「${getLangOptionLabel(prevLang)}」から「${getLangOptionLabel(nextLang)}」に本当に変えますか？（現在のコードはデフォルトコードにリセットされます）`;
         if (!window.confirm(msg)) {
           el.langSelect.value = prevLang;
           return;
         }
+        confirmed = true;
+      }
+      const nextCodeRes = resolveCodeAfterLangChange(curCode, prevLang, nextLang, confirmed, customTplMap);
+      if (el.codeEditor && nextCodeRes.changed) {
+        el.codeEditor.value = nextCodeRes.code;
+        el.codeEditor.scrollTop = 0;
       }
       setCurrentFilename(syncFilenameExtensionForLang(currentFilename, nextLang));
       applyLanguageModeUi(nextLang);
@@ -22299,7 +22338,7 @@ int main() {
     const langEl = document.getElementById("statusLangBtn");
     if (langEl && el.langSelect) {
       const opt = el.langSelect.options[el.langSelect.selectedIndex];
-      langEl.textContent = opt ? opt.textContent.replace(/\s*\(.*?\)/g, "") : el.langSelect.value;
+      langEl.textContent = opt ? opt.textContent.replace(/^言語:\s*/, "").replace(/\s*\(.*?\)/g, "") : el.langSelect.value;
     }
 
     const optEl = document.getElementById("statusOptBtn");
