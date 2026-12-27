@@ -889,6 +889,9 @@ select:focus, input[type="number"]:focus {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: sidedrawer;
   transition: width 0.18s ease, opacity 0.18s ease;
 }
 
@@ -933,12 +936,15 @@ select:focus, input[type="number"]:focus {
 }
 
 .drawer-tabs {
-  height: 38px;
+  min-height: 38px;
+  height: auto;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 2px;
   background: var(--bg-tabbar);
   border-bottom: 1px solid var(--border);
-  padding: 0 6px;
+  padding: 2px 6px;
   gap: 2px;
   flex-shrink: 0;
 }
@@ -962,6 +968,7 @@ select:focus, input[type="number"]:focus {
 
 .drawer-close {
   margin-left: auto;
+  flex-shrink: 0;
   background: transparent;
   border: none;
   color: var(--text-dim);
@@ -980,6 +987,18 @@ select:focus, input[type="number"]:focus {
 }
 
 .drawer-content.active { display: block; }
+
+@container sidedrawer (max-width: 300px) {
+  .drawer-tabs { padding: 3px 4px; gap: 2px; }
+  .dtab { padding: 6px 7px; font-size: 11px; }
+  body[data-ui-style="iris"] .dtab { padding: 6px 9px; }
+}
+@container sidedrawer (max-width: 245px) {
+  .dtab { padding: 5px 6px; font-size: 10.5px; }
+  body[data-ui-style="iris"] .dtab { padding: 5px 8px; }
+  .drawer-content { padding: 10px; }
+  .problem-memo-actions .btn-mini { padding: 3px 7px; font-size: 11px; }
+}
 
 .problem-body h2 { font-size: 16px; margin-bottom: 8px; }
 .meta-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
@@ -1062,6 +1081,8 @@ select:focus, input[type="number"]:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 8px;
   font-size: 12px;
   color: var(--text-dim);
@@ -1076,7 +1097,7 @@ select:focus, input[type="number"]:focus {
   font-size: 11.5px;
 }
 
-.audit-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.audit-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .audit-sub { font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); }
 
 /* Primary Editor Stage */
@@ -2417,14 +2438,21 @@ mark.diff-act {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
+  row-gap: 6px;
   font-size: 11.5px;
   color: var(--text-dim);
   flex-shrink: 0;
 }
+.problem-memo-head > span {
+  white-space: nowrap;
+}
 .problem-memo-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 5px;
 }
 .memo-notice {
@@ -5089,13 +5117,14 @@ body.zen-mode #exitZenBtn {
 
 .snippet-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   align-items: center;
 }
 
 .snippet-search {
   flex: 1;
-  min-width: 0;
+  min-width: 90px;
   padding: 5px 8px;
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -5126,6 +5155,7 @@ body.zen-mode #exitZenBtn {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -5491,7 +5521,7 @@ body.zen-mode #exitZenBtn {
   }
   .side-drawer.open {
     transform: translateX(0);
-    overflow: visible;
+    overflow: hidden;
     pointer-events: auto;
   }
   .side-drawer.collapsed {
@@ -6161,16 +6191,25 @@ body[data-ui-style="industrial"] .settings-section-title::before {
    (No external brand names; uses active theme vars with adaptive glow)
    ========================================================================= */
 body[data-ui-style="iris"] {
-  --iris-glow: color-mix(in srgb, var(--cyan) 92%, #ff7b24);
-  --iris-glow-deep: color-mix(in srgb, var(--cyan) 62%, #ff4500);
+  --iris-glow: var(--cyan);
+  --iris-glow-deep: color-mix(in srgb, var(--cyan) 68%, #000000);
   --iris-text-glow:
-    0 0 2px rgba(255, 224, 190, 0.9),
+    0 0 2px color-mix(in srgb, #ffffff 78%, var(--cyan)),
     0 0 7px var(--iris-glow),
     0 0 15px var(--iris-glow-deep);
   --iris-text-glow-strong:
     0 0 3px #ffffff,
     0 0 9px var(--iris-glow),
     0 0 20px var(--iris-glow-deep);
+}
+
+body[data-ui-style="iris"][data-page-theme="iris"] {
+  --iris-glow: color-mix(in srgb, var(--cyan) 92%, #ff7b24);
+  --iris-glow-deep: color-mix(in srgb, var(--cyan) 62%, #ff4500);
+  --iris-text-glow:
+    0 0 2px rgba(255, 224, 190, 0.9),
+    0 0 7px var(--iris-glow),
+    0 0 15px var(--iris-glow-deep);
 }
 
 body[data-ui-style="iris"][data-page-theme="light"] {
@@ -6181,7 +6220,7 @@ body[data-ui-style="iris"][data-page-theme="light"] {
 body[data-ui-style="iris"] .app-viewport {
   background:
     radial-gradient(circle at 90% 14%, transparent 170px, color-mix(in srgb, var(--cyan) 30%, transparent) 172px, transparent 176px),
-    radial-gradient(circle at 90% 14%, transparent 242px, color-mix(in srgb, var(--orange) 20%, transparent) 244px, transparent 247px),
+    radial-gradient(circle at 90% 14%, transparent 242px, color-mix(in srgb, var(--cyan) 18%, transparent) 244px, transparent 247px),
     radial-gradient(circle at 8% 88%, transparent 136px, color-mix(in srgb, var(--cyan) 24%, transparent) 138px, transparent 142px),
     radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--cyan) 11%, transparent), transparent 62%),
     var(--bg-canvas);
@@ -6316,12 +6355,20 @@ body[data-ui-style="iris"] .dock-tab.active,
 body[data-ui-style="iris"] .dtab.active,
 body[data-ui-style="iris"] .file-tab.active,
 body[data-ui-style="iris"] .case-pill.active {
-  background: linear-gradient(105deg, color-mix(in srgb, var(--cyan) 38%, var(--bg-elev)) 0%, color-mix(in srgb, var(--orange) 22%, var(--bg-elev)) 100%);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--cyan) 42%, var(--bg-elev)) 0%, color-mix(in srgb, var(--bg-canvas) 92%, #000000) 100%);
   color: #ffffff;
   text-shadow: var(--iris-text-glow-strong);
   box-shadow:
     inset 0 -2px 0 color-mix(in srgb, #ffffff 70%, var(--cyan)),
     0 0 16px color-mix(in srgb, var(--cyan) 42%, transparent);
+}
+
+body[data-ui-style="iris"][data-page-theme="light"] .dock-tab.active,
+body[data-ui-style="iris"][data-page-theme="light"] .dtab.active,
+body[data-ui-style="iris"][data-page-theme="light"] .file-tab.active,
+body[data-ui-style="iris"][data-page-theme="light"] .case-pill.active {
+  background: linear-gradient(105deg, color-mix(in srgb, var(--cyan) 28%, #ffffff) 0%, color-mix(in srgb, var(--bg-surface) 92%, var(--bg-canvas)) 100%);
+  color: var(--text);
 }
 
 body[data-ui-style="iris"] .out-box,
