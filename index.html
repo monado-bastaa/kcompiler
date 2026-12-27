@@ -14670,7 +14670,7 @@ int main() {
         if (res && res.ok && res.parsed) {
           if (!res.parsed.compileOk && !res.parsed.timedOut) {
             lruSet(compileDiagCache, compileKey, res, MAX_DIAG_CACHE);
-          } else if (res.parsed.compileOk && !res.parsed.timedOut) {
+          } else if (res.parsed.compileOk && !res.parsed.timedOut && !res.parsed.ole) {
             lruSet(execResultCache, execKey, res, MAX_EXEC_CACHE);
           }
         }
@@ -14975,14 +14975,13 @@ int main() {
     let passed = false;
     let isWa = false;
     const isTimedOut = rawRes.serverTimedOut !== undefined ? Boolean(rawRes.serverTimedOut) : Boolean(rawRes.timedOut);
-    if (isTimedOut || rawRes.elapsedMs > timeLimitMs) {
+    const isOverTime = isTimedOut || rawRes.elapsedMs > timeLimitMs;
+    if (isOverTime || rawRes.ole) {
       cv = "TLE";
-      detail = formatTleDetail(timeLimitMs, workMode);
+      detail = formatTleDetail(timeLimitMs, workMode, rawRes.ole && !isOverTime ? "出力上限超過" : "");
       isWa = cfg.tleAsWa;
     } else if (rawRes.mle) {
       cv = "MLE"; detail = `メモリ制限 (${memoryLimitMb} MB) を超過`;
-    } else if (rawRes.ole) {
-      cv = "OLE"; detail = "標準出力上限を超過";
     } else if (rawRes.exitCode !== 0) {
       cv = "RE"; detail = `異常終了 (exit=${rawRes.exitCode})`;
     } else if (hasExpected) {
@@ -15048,17 +15047,20 @@ int main() {
       }, 0);
     };
 
-    const buildMsgMap = (passed, total) => ({
-      AC: `Accepted! 全テストケース (${passed}/${total}) に正解しました。`,
-      OK: "コンパイルおよび実行が正常に完了しました。",
-      WA: `Wrong Answer (${passed}/${total} Passed)`,
-      TLE: getWorkModeConfig(currentWorkMode).tleAsWa
+    const buildMsgMap = (passed, total) => {
+      const tleMsgText = getWorkModeConfig(currentWorkMode).tleAsWa
         ? `制限時間 (${timeLimitMs} ms) 超過 — TLE (WA扱い)`
-        : `実行時間制限 (${timeLimitMs} ms) を超過しました。`,
-      MLE: "Memory Limit Exceeded",
-      OLE: "Output Limit Exceeded",
-      RE: "Runtime Error"
-    });
+        : `実行時間制限 (${timeLimitMs} ms) を超過しました。`;
+      return {
+        AC: `Accepted! 全テストケース (${passed}/${total}) に正解しました。`,
+        OK: "コンパイルおよび実行が正常に完了しました。",
+        WA: `Wrong Answer (${passed}/${total} Passed)`,
+        TLE: tleMsgText,
+        MLE: "Memory Limit Exceeded",
+        OLE: tleMsgText,
+        RE: "Runtime Error"
+      };
+    };
 
     const assembleCloudResult = (cloudArr) => {
       let engineLabel = "Cloud GCC 14";
@@ -15359,7 +15361,7 @@ int main() {
                 if (assembled.engineLabel) updateEngineStatusPill(`${assembled.engineLabel} (オンライン)`, false);
                 if (activeExecSeq !== execSeq || el.codeEditor.value !== code) return;
                 const cd = assembled.data;
-                let mismatch = cd.verdict === "CE" || cd.verdict === "TLE" || cd.verdict === "RE";
+                let mismatch = cd.verdict === "CE" || cd.verdict === "RE" || (cd.verdict === "TLE" && overallVerdict !== "TLE");
                 if (!mismatch && Array.isArray(cd.results) && cd.results.length === results.length) {
                   for (let k = 0; k < results.length; k++) {
                     if (normalizeOutput(cd.results[k].stdout) !== normalizeOutput(results[k].stdout) || cd.results[k].verdict !== results[k].verdict) {
@@ -16006,8 +16008,7 @@ int main() {
       if (!p.compileOk) {
         return { ok: false, verdict: "CE", detail: p.compilerOutput, stdout: "", stderr: "" };
       }
-      if (p.timedOut) return { ok: false, verdict: "TLE", detail: `TLE (${timeLimitMs}ms)`, stdout: p.stdout, stderr: p.stderr };
-      if (p.ole) return { ok: false, verdict: "OLE", detail: "OLE", stdout: p.stdout, stderr: p.stderr };
+      if (p.timedOut || p.ole) return { ok: false, verdict: "TLE", detail: formatTleDetail(timeLimitMs, currentWorkMode, p.ole && !p.timedOut ? "出力上限超過" : ""), stdout: p.stdout, stderr: p.stderr };
       if (p.exitCode !== 0) return { ok: false, verdict: "RE", detail: `RE (exit=${p.exitCode})`, stdout: p.stdout, stderr: p.stderr };
       return { ok: true, verdict: "OK", stdout: p.stdout, stderr: p.stderr, elapsedMs: p.elapsedMs };
     }
@@ -16018,9 +16019,8 @@ int main() {
       return { ok: false, verdict: "CE", detail: res.compilerOutput, stdout: "", stderr: "" };
     }
     const r = res.caseResults[0];
-    if (r.elapsedMs > timeLimitMs) return { ok: false, verdict: "TLE", detail: `TLE (${timeLimitMs}ms)`, stdout: r.stdout, stderr: r.stderr };
+    if (r.elapsedMs > timeLimitMs || r.ole) return { ok: false, verdict: "TLE", detail: formatTleDetail(timeLimitMs, currentWorkMode, r.ole && !(r.elapsedMs > timeLimitMs) ? "出力上限超過" : ""), stdout: r.stdout, stderr: r.stderr };
     if (r.mle) return { ok: false, verdict: "MLE", detail: "MLE", stdout: r.stdout, stderr: r.stderr };
-    if (r.ole) return { ok: false, verdict: "OLE", detail: "OLE", stdout: r.stdout, stderr: r.stderr };
     if (r.exitCode !== 0) return { ok: false, verdict: "RE", detail: `RE (exit=${r.exitCode})`, stdout: r.stdout, stderr: r.stderr };
     return { ok: true, verdict: "OK", stdout: r.stdout, stderr: r.stderr, elapsedMs: r.elapsedMs };
   }
@@ -16132,7 +16132,7 @@ int main() {
           el.stressResultContainer.innerHTML = `
             <div class="summary-strip">
               <div>
-                <span class="badge badge-${escapeHtml(failV)}">${escapeHtml(failV)}</span>
+                <span class="badge badge-${escapeHtml(failV)}">${escapeHtml(formatVerdictBadgeLabel(failV, currentWorkMode))}</span>
                 <span style="margin-left:8px;font-size:12.5px;">Trial #${t}/${maxTrials} で反例を検出: ${escapeHtml(cmp.detail)}</span>
               </div>
               <button type="button" id="addCounterCaseBtn" class="btn btn-mini btn-run">▶ テストケースに追加</button>
