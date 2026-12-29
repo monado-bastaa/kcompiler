@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KCompiler - Super fast Dock</title>
+  <link rel="stylesheet" href="dock.css">
+</head>
+<body>
+  <div id="kcLoadingOverlay" class="kc-loading" role="status" aria-live="polite">
+    <div class="kc-spinner" aria-hidden="true"></div>
+    <div id="kcLoadingText" class="kc-loading-text">KCompiler - Super fast を読み込み中...</div>
+    <div id="kcErrorActions" class="kc-error-actions" hidden>
+      <div id="kcErrorDetail" class="kc-error-detail"></div>
+      <div class="kc-error-btns">
+        <button type="button" id="kcRetryBtn" class="kc-btn kc-btn-primary">再読み込み</button>
+        <a id="kcOpenTabLink" class="kc-btn" href="https://monado-bastaa.github.io/kcompiler/" target="_blank" rel="noopener noreferrer">新しいタブで開く</a>
+      </div>
+    </div>
+  </div>
+  <iframe
+    id="kcAppFrame"
+    class="kc-app-frame"
+    title="KCompiler - Super fast"
+    allow="clipboard-read; clipboard-write"
+  ></iframe>
+  <script src="dock.js"></script>
+</body>
+</html>

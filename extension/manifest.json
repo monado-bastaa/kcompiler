@@ -1,0 +1,80 @@
+{
+  "manifest_version": 3,
+  "name": "KCompiler - Super fast",
+  "short_name": "KCompiler",
+  "version": "1.0.0",
+  "description": "デベロッパーモード風にページの右側・左側へドッキング表示できる KCompiler 拡張機能。問題ページから入出力例だけを自動取得してテストケースへ登録します。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "KCompiler - Super fast を開く / 閉じる (Alt+Shift+K)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "contextMenus"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "sample_extractor.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "dock.html",
+        "dock.css",
+        "dock.js",
+        "icons/*"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ],
+  "commands": {
+    "toggle-dock": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "KCompiler パネルを表示 / 非表示"
+    },
+    "flip-side": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "ドック位置を右 ↔ 左に切替"
+    },
+    "extract-samples": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
+      "description": "ページの入出力例だけを再取得"
+    }
+  }
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KCompiler - Super fast 拡張機能設定</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 20px;
+      background: #060e0a;
+      color: #ecfff6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      font-size: 13px;
+      min-width: 360px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #03fca9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .field {
+      margin-bottom: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    label {
+      font-weight: 600;
+      color: #d6fff0;
+      font-size: 12.5px;
+    }
+    select,
+    input[type="url"] {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid #1b4b36;
+      background: #0b1812;
+      color: #ecfff6;
+      font-size: 12.5px;
+      outline: none;
+    }
+    select:focus,
+    input[type="url"]:focus {
+      border-color: #03fca9;
+    }
+    input[type="range"] {
+      accent-color: #03fca9;
+      width: 100%;
+    }
+    .hint {
+      font-size: 11px;
+      color: #82c8aa;
+      line-height: 1.4;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid #153a2a;
+      border-radius: 8px;
+      background: #09150f;
+      margin-bottom: 9px;
+      gap: 12px;
+    }
+    .switch-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #03fca9;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    button {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 7px;
+      border: 1px solid #1e573e;
+      background: #0c1f16;
+      color: #ecfff6;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #03fca9;
+    }
+    button.primary {
+      background: #049c68;
+      border-color: #03fca9;
+      color: #ffffff;
+    }
+    button.primary:hover {
+      background: #05ad73;
+    }
+    #statusMsg {
+      font-size: 12px;
+      color: #03fca9;
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>KCompiler - Super fast 拡張機能設定</h1>
+
+  <div class="field">
+    <label for="sideSelect">デフォルトの表示位置</label>
+    <select id="sideSelect">
+      <option value="right">右側 (◨ 右ドック)</option>
+      <option value="left">左側 (◧ 左ドック)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="layoutModeSelect">デフォルトのレイアウト方式</label>
+    <select id="layoutModeSelect">
+      <option value="split">分割表示 (ページ幅を自動で縮める / DevTools 風)</option>
+      <option value="overlay">重ね表示 (ページの上にオーバーレイ)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <div class="field-row">
+      <label for="widthPctRange">デフォルトのパネル幅</label>
+      <span id="widthPctVal" class="hint">50%</span>
+    </div>
+    <input id="widthPctRange" type="range" min="30" max="75" step="1" value="50">
+  </div>
+
+  <div class="switch-row">
+    <div>
+      <label for="autoExtractChk">開いたときに入出力例を自動取得</label>
+      <div class="hint">問題文や解説は除き、入出力例だけをテストケースへ登録します</div>
+    </div>
+    <input id="autoExtractChk" type="checkbox" checked>
+  </div>
+
+  <div class="switch-row">
+    <div>
+      <label for="keepOpenChk">同じサイト内の移動でも開いたままにする</label>
+      <div class="hint">最後に開いていたサイトでページ遷移してもドックを自動で再表示します</div>
+    </div>
+    <input id="keepOpenChk" type="checkbox">
+  </div>
+
+  <div class="field">
+    <label for="appUrlInput">KCompiler 本体 URL</label>
+    <div class="field-row">
+      <input id="appUrlInput" type="url" style="flex:1;" placeholder="https://monado-bastaa.github.io/kcompiler/">
+      <button type="button" id="resetUrlBtn">初期値</button>
+    </div>
+    <div class="hint">ローカル検証などで別 URL を使う場合のみ変更してください。</div>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="saveBtn" class="primary">設定を保存</button>
+    <span id="statusMsg" role="status" aria-live="polite"></span>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

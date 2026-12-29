@@ -1,0 +1,123 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #040907;
+  color: #ecfff6;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+}
+
+.kc-app-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000000;
+}
+
+.kc-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 35%, rgba(3, 252, 169, 0.08), #040907 65%);
+  text-align: center;
+  transition: opacity 0.18s ease;
+}
+
+.kc-loading.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kc-spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(3, 252, 169, 0.18);
+  border-top-color: #03fca9;
+  animation: kc-spin 0.75s linear infinite;
+}
+
+.kc-loading.error .kc-spinner {
+  display: none;
+}
+
+.kc-loading-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d8fff0;
+  letter-spacing: 0.01em;
+}
+
+.kc-error-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+}
+
+.kc-error-detail {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #9ed9c0;
+}
+
+.kc-error-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.kc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(3, 252, 169, 0.35);
+  background: rgba(10, 22, 16, 0.9);
+  color: #ecfff6;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kc-btn:hover {
+  border-color: #03fca9;
+  background: rgba(3, 252, 169, 0.12);
+}
+
+.kc-btn-primary {
+  background: #049c68;
+  border-color: #03fca9;
+  color: #ffffff;
+}
+
+.kc-btn-primary:hover {
+  background: #05ad73;
+}
+
+@keyframes kc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -23479,6 +23479,92 @@ int main() {
     });
   })();
 
+  // START EXT BRIDGE HELPERS
+  function isAllowedExtensionOrigin(origin, selfOrigin) {
+    const o = String(origin || "").trim();
+    if (!o || o === "null") return false;
+    if (/^(?:chrome|edge|moz)-extension:\/\/[a-z0-9._-]+$/i.test(o)) return true;
+    const base = selfOrigin !== undefined
+      ? String(selfOrigin || "").trim()
+      : (typeof window !== "undefined" && window.location ? String(window.location.origin || "") : "");
+    if (base && base !== "null" && o === base) return true;
+    if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(o)) return true;
+    return false;
+  }
+
+  function sanitizeExtensionSamples(rawSamples) {
+    if (!Array.isArray(rawSamples)) return [];
+    const out = [];
+    const MAX_SAMPLES = 50;
+    const MAX_TEXT = 200000;
+    for (let i = 0; i < rawSamples.length && out.length < MAX_SAMPLES; i++) {
+      const item = rawSamples[i];
+      if (!item || typeof item !== "object") continue;
+      const rawName = String(item.name ?? "").replace(/[\r\n\t]+/g, " ").trim();
+      const name = (rawName || `Sample ${out.length + 1}`).slice(0, 60);
+      const normText = (v) => String(v ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").slice(0, MAX_TEXT);
+      const input = normText(item.input);
+      const expected = normText(item.expected);
+      if (!input.trim() && !expected.trim()) continue;
+      out.push({ name, input, expected });
+    }
+    return out;
+  }
+  // END EXT BRIDGE HELPERS
+
+  (() => {
+    const isExtensionEmbed = /(?:^|[?&])ext=1(?:&|$)/.test(window.location.search || "");
+    const sendToParent = (payload) => {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, "*");
+        }
+      } catch {}
+    };
+
+    window.addEventListener("message", (event) => {
+      if (!window.parent || event.source !== window.parent || window.parent === window) return;
+      if (!isAllowedExtensionOrigin(event.origin)) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
+
+      if (msg.type === "kcompiler:ext:ping") {
+        sendToParent({ type: "kcompiler:ext:ready", version: 1 });
+        return;
+      }
+
+      if (msg.type === "kcompiler:ext:importSamples") {
+        const clean = sanitizeExtensionSamples(msg.samples);
+        const tab = typeof getActiveTab === "function" ? getActiveTab() : null;
+        if (!tab || isHtmlLang(tab.lang) || clean.length === 0) {
+          sendToParent({ type: "kcompiler:ext:importSamplesAck", count: 0, source: String(msg.source || "") });
+          return;
+        }
+        tab.cases = clean.map((p) => createDefaultCase(p.name, p.input, p.expected));
+        tab.activeCaseId = tab.cases[0].id;
+        syncActiveTabInputsToDom();
+        saveWorkspace();
+        switchDockTab("stdinPane");
+        if (typeof scheduleExecutionPrewarm === "function") scheduleExecutionPrewarm(120, true);
+        const srcLabel = String(msg.source || "").trim();
+        const srcTag = srcLabel ? ` (${srcLabel})` : "";
+        if (el.dockMetrics) {
+          el.dockMetrics.textContent = `入出力例 ${clean.length} 件を取り込みました${srcTag}`;
+        }
+        if (!msg.silent && typeof showToast === "function") {
+          showToast(`✓ ページから入出力例を ${clean.length} 件取り込みました${srcTag}`, "success", 2400);
+        }
+        sendToParent({ type: "kcompiler:ext:importSamplesAck", count: clean.length, source: srcLabel });
+      }
+    });
+
+    if (isExtensionEmbed && window.parent && window.parent !== window) {
+      try { setDrawerOpen(false); } catch {}
+      try { if (typeof syncDrawerBackdrop === "function") syncDrawerBackdrop(); } catch {}
+      sendToParent({ type: "kcompiler:ext:ready", version: 1 });
+    }
+  })();
+
   initToolbarOverflowObservers();
   syncAllToolbarOverflows(true);
 })();
