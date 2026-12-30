@@ -5749,6 +5749,26 @@ body.heatmap-off #editorHeatmap {
    UI Style Selector Cards (inside Settings Modal)
    Theme = colors only; UI Style = geometry, layout, texture, typography
    ========================================================================= */
+.theme-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.theme-more-select {
+  max-width: 195px;
+  font-size: 11.5px;
+}
+
+.page-theme-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
 .ui-style-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5772,6 +5792,12 @@ body.heatmap-off #editorHeatmap {
   transition: transform 0.14s var(--ease-snappy), border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
+.page-theme-card {
+  padding: 11px 12px;
+  gap: 6px;
+  border-radius: 11px;
+}
+
 .ui-style-card:hover {
   transform: translateY(-1px);
   border-color: var(--accent-border);
@@ -5786,9 +5812,38 @@ body.heatmap-off #editorHeatmap {
   grid-column: 1 / -1;
 }
 
+.page-theme-swatch {
+  width: 100%;
+  height: 38px;
+  border-radius: 7px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.page-theme-swatch-dark {
+  background:
+    linear-gradient(90deg, rgba(3, 252, 169, 0.92) 0%, rgba(6, 182, 212, 0.85) 100%) 0 0 / 100% 5px no-repeat,
+    linear-gradient(90deg, rgba(112, 240, 186, 0.35) 0 46%, transparent 46%) 10px 14px / 70% 3px no-repeat,
+    linear-gradient(90deg, rgba(236, 255, 246, 0.24) 0 68%, transparent 68%) 10px 21px / 76% 3px no-repeat,
+    linear-gradient(90deg, rgba(3, 252, 169, 0.22) 0 34%, transparent 34%) 10px 28px / 62% 3px no-repeat,
+    linear-gradient(135deg, #040907 0%, #0a1610 100%);
+  box-shadow: inset 0 0 12px rgba(3, 252, 169, 0.14);
+}
+
+.page-theme-swatch-light {
+  background:
+    linear-gradient(90deg, #0284c7 0%, #38bdf8 100%) 0 0 / 100% 5px no-repeat,
+    linear-gradient(90deg, rgba(15, 23, 42, 0.36) 0 48%, transparent 48%) 10px 14px / 70% 3px no-repeat,
+    linear-gradient(90deg, rgba(15, 23, 42, 0.2) 0 72%, transparent 72%) 10px 21px / 76% 3px no-repeat,
+    linear-gradient(90deg, rgba(2, 132, 199, 0.32) 0 36%, transparent 36%) 10px 28px / 62% 3px no-repeat,
+    linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+  border: 1px solid rgba(15, 23, 42, 0.22);
+}
+
 .ui-style-swatch {
   width: 100%;
-  height: 22px;
+  height: 26px;
   border-radius: 5px;
   border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
   overflow: hidden;
@@ -5828,10 +5883,42 @@ body.heatmap-off #editorHeatmap {
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 
+.ui-card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ui-card-active-pill {
+  display: none;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ui-style-card.active .ui-card-active-pill {
+  display: inline-flex;
+}
+
 .ui-style-card-title {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--text);
+}
+
+.page-theme-card .ui-style-card-title {
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .ui-style-card-desc {
@@ -7311,20 +7398,40 @@ body[data-page-theme="neon"] .hist-compare-card {
         <div class="settings-section">
           <div class="settings-section-title">表示・外観</div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="pageThemeSelect">ページ全体のテーマ</label>
-              <span class="setting-desc">エディタの明暗テーマとも自動で連動します</span>
+          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+            <div class="theme-row-head">
+              <div class="setting-info">
+                <label class="setting-name" for="pageThemeSelect">テーマ（ダーク / ライト）</label>
+                <span class="setting-desc">ワンクリックで明暗切替（他のテーマは右のリストから選択）</span>
+              </div>
+              <select id="pageThemeSelect" class="theme-more-select" aria-label="ページテーマ">
+                <option value="dark">ダーク（標準・黒 × 水翠色）</option>
+                <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
+                <option value="light">ライト</option>
+                <option value="astral">アストラル（夜紺 × 星光ゴールド）</option>
+                <option value="monolith">モノリス（黒灰 × 銀翠）</option>
+                <option value="industrial">インダストリアル（炭灰 × シグナル黄）</option>
+                <option value="iris">アイリス（漆黒 × 白文字・橙発光）</option>
+              </select>
             </div>
-            <select id="pageThemeSelect" aria-label="ページテーマ">
-              <option value="dark">ダーク（標準・黒 × 水翠色）</option>
-              <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
-              <option value="light">ライト</option>
-              <option value="astral">アストラル（夜紺 × 星光ゴールド）</option>
-              <option value="monolith">モノリス（黒灰 × 銀翠）</option>
-              <option value="industrial">インダストリアル（炭灰 × シグナル黄）</option>
-              <option value="iris">アイリス（漆黒 × 白文字・橙発光）</option>
-            </select>
+            <div id="pageThemeCards" class="page-theme-cards" role="radiogroup" aria-label="ダーク・ライトテーマ選択">
+              <button type="button" class="ui-style-card page-theme-card active" data-page-theme-card="dark" role="radio" aria-checked="true">
+                <span class="page-theme-swatch page-theme-swatch-dark" aria-hidden="true"></span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">ダーク</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
+                <span class="ui-style-card-desc">黒ベース × 水翠色（標準）</span>
+              </button>
+              <button type="button" class="ui-style-card page-theme-card" data-page-theme-card="light" role="radio" aria-checked="false">
+                <span class="page-theme-swatch page-theme-swatch-light" aria-hidden="true"></span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">ライト</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
+                <span class="ui-style-card-desc">白ベース × 高コントラスト</span>
+              </button>
+            </div>
           </div>
 
           <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
@@ -7333,7 +7440,7 @@ body[data-page-theme="neon"] .hist-compare-card {
                 <label class="setting-name" for="uiStyleSelect">UI スタイル（デザイン種類）</label>
                 <span class="setting-desc">パネル形状・質感・アクセント構成を切り替えます（各テーマ連動）</span>
               </div>
-              <select id="uiStyleSelect" aria-label="UI スタイル">
+              <select id="uiStyleSelect" aria-label="UI スタイル" hidden aria-hidden="true" tabindex="-1">
                 <option value="default" selected>標準 (Default)</option>
                 <option value="astral">アストラル (星光ガラス)</option>
                 <option value="monolith">モノリス (面取り・幾何学)</option>
@@ -7344,27 +7451,42 @@ body[data-page-theme="neon"] .hist-compare-card {
             <div id="uiStyleCards" class="ui-style-cards" role="radiogroup" aria-label="UI スタイル選択">
               <button type="button" class="ui-style-card active" data-ui-style-card="default" role="radio" aria-checked="true">
                 <span class="ui-style-swatch ui-style-swatch-default" aria-hidden="true"></span>
-                <span class="ui-style-card-title">標準</span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">標準</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
                 <span class="ui-style-card-desc">シンプル＆高視認</span>
               </button>
               <button type="button" class="ui-style-card" data-ui-style-card="astral" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-astral" aria-hidden="true"></span>
-                <span class="ui-style-card-title">アストラル</span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">アストラル</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
                 <span class="ui-style-card-desc">丸みガラス×装飾ライン</span>
               </button>
               <button type="button" class="ui-style-card" data-ui-style-card="monolith" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-monolith" aria-hidden="true"></span>
-                <span class="ui-style-card-title">モノリス</span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">モノリス</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
                 <span class="ui-style-card-desc">面取りエッジ×方眼</span>
               </button>
               <button type="button" class="ui-style-card" data-ui-style-card="industrial" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-industrial" aria-hidden="true"></span>
-                <span class="ui-style-card-title">インダストリアル</span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">インダストリアル</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
                 <span class="ui-style-card-desc">太枠フレーム×斜線帯</span>
               </button>
               <button type="button" class="ui-style-card ui-style-card-wide" data-ui-style-card="iris" role="radio" aria-checked="false">
                 <span class="ui-style-swatch ui-style-swatch-iris" aria-hidden="true"></span>
-                <span class="ui-style-card-title">アイリス</span>
+                <span class="ui-card-head">
+                  <span class="ui-style-card-title">アイリス</span>
+                  <span class="ui-card-active-pill">選択中</span>
+                </span>
                 <span class="ui-style-card-desc">白文字×橙発光グロー・環状HUD・斜めカットタブ</span>
               </button>
             </div>
@@ -18794,6 +18916,11 @@ int main() {
     if (pt !== "light") lastDarkPageTheme = pt;
     document.body.setAttribute("data-page-theme", pt);
     el.pageThemeSelect.value = pt;
+    document.querySelectorAll("[data-page-theme-card]").forEach(btn => {
+      const act = btn.dataset.pageThemeCard === pt;
+      btn.classList.toggle("active", act);
+      btn.setAttribute("aria-checked", act ? "true" : "false");
+    });
     try { localStorage.setItem("aegis_page_theme", pt); } catch {}
 
     if (syncEditor) {
@@ -18842,6 +18969,15 @@ int main() {
   }
 
   el.pageThemeSelect.addEventListener("change", () => applyPageTheme(el.pageThemeSelect.value, true));
+  document.querySelectorAll("[data-page-theme-card]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.pageThemeCard;
+      applyPageTheme(next, true);
+      if (typeof showToast === "function") {
+        showToast(`テーマ: ${next === "light" ? "ライト" : "ダーク"}`, "info", 1600);
+      }
+    });
+  });
   el.editorThemeSelect.addEventListener("change", () => applyEditorTheme(el.editorThemeSelect.value, true));
 
   loadUiColorOverrides();
