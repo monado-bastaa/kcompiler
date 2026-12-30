@@ -22,6 +22,12 @@
   const resetUrlBtn = document.getElementById("resetUrlBtn");
   const saveBtn = document.getElementById("saveBtn");
   const statusMsg = document.getElementById("statusMsg");
+  const extVersionInfo = document.getElementById("extVersionInfo");
+  const checkUpdateBtn = document.getElementById("checkUpdateBtn");
+  const downloadUpdateBtn = document.getElementById("downloadUpdateBtn");
+  const reloadExtBtn = document.getElementById("reloadExtBtn");
+  const DEFAULT_ZIP_URL = "https://monado-bastaa.github.io/kcompiler/extension/kcompiler-extension.zip";
+  let currentDownloadUrl = DEFAULT_ZIP_URL;
 
   function sanitizeUrl(raw) {
     try {
@@ -32,6 +38,41 @@
     } catch {
       return DEFAULT_APP_URL;
     }
+  }
+
+  function formatCheckedAt(ts) {
+    if (!ts) return "未確認";
+    try {
+      return new Date(ts).toLocaleString("ja-JP");
+    } catch {
+      return "不明";
+    }
+  }
+
+  function renderUpdateState(state) {
+    if (!extVersionInfo) return;
+    const manifestVer = (chrome.runtime && chrome.runtime.getManifest) ? chrome.runtime.getManifest().version : "1.1.0";
+    if (!state) {
+      extVersionInfo.textContent = `現在: v${manifestVer} / 最終確認: 未確認`;
+      return;
+    }
+    const cur = state.currentVersion || manifestVer;
+    const lat = state.latestVersion || cur;
+    currentDownloadUrl = state.downloadUrl || DEFAULT_ZIP_URL;
+    const lines = [];
+    lines.push(`現在: v${cur} / 最新: v${lat}${state.appBuild ? ` (本体ビルド: ${state.appBuild})` : ""}`);
+    if (state.error) {
+      lines.push(`状態: 更新確認エラー (${state.error})`);
+    } else if (state.hasUpdate) {
+      lines.push(`状態: 新しいバージョン v${lat} が利用可能です`);
+    } else {
+      lines.push("状態: 最新バージョンです");
+    }
+    if (state.notes) {
+      lines.push(`変更点: ${state.notes}`);
+    }
+    lines.push(`最終確認: ${formatCheckedAt(state.checkedAt)}`);
+    extVersionInfo.textContent = lines.join("\n");
   }
 
   function applyToForm(cfg) {
@@ -53,6 +94,37 @@
   resetUrlBtn.addEventListener("click", () => {
     appUrlInput.value = DEFAULT_APP_URL;
   });
+
+  if (checkUpdateBtn) {
+    checkUpdateBtn.addEventListener("click", () => {
+      checkUpdateBtn.disabled = true;
+      checkUpdateBtn.textContent = "確認中...";
+      chrome.runtime.sendMessage({ type: "kc:checkUpdate" }, (resp) => {
+        checkUpdateBtn.disabled = false;
+        checkUpdateBtn.textContent = "今すぐ更新確認";
+        if (!chrome.runtime.lastError && resp && resp.state) {
+          renderUpdateState(resp.state);
+          statusMsg.textContent = resp.state.error ? "確認失敗" : (resp.state.hasUpdate ? "更新あり" : "✓ 最新です");
+          setTimeout(() => { statusMsg.textContent = ""; }, 2600);
+        }
+      });
+    });
+  }
+
+  if (downloadUpdateBtn) {
+    downloadUpdateBtn.addEventListener("click", () => {
+      chrome.tabs.create({ url: currentDownloadUrl || DEFAULT_ZIP_URL });
+    });
+  }
+
+  if (reloadExtBtn) {
+    reloadExtBtn.addEventListener("click", () => {
+      statusMsg.textContent = "再読み込み中...";
+      chrome.runtime.sendMessage({ type: "kc:reloadExtension" }, () => {
+        void chrome.runtime.lastError;
+      });
+    });
+  }
 
   saveBtn.addEventListener("click", () => {
     const widthPct = Math.max(30, Math.min(75, Number(widthPctRange.value) || 50));
@@ -88,5 +160,13 @@
 
   chrome.storage.local.get([STORAGE_KEY], (data) => {
     applyToForm(data && data[STORAGE_KEY]);
+  });
+
+  chrome.runtime.sendMessage({ type: "kc:getUpdateState" }, (resp) => {
+    if (!chrome.runtime.lastError && resp && resp.state) {
+      renderUpdateState(resp.state);
+    } else {
+      renderUpdateState(null);
+    }
   });
 })();

@@ -3,6 +3,7 @@
 
   const DEFAULT_APP_URL = "https://monado-bastaa.github.io/kcompiler/";
   const STORAGE_KEY = "kcompiler_ext_settings_v1";
+  const UPDATE_STATE_KEY = "kcompiler_ext_update_v1";
 
   const frame = document.getElementById("kcAppFrame");
   const overlay = document.getElementById("kcLoadingOverlay");
@@ -14,6 +15,7 @@
 
   let appOrigin = new URL(DEFAULT_APP_URL).origin;
   let currentBaseUrl = DEFAULT_APP_URL;
+  let currentAppBuild = "";
   let appReady = false;
   let loadTimer = null;
   let pingTimer = null;
@@ -32,9 +34,10 @@
     }
   }
 
-  function buildEmbedUrl(baseUrl) {
+  function buildEmbedUrl(baseUrl, appBuild) {
     const u = new URL(baseUrl);
     u.searchParams.set("ext", "1");
+    u.searchParams.set("v", appBuild || String(Math.floor(Date.now() / 600000)));
     return u.toString();
   }
 
@@ -82,8 +85,11 @@
     overlay.classList.remove("error");
   }
 
-  function startFrame(baseUrl) {
+  function startFrame(baseUrl, appBuild) {
     currentBaseUrl = normalizeAppUrl(baseUrl);
+    if (typeof appBuild === "string" && appBuild) {
+      currentAppBuild = appBuild;
+    }
     appOrigin = new URL(currentBaseUrl).origin;
     if (openTabLink) openTabLink.href = currentBaseUrl;
     appReady = false;
@@ -91,7 +97,7 @@
     clearTimeout(loadTimer);
     clearInterval(pingTimer);
 
-    const embedUrl = buildEmbedUrl(currentBaseUrl);
+    const embedUrl = buildEmbedUrl(currentBaseUrl, currentAppBuild);
     frame.src = embedUrl;
 
     loadTimer = setTimeout(() => {
@@ -173,10 +179,12 @@
       return;
     }
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get([STORAGE_KEY], (data) => {
+      chrome.storage.local.get([STORAGE_KEY, UPDATE_STATE_KEY], (data) => {
         const saved = data && data[STORAGE_KEY];
+        const updateState = data && data[UPDATE_STATE_KEY];
         const url = (saved && saved.appUrl) ? saved.appUrl : DEFAULT_APP_URL;
-        startFrame(url);
+        const appBuild = (updateState && updateState.appBuild) ? String(updateState.appBuild) : "";
+        startFrame(url, appBuild);
       });
     } else {
       startFrame(DEFAULT_APP_URL);

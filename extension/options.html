@@ -110,6 +110,38 @@
     button.primary:hover {
       background: #05ad73;
     }
+    .update-panel {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid #153a2a;
+      border-radius: 8px;
+      background: #09150f;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .update-panel h2 {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #03fca9;
+    }
+    #extVersionInfo {
+      font-size: 12px;
+      color: #d6fff0;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+    .update-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .update-actions button {
+      height: 29px;
+      padding: 0 11px;
+      font-size: 12px;
+    }
     #statusMsg {
       font-size: 12px;
       color: #03fca9;
@@ -167,6 +199,17 @@
       <button type="button" id="resetUrlBtn">初期値</button>
     </div>
     <div class="hint">ローカル検証などで別 URL を使う場合のみ変更してください。</div>
+  </div>
+
+  <div class="update-panel">
+    <h2>バージョン・自動更新</h2>
+    <div id="extVersionInfo">読み込み中...</div>
+    <div class="update-actions">
+      <button type="button" id="checkUpdateBtn">今すぐ更新確認</button>
+      <button type="button" id="downloadUpdateBtn">最新ZIPを取得</button>
+      <button type="button" id="reloadExtBtn">拡張機能を再読み込み</button>
+    </div>
+    <div class="hint">KCompiler 本体は GitHub Pages から自動で最新版を読み込みます。Windows 環境では同梱の <code>enable-auto-update.bat</code> を一度実行すると、拡張機能フォルダ自体もバックグラウンド（3時間ごと）で自動更新されます。</div>
   </div>
 
   <div class="actions">
