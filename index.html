@@ -6522,6 +6522,148 @@ body[data-ui-style="iris"] #uiColorPanel * {
   text-shadow: none;
 }
 
+/* =========================================================================
+   Light-Base Palettes for Non-Default UI Styles
+   Preserves white base when switching UI styles in Light mode
+   ========================================================================= */
+body[data-page-theme="light"][data-ui-style="astral"] {
+  --bg-canvas: #f8f6f1;
+  --bg-surface: #ffffff;
+  --bg-elev: #f3efe6;
+  --bg-tabbar: #f4f1ea;
+  --bg-card: #ffffff;
+  --border: #dfd3ba;
+  --text: #1e2436;
+  --text-dim: #646a82;
+  --cyan: #b07d24;
+  --accent-soft: rgba(176, 125, 36, 0.13);
+  --accent-border: #c49540;
+  --brand-bg: #b07d24;
+  --btn-run-bg: #b07d24;
+  --neon-start: #c49540;
+  --neon-mid: #3b82f6;
+  --neon-end: #8b5cf6;
+  --neon-glow: rgba(196, 149, 64, 0.2);
+  color-scheme: light;
+}
+
+body[data-page-theme="light"][data-ui-style="astral"] .topbar,
+body[data-page-theme="light"][data-ui-style="astral"] .side-drawer,
+body[data-page-theme="light"][data-ui-style="astral"] .bottom-dock,
+body[data-page-theme="light"][data-ui-style="astral"] .editor-wrap,
+body[data-page-theme="light"][data-ui-style="astral"] .save-modal:not(#uiColorPanel),
+body[data-page-theme="light"][data-ui-style="astral"] .settings-section {
+  box-shadow: 0 8px 24px rgba(30, 36, 54, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+body[data-page-theme="light"][data-ui-style="monolith"] {
+  --bg-canvas: #f4f8fa;
+  --bg-surface: #ffffff;
+  --bg-elev: #eaf1f5;
+  --bg-tabbar: #eef4f7;
+  --bg-card: #ffffff;
+  --border: #c3d4df;
+  --text: #0f172a;
+  --text-dim: #52677a;
+  --cyan: #0d9488;
+  --accent-soft: rgba(13, 148, 136, 0.12);
+  --accent-border: #0d9488;
+  --brand-bg: #0d9488;
+  --btn-run-bg: #0f766e;
+  --neon-start: #0d9488;
+  --neon-mid: #0284c7;
+  --neon-end: #64748b;
+  --neon-glow: rgba(13, 148, 136, 0.18);
+  color-scheme: light;
+}
+
+body[data-page-theme="light"][data-ui-style="industrial"] {
+  --bg-canvas: #f5f5f1;
+  --bg-surface: #ffffff;
+  --bg-elev: #ecece6;
+  --bg-tabbar: #efefe9;
+  --bg-card: #ffffff;
+  --border: #cfd0c8;
+  --text: #18181b;
+  --text-dim: #57585f;
+  --cyan: #b45309;
+  --accent-soft: rgba(180, 83, 9, 0.13);
+  --accent-border: #ca8a04;
+  --brand-bg: #b45309;
+  --btn-run-bg: #b45309;
+  --neon-start: #ca8a04;
+  --neon-mid: #ea580c;
+  --neon-end: #65a30d;
+  --neon-glow: rgba(202, 138, 4, 0.2);
+  color-scheme: light;
+}
+
+body[data-ui-style="industrial"][data-page-theme="light"] .dock-tab.active,
+body[data-ui-style="industrial"][data-page-theme="light"] .dtab.active,
+body[data-ui-style="industrial"][data-page-theme="light"] .file-tab.active,
+body[data-ui-style="industrial"][data-page-theme="light"] .case-pill.active {
+  color: #ffffff;
+}
+
+body[data-page-theme="light"][data-ui-style="iris"] {
+  --bg-canvas: #faf7f4;
+  --bg-surface: #ffffff;
+  --bg-elev: #fff4ec;
+  --bg-tabbar: #f8f1eb;
+  --bg-card: #ffffff;
+  --border: #ecc7ad;
+  --text: #1c1410;
+  --text-dim: #7c5842;
+  --cyan: #ea580c;
+  --accent-soft: rgba(234, 88, 12, 0.13);
+  --accent-border: #ea580c;
+  --brand-bg: #ea580c;
+  --btn-run-bg: #ea580c;
+  --neon-start: #ea580c;
+  --neon-mid: #f97316;
+  --neon-end: #e11d48;
+  --neon-glow: rgba(234, 88, 12, 0.22);
+  --iris-glow: rgba(234, 88, 12, 0.35);
+  --iris-glow-deep: rgba(234, 88, 12, 0.16);
+  --iris-text-glow: none;
+  --iris-text-glow-strong: 0 0 8px rgba(234, 88, 12, 0.26);
+  color-scheme: light;
+}
+
+body[data-page-theme="light"][data-ui-style="iris"] .settings-section-title::before,
+body[data-page-theme="light"][data-ui-style="iris"] .io-label::before {
+  color: var(--cyan);
+  text-shadow: none;
+}
+
+body[data-page-theme="light"][data-ui-style="iris"] .overflow-count-badge {
+  background: var(--cyan);
+  color: #ffffff;
+  border-color: var(--cyan);
+}
+
+body[data-page-theme="light"][data-ui-style="iris"] .topbar,
+body[data-page-theme="light"][data-ui-style="iris"] .side-drawer,
+body[data-page-theme="light"][data-ui-style="iris"] .bottom-dock,
+body[data-page-theme="light"][data-ui-style="iris"] .editor-wrap,
+body[data-page-theme="light"][data-ui-style="iris"] .save-modal:not(#uiColorPanel),
+body[data-page-theme="light"][data-ui-style="iris"] .settings-section,
+body[data-page-theme="light"][data-ui-style="iris"] .overflow-popover {
+  box-shadow: 0 10px 28px rgba(28, 20, 16, 0.08), 0 0 14px rgba(234, 88, 12, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+body[data-page-theme="light"][data-ui-style="iris"] .btn-run,
+body[data-page-theme="light"][data-ui-style="iris"] .btn-submit {
+  color: #ffffff;
+  text-shadow: none;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.26);
+}
+
+body[data-page-theme="light"][data-ui-style="iris"] .badge,
+body[data-page-theme="light"][data-ui-style="iris"] .chip {
+  text-shadow: none;
+}
+
 
 /* Selected Code Drag-and-Drop */
 #codeEditor.cursor-grab-sel {
@@ -7401,8 +7543,8 @@ body[data-page-theme="neon"] .hist-compare-card {
           <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
             <div class="theme-row-head">
               <div class="setting-info">
-                <label class="setting-name" for="pageThemeSelect">テーマ（ダーク / ライト）</label>
-                <span class="setting-desc">ワンクリックで明暗切替（他のテーマは右のリストから選択）</span>
+                <label class="setting-name" for="pageThemeSelect">ベーステーマ（ダーク / ライト）</label>
+                <span class="setting-desc">明暗のベースを選択（UI スタイルを変えても現在のベースを維持します）</span>
               </div>
               <select id="pageThemeSelect" class="theme-more-select" aria-label="ページテーマ">
                 <option value="dark">ダーク（標準・黒 × 水翠色）</option>
@@ -7438,7 +7580,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
               <div class="setting-info">
                 <label class="setting-name" for="uiStyleSelect">UI スタイル（デザイン種類）</label>
-                <span class="setting-desc">パネル形状・質感・アクセント構成を切り替えます（各テーマ連動）</span>
+                <span class="setting-desc">パネル形状・質感・フォントを切替（ダーク／ライトのベースを維持したまま適用）</span>
               </div>
               <select id="uiStyleSelect" aria-label="UI スタイル" hidden aria-hidden="true" tabindex="-1">
                 <option value="default" selected>標準 (Default)</option>
@@ -18911,13 +19053,40 @@ int main() {
   let lastLightEditor = "light-plus";
   let lastDarkPageTheme = "dark";
 
+  // START BASE THEME HELPERS
+  const STYLE_DEFAULT_THEME = {
+    default: "dark",
+    astral: "astral",
+    monolith: "monolith",
+    industrial: "industrial",
+    iris: "iris"
+  };
+
+  function isLightBaseTheme(theme) {
+    return normalizePageTheme(theme) === "light";
+  }
+
+  function resolveThemeForUiStyleChange(nextStyle, currentPageTheme) {
+    if (isLightBaseTheme(currentPageTheme)) return "light";
+    return STYLE_DEFAULT_THEME[nextStyle] || "dark";
+  }
+
+  function resolveThemeForBaseCardClick(targetBase, currentUiStyle, currentPageTheme) {
+    if (targetBase === "light") return "light";
+    const styleTheme = STYLE_DEFAULT_THEME[currentUiStyle] || "dark";
+    if (isLightBaseTheme(currentPageTheme)) return styleTheme;
+    return normalizePageTheme(currentPageTheme) === "neon" ? styleTheme : normalizePageTheme(currentPageTheme);
+  }
+  // END BASE THEME HELPERS
+
   function applyPageTheme(theme, syncEditor = true) {
     const pt = normalizePageTheme(theme);
     if (pt !== "light") lastDarkPageTheme = pt;
     document.body.setAttribute("data-page-theme", pt);
     el.pageThemeSelect.value = pt;
+    const activeBase = pt === "light" ? "light" : "dark";
     document.querySelectorAll("[data-page-theme-card]").forEach(btn => {
-      const act = btn.dataset.pageThemeCard === pt;
+      const act = btn.dataset.pageThemeCard === activeBase;
       btn.classList.toggle("active", act);
       btn.setAttribute("aria-checked", act ? "true" : "false");
     });
@@ -18971,10 +19140,12 @@ int main() {
   el.pageThemeSelect.addEventListener("change", () => applyPageTheme(el.pageThemeSelect.value, true));
   document.querySelectorAll("[data-page-theme-card]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const next = btn.dataset.pageThemeCard;
-      applyPageTheme(next, true);
+      const targetBase = btn.dataset.pageThemeCard;
+      const curStyle = document.body.getAttribute("data-ui-style") || "default";
+      const nextTheme = resolveThemeForBaseCardClick(targetBase, curStyle, getCurrentPageTheme());
+      applyPageTheme(nextTheme, true);
       if (typeof showToast === "function") {
-        showToast(`テーマ: ${next === "light" ? "ライト" : "ダーク"}`, "info", 1600);
+        showToast(`ベーステーマ: ${targetBase === "light" ? "ライト" : "ダーク"}`, "info", 1600);
       }
     });
   });
@@ -21359,13 +21530,6 @@ int main() {
     industrial: "インダストリアル",
     iris: "アイリス"
   };
-  const STYLE_DEFAULT_THEME = {
-    default: "dark",
-    astral: "astral",
-    monolith: "monolith",
-    industrial: "industrial",
-    iris: "iris"
-  };
   const uiStyleSelect = document.getElementById("uiStyleSelect");
   const topbarUiStyleSelect = document.getElementById("topbarUiStyleSelect");
   function applyUiStyle(style, silent = false, applyDefaultTheme = !silent) {
@@ -21380,7 +21544,8 @@ int main() {
       btn.setAttribute("aria-checked", act ? "true" : "false");
     });
     if (applyDefaultTheme && typeof applyPageTheme === "function") {
-      applyPageTheme(STYLE_DEFAULT_THEME[next] || "dark", true);
+      const nextTheme = resolveThemeForUiStyleChange(next, getCurrentPageTheme());
+      applyPageTheme(nextTheme, true);
     }
     try { localStorage.setItem(UI_STYLE_KEY, next); } catch {}
     scheduleToolbarOverflowSync(true);
