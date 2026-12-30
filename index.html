@@ -14937,7 +14937,7 @@ template <class T> inline T from_k64(uint64_t k) noexcept {
 }
 
 template <class T>
-void radix_sort_32(T* __restrict data, std::size_t n, bool desc) {
+void radix_sort_32_lsd(T* __restrict data, std::size_t n, bool desc) {
     uint32_t c0[256] = {}, c1[256] = {}, c2[256] = {}, c3[256] = {};
     uint32_t* __restrict a = reinterpret_cast<uint32_t*>(data);
     uint32_t* __restrict b = static_cast<uint32_t*>(std::malloc(n * sizeof(uint32_t)));
@@ -14974,6 +14974,75 @@ void radix_sort_32(T* __restrict data, std::size_t n, bool desc) {
         uint32_t k = src[i];
         if (desc) k = ~k;
         data[i] = from_k32<T>(k);
+    }
+    std::free(b);
+}
+
+template <class T>
+void radix_sort_32(T* __restrict data, std::size_t n, bool desc) {
+    if (n < 65536) {
+        radix_sort_32_lsd(data, n, desc);
+        return;
+    }
+    uint32_t* __restrict a = reinterpret_cast<uint32_t*>(data);
+    uint32_t* __restrict b = static_cast<uint32_t*>(std::malloc(n * sizeof(uint32_t)));
+    if (!b) {
+        if (desc) std::sort(data, data + n, [](T x, T y){ return x > y; });
+        else std::sort(data, data + n, [](T x, T y){ return x < y; });
+        return;
+    }
+    uint32_t c3[256] = {};
+    for (std::size_t i = 0; i < n; ++i) {
+        uint32_t k = to_k32(data[i]);
+        if (desc) k = ~k;
+        c3[k >> 24]++;
+    }
+    uint32_t start[256], pos[256];
+    uint32_t sum = 0;
+    for (int i = 0; i < 256; ++i) {
+        start[i] = pos[i] = sum;
+        sum += c3[i];
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        uint32_t k = to_k32(data[i]);
+        if (desc) k = ~k;
+        b[pos[k >> 24]++] = k;
+    }
+    for (int bk = 0; bk < 256; ++bk) {
+        std::size_t m = c3[bk];
+        if (m == 0) continue;
+        std::size_t s = start[bk];
+        uint32_t* __restrict bs = b + s;
+        uint32_t* __restrict as = a + s;
+        if (m < 64) {
+            for (std::size_t i = 0; i < m; ++i) {
+                uint32_t k = bs[i];
+                if (desc) k = ~k;
+                data[s + i] = from_k32<T>(k);
+            }
+            if (desc) std::sort(data + s, data + s + m, [](T x, T y){ return x > y; });
+            else std::sort(data + s, data + s + m, [](T x, T y){ return x < y; });
+            continue;
+        }
+        uint32_t c0[256] = {}, c1[256] = {}, c2[256] = {};
+        for (std::size_t i = 0; i < m; ++i) {
+            uint32_t k = bs[i];
+            c0[k & 255u]++; c1[(k >> 8) & 255u]++; c2[(k >> 16) & 255u]++;
+        }
+        uint32_t s0 = 0, s1 = 0, s2 = 0;
+        for (int i = 0; i < 256; ++i) {
+            uint32_t t0 = c0[i]; c0[i] = s0; s0 += t0;
+            uint32_t t1 = c1[i]; c1[i] = s1; s1 += t1;
+            uint32_t t2 = c2[i]; c2[i] = s2; s2 += t2;
+        }
+        for (std::size_t i = 0; i < m; ++i) { uint32_t k = bs[i]; as[c0[k & 255u]++] = k; }
+        for (std::size_t i = 0; i < m; ++i) { uint32_t k = as[i]; bs[c1[(k >> 8) & 255u]++] = k; }
+        for (std::size_t i = 0; i < m; ++i) {
+            uint32_t k = bs[i];
+            uint32_t dst_idx = c2[(k >> 16) & 255u]++;
+            if (desc) k = ~k;
+            data[s + dst_idx] = from_k32<T>(k);
+        }
     }
     std::free(b);
 }
