@@ -6925,7 +6925,7 @@ body[data-page-theme="neon"] .hist-compare-card {
         <span class="ovf-slot-label">実行状態</span>
         <div class="sandbox-status" id="healthPill" title="コンパイル・実行エンジン状態">
           <span class="status-dot"></span>
-          <span id="healthText">Cloud GCC 14 (自動)</span>
+          <span id="healthText">Cloud GCC 15 (自動)</span>
         </div>
       </div>
 
@@ -6933,7 +6933,7 @@ body[data-page-theme="neon"] .hist-compare-card {
         <span class="ovf-slot-label">実行エンジン</span>
         <select id="engineSelect" class="lang-select" aria-label="実行エンジン" title="コンパイル・実行エンジンの切替">
           <option value="auto">自動 (高速GCC)</option>
-          <option value="cloud">クラウド (GCC 14)</option>
+          <option value="cloud">クラウド (GCC 15)</option>
           <option value="wasm">ブラウザ (Clang 21)</option>
         </select>
       </div>
@@ -7879,6 +7879,17 @@ body[data-page-theme="neon"] .hist-compare-card {
 
           <div class="setting-row">
             <div class="setting-info">
+              <label class="setting-name" for="turboOptToggle">⚡ 超高速最適化 (Turbo)</label>
+              <span class="setting-desc">GCC 15 / Clang 21 で -O3 -march=x86-64-v3 と Radix sort・高速 HashMap・HugePage を自動適用（Sanitizer 時・-O0 時は自動OFF）</span>
+            </div>
+            <label class="ui-switch">
+              <input type="checkbox" id="turboOptToggle" checked aria-label="超高速最適化 (Turbo)">
+              <span class="ui-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <label class="setting-name" for="epsSettingSelect">浮動小数点誤差許容</label>
               <span class="setting-desc">絶対誤差・相対誤差での AC 判定閾値</span>
             </div>
@@ -8719,8 +8730,11 @@ self.onmessage = async (e) => {
     const { jobId, code, lang } = msg;
     const dlocal = !!msg.dlocal;
     const sanitize = !!msg.sanitize;
-    const optFlag = ["-O0", "-O1", "-O2"].includes(msg.optFlag) ? msg.optFlag : "-O2";
-    const cacheKey = lang + "|" + optFlag + "|" + (dlocal ? 1 : 0) + "|" + (sanitize ? 1 : 0) + "|" + code;
+    const turboOpt = !!msg.turboOpt;
+    const optFlag = ["-O0", "-O1", "-O2", "-O3"].includes(msg.optFlag) ? msg.optFlag : "-O2";
+    const effectiveOpt = (turboOpt && !sanitize && (optFlag === "-O2" || optFlag === "-O3")) ? "-O3" : optFlag;
+    const compileSrc = (typeof msg.compiledSource === "string" && msg.compiledSource.length > 0) ? msg.compiledSource : code;
+    const cacheKey = lang + "|" + effectiveOpt + "|" + (dlocal ? 1 : 0) + "|" + (sanitize ? 1 : 0) + "|" + (turboOpt ? 1 : 0) + "|" + code;
     try {
       if (binaryCache.has(cacheKey)) {
         const cached = binaryCache.get(cacheKey);
@@ -8772,15 +8786,18 @@ self.onmessage = async (e) => {
       }
 
       const vfs = {
-        [srcName]: code,
+        [srcName]: compileSrc,
         bits: { "stdc++.h": BITS_STDCPP_H }
       };
       const args = [
-        stdFlag, optFlag, "-DONLINE_JUDGE",
+        stdFlag, effectiveOpt, "-DONLINE_JUDGE",
         "-ftemplate-depth=128", "-fmax-errors=20",
         "-Wall", "-fno-color-diagnostics",
         "-I."
       ];
+      if (turboOpt && !sanitize && (optFlag === "-O2" || optFlag === "-O3")) {
+        args.push("-msimd128", "-mbulk-memory", "-mnontrapping-fptoint", "-msign-ext");
+      }
       if (dlocal) args.push("-DLOCAL");
       if (sanitize) {
         args.push("-g", "-fsanitize=undefined", "-fsanitize-trap=undefined", "-fno-omit-frame-pointer");
@@ -10707,6 +10724,7 @@ int main() {
     optSelect: document.getElementById("optSelect"),
     dlocalToggleBtn: document.getElementById("dlocalToggleBtn"),
     sanitizeToggleBtn: document.getElementById("sanitizeToggleBtn"),
+    turboOptToggle: document.getElementById("turboOptToggle"),
     timeLimitInput: document.getElementById("timeLimitInput"),
     memLimitInput: document.getElementById("memLimitInput"),
     runCustomBtn: document.getElementById("runCustomBtn"),
@@ -10931,6 +10949,7 @@ int main() {
 
   const OPT_STORAGE_KEY = "kcompiler_opt_level";
   const ENGINE_STORAGE_KEY = "kcompiler_engine";
+  const TURBO_OPT_STORAGE_KEY = "kcompiler_turbo_opt_v1";
   const FILENAME_STORAGE_KEY = "kcompiler_filename";
   const ZOOM_STORAGE_KEY = "kcompiler_page_zoom";
   const AUTOSUGGEST_STORAGE_KEY = "kcompiler_auto_suggest";
@@ -10957,6 +10976,8 @@ int main() {
   const auditLogs = [];
   let isRunning = false;
   let cloudReachable = false;
+  let cloudOffline = false;
+  let turboOptEnabled = true;
   let currentFilename = "main.cpp";
   let pageZoom = 1;
   let autoSuggestEnabled = true;
@@ -11401,9 +11422,9 @@ int main() {
     if (val === "wasm") {
       updateEngineStatusPill(compilerToolchainReady ? "Clang 21 WASM 準備完了" : "Clang 21 WASM 読込中...", !compilerToolchainReady);
     } else if (val === "cloud") {
-      updateEngineStatusPill("Cloud GCC 14 (ネイティブ)", false);
+      updateEngineStatusPill("Cloud GCC 15 (ネイティブ)", false);
     } else {
-      updateEngineStatusPill(cloudReachable ? "Cloud GCC 14 (オンライン)" : "Cloud GCC 14 (自動)", false);
+      updateEngineStatusPill(cloudReachable ? "Cloud GCC 15 (オンライン)" : "Cloud GCC 15 (自動)", false);
     }
   }
 
@@ -14832,13 +14853,593 @@ int main() {
   // =========================================================================
   // 4e. Cloud & WASM Execution Helpers
   // =========================================================================
+  // START TURBO CXX HELPERS
+  const KCOMP_TURBO_PRELUDE = String.raw`// KCompiler Turbo Prelude
+#if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <initializer_list>
+#include <iterator>
+#include <new>
+#include <type_traits>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && !defined(__KCOMP_NO_HUGE_NEW__)
+#include <sys/mman.h>
+inline void* __kcomp_alloc_huge(std::size_t sz) {
+    if (__builtin_expect(sz >= (2u << 20), 0)) {
+        void* p = nullptr;
+        std::size_t aligned = (sz + (2u << 20) - 1) & ~((std::size_t)(2u << 20) - 1);
+        if (posix_memalign(&p, 2u << 20, aligned) == 0 && p) {
+            madvise(p, aligned, MADV_HUGEPAGE);
+            return p;
+        }
+    }
+    void* p = std::malloc(sz ? sz : 1);
+    if (!p) throw std::bad_alloc();
+    return p;
+}
+void* operator new(std::size_t sz) { return __kcomp_alloc_huge(sz); }
+void* operator new[](std::size_t sz) { return __kcomp_alloc_huge(sz); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+#endif
+
+namespace __kcomp_fast {
+
+template <class T> inline uint32_t to_k32(T v) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        uint32_t u; std::memcpy(&u, &v, 4);
+        return u ^ (-static_cast<uint32_t>(u >> 31) | 0x80000000u);
+    } else if constexpr (std::is_signed_v<T>) {
+        return static_cast<uint32_t>(v) ^ 0x80000000u;
+    } else {
+        return static_cast<uint32_t>(v);
+    }
+}
+template <class T> inline T from_k32(uint32_t k) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        uint32_t u = k ^ (((k >> 31) - 1u) | 0x80000000u);
+        T f; std::memcpy(&f, &u, 4); return f;
+    } else if constexpr (std::is_signed_v<T>) {
+        return static_cast<T>(k ^ 0x80000000u);
+    } else {
+        return static_cast<T>(k);
+    }
+}
+
+template <class T> inline uint64_t to_k64(T v) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        uint64_t u; std::memcpy(&u, &v, 8);
+        return u ^ (-static_cast<uint64_t>(u >> 63) | 0x8000000000000000ULL);
+    } else if constexpr (std::is_signed_v<T>) {
+        return static_cast<uint64_t>(v) ^ 0x8000000000000000ULL;
+    } else {
+        return static_cast<uint64_t>(v);
+    }
+}
+template <class T> inline T from_k64(uint64_t k) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        uint64_t u = k ^ (((k >> 63) - 1ULL) | 0x8000000000000000ULL);
+        T d; std::memcpy(&d, &u, 8); return d;
+    } else if constexpr (std::is_signed_v<T>) {
+        return static_cast<T>(k ^ 0x8000000000000000ULL);
+    } else {
+        return static_cast<T>(k);
+    }
+}
+
+template <class T>
+void radix_sort_32(T* __restrict data, std::size_t n, bool desc) {
+    uint32_t c0[256] = {}, c1[256] = {}, c2[256] = {}, c3[256] = {};
+    uint32_t* __restrict a = reinterpret_cast<uint32_t*>(data);
+    uint32_t* __restrict b = static_cast<uint32_t*>(std::malloc(n * sizeof(uint32_t)));
+    if (!b) {
+        if (desc) std::sort(data, data + n, [](T x, T y){ return x > y; });
+        else std::sort(data, data + n, [](T x, T y){ return x < y; });
+        return;
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        uint32_t k = to_k32(data[i]);
+        if (desc) k = ~k;
+        a[i] = k;
+        c0[k & 255u]++; c1[(k >> 8) & 255u]++; c2[(k >> 16) & 255u]++; c3[k >> 24]++;
+    }
+    uint32_t* cnts[4] = {c0, c1, c2, c3};
+    uint32_t* src = a; uint32_t* dst = b;
+    for (int p = 0; p < 4; ++p) {
+        uint32_t* __restrict c = cnts[p];
+        bool skip = false;
+        uint32_t sum = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (c[i] == n) { skip = true; break; }
+            uint32_t t = c[i]; c[i] = sum; sum += t;
+        }
+        if (skip) continue;
+        int sh = p * 8;
+        for (std::size_t i = 0; i < n; ++i) {
+            uint32_t k = src[i];
+            dst[c[(k >> sh) & 255u]++] = k;
+        }
+        std::swap(src, dst);
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        uint32_t k = src[i];
+        if (desc) k = ~k;
+        data[i] = from_k32<T>(k);
+    }
+    std::free(b);
+}
+
+template <class T>
+void radix_sort_64(T* __restrict data, std::size_t n, bool desc) {
+    uint32_t cnt[8][256] = {};
+    uint64_t* __restrict a = reinterpret_cast<uint64_t*>(data);
+    uint64_t* __restrict b = static_cast<uint64_t*>(std::malloc(n * sizeof(uint64_t)));
+    if (!b) {
+        if (desc) std::sort(data, data + n, [](T x, T y){ return x > y; });
+        else std::sort(data, data + n, [](T x, T y){ return x < y; });
+        return;
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        uint64_t k = to_k64(data[i]);
+        if (desc) k = ~k;
+        a[i] = k;
+        for (int p = 0; p < 8; ++p) cnt[p][(k >> (p * 8)) & 255u]++;
+    }
+    uint64_t* src = a; uint64_t* dst = b;
+    for (int p = 0; p < 8; ++p) {
+        uint32_t* __restrict c = cnt[p];
+        bool skip = false;
+        uint32_t sum = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (c[i] == n) { skip = true; break; }
+            uint32_t t = c[i]; c[i] = sum; sum += t;
+        }
+        if (skip) continue;
+        int sh = p * 8;
+        for (std::size_t i = 0; i < n; ++i) {
+            uint64_t k = src[i];
+            dst[c[(k >> sh) & 255u]++] = k;
+        }
+        std::swap(src, dst);
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        uint64_t k = src[i];
+        if (desc) k = ~k;
+        data[i] = from_k64<T>(k);
+    }
+    std::free(b);
+}
+
+template <class T>
+inline void sort_ptr(T* first, T* last, bool desc) {
+    if (first >= last) return;
+    std::size_t n = static_cast<std::size_t>(last - first);
+    if (n < 256) {
+        if (desc) std::sort(first, last, [](T x, T y){ return x > y; });
+        else std::sort(first, last, [](T x, T y){ return x < y; });
+        return;
+    }
+    if constexpr (sizeof(T) == 4) radix_sort_32(first, n, desc);
+    else if constexpr (sizeof(T) == 8) radix_sort_64(first, n, desc);
+    else {
+        if (desc) std::sort(first, last, [](T x, T y){ return x > y; });
+        else std::sort(first, last, [](T x, T y){ return x < y; });
+    }
+}
+
+template <class K, class V, class H = std::hash<K>, class Eq = std::equal_to<K>,
+          class Alloc = std::allocator<std::pair<const K, V>>, class Enable = void>
+class fast_unordered_map : public std::unordered_map<K, V, H, Eq, Alloc> {
+    using Base = std::unordered_map<K, V, H, Eq, Alloc>;
+public:
+    using Base::Base;
+};
+
+template <class K, class V>
+class fast_unordered_map<K, V, std::hash<K>, std::equal_to<K>, std::allocator<std::pair<const K, V>>,
+    std::enable_if_t<std::is_integral_v<K> && std::is_trivially_copyable_v<V> && std::is_default_constructible_v<V>>> {
+public:
+    using key_type = K;
+    using mapped_type = V;
+    using value_type = std::pair<const K, V>;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
+    using hasher = std::hash<K>;
+    using key_equal = std::equal_to<K>;
+    using allocator_type = std::allocator<value_type>;
+
+private:
+    struct Entry { K k; V v; };
+    Entry* data_ = nullptr;
+    uint8_t* state_ = nullptr;
+    std::size_t cap_ = 0, mask_ = 0, sz_ = 0, used_ = 0;
+
+    static inline std::size_t hash_key(K k) noexcept {
+        uint64_t u = static_cast<uint64_t>(k);
+        return static_cast<std::size_t>(u ^ (u >> 17) ^ (u >> 34));
+    }
+
+    void rehash_impl(std::size_t nc) {
+        std::size_t c = 64;
+        while (c < nc) c <<= 1;
+        Entry* nd = static_cast<Entry*>(std::malloc(c * sizeof(Entry)));
+        uint8_t* ns = static_cast<uint8_t*>(std::calloc(c, 1));
+        if (!nd || !ns) { std::free(nd); std::free(ns); std::abort(); }
+        std::size_t nm = c - 1;
+        if (data_) {
+            for (std::size_t i = 0; i < cap_; ++i) {
+                if (state_[i] == 1) {
+                    std::size_t idx = hash_key(data_[i].k) & nm;
+                    while (ns[idx] == 1) idx = (idx + 1) & nm;
+                    ns[idx] = 1;
+                    nd[idx] = data_[i];
+                }
+            }
+            std::free(data_); std::free(state_);
+        }
+        data_ = nd; state_ = ns; cap_ = c; mask_ = nm; used_ = sz_;
+    }
+
+    inline void ensure_cap() {
+        if (__builtin_expect((used_ + 1) * 4 >= cap_ * 3, 0)) {
+            rehash_impl(cap_ ? (sz_ * 2 >= cap_ ? cap_ * 2 : cap_) : 64);
+        }
+    }
+
+public:
+    struct iterator {
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = std::pair<const K, V>;
+        using difference_type = std::ptrdiff_t;
+        using pointer = value_type*;
+        using reference = value_type&;
+        Entry* p = nullptr;
+        uint8_t* st = nullptr;
+        Entry* end_p = nullptr;
+        void skip() { while (p < end_p && *st != 1) { ++p; ++st; } }
+        reference operator*() const { return *reinterpret_cast<pointer>(p); }
+        pointer operator->() const { return reinterpret_cast<pointer>(p); }
+        iterator& operator++() { ++p; ++st; skip(); return *this; }
+        iterator operator++(int) { auto t = *this; ++(*this); return t; }
+        bool operator==(const iterator& o) const { return p == o.p; }
+        bool operator!=(const iterator& o) const { return p != o.p; }
+    };
+    using const_iterator = iterator;
+
+    fast_unordered_map() = default;
+    explicit fast_unordered_map(std::size_t n) { reserve(n); }
+    fast_unordered_map(std::initializer_list<value_type> il) { reserve(il.size()); for (const auto& x : il) (*this)[x.first] = x.second; }
+    fast_unordered_map(const fast_unordered_map& o) {
+        if (o.cap_) {
+            data_ = static_cast<Entry*>(std::malloc(o.cap_ * sizeof(Entry)));
+            state_ = static_cast<uint8_t*>(std::malloc(o.cap_));
+            std::memcpy(data_, o.data_, o.cap_ * sizeof(Entry));
+            std::memcpy(state_, o.state_, o.cap_);
+            cap_ = o.cap_; mask_ = o.mask_; sz_ = o.sz_; used_ = o.used_;
+        }
+    }
+    fast_unordered_map(fast_unordered_map&& o) noexcept : data_(o.data_), state_(o.state_), cap_(o.cap_), mask_(o.mask_), sz_(o.sz_), used_(o.used_) {
+        o.data_ = nullptr; o.state_ = nullptr; o.cap_ = o.mask_ = o.sz_ = o.used_ = 0;
+    }
+    fast_unordered_map& operator=(const fast_unordered_map& o) {
+        if (this != &o) { fast_unordered_map tmp(o); *this = std::move(tmp); }
+        return *this;
+    }
+    fast_unordered_map& operator=(fast_unordered_map&& o) noexcept {
+        if (this != &o) {
+            std::free(data_); std::free(state_);
+            data_ = o.data_; state_ = o.state_; cap_ = o.cap_; mask_ = o.mask_; sz_ = o.sz_; used_ = o.used_;
+            o.data_ = nullptr; o.state_ = nullptr; o.cap_ = o.mask_ = o.sz_ = o.used_ = 0;
+        }
+        return *this;
+    }
+    ~fast_unordered_map() { std::free(data_); std::free(state_); }
+
+    void reserve(std::size_t n) { std::size_t need = (n * 4 + 2) / 3 + 1; if (need > cap_) rehash_impl(need); }
+    void rehash(std::size_t n) { if (n > cap_) rehash_impl(n); }
+    std::size_t size() const noexcept { return sz_; }
+    bool empty() const noexcept { return sz_ == 0; }
+    std::size_t bucket_count() const noexcept { return cap_; }
+    float max_load_factor() const noexcept { return 0.75f; }
+    void max_load_factor(float) noexcept {}
+    void clear() noexcept { if (state_) std::memset(state_, 0, cap_); sz_ = used_ = 0; }
+    void swap(fast_unordered_map& o) noexcept {
+        std::swap(data_, o.data_); std::swap(state_, o.state_);
+        std::swap(cap_, o.cap_); std::swap(mask_, o.mask_); std::swap(sz_, o.sz_); std::swap(used_, o.used_);
+    }
+
+    iterator begin() { iterator it{data_, state_, data_ + cap_}; it.skip(); return it; }
+    iterator end() { return iterator{data_ + cap_, state_ + cap_, data_ + cap_}; }
+    const_iterator begin() const { iterator it{data_, state_, data_ + cap_}; it.skip(); return it; }
+    const_iterator end() const { return iterator{data_ + cap_, state_ + cap_, data_ + cap_}; }
+    const_iterator cbegin() const { return begin(); }
+    const_iterator cend() const { return end(); }
+
+    inline V& operator[](const K& k) {
+        ensure_cap();
+        std::size_t idx = hash_key(k) & mask_;
+        std::size_t first_tomb = static_cast<std::size_t>(-1);
+        while (true) {
+            uint8_t s = state_[idx];
+            if (s == 0) {
+                std::size_t dst = (first_tomb != static_cast<std::size_t>(-1)) ? first_tomb : idx;
+                if (first_tomb == static_cast<std::size_t>(-1)) ++used_;
+                state_[dst] = 1;
+                data_[dst] = {k, V{}};
+                ++sz_;
+                return data_[dst].v;
+            }
+            if (s == 1) { if (data_[idx].k == k) return data_[idx].v; }
+            else if (first_tomb == static_cast<std::size_t>(-1)) first_tomb = idx;
+            idx = (idx + 1) & mask_;
+        }
+    }
+
+    inline iterator find(const K& k) {
+        if (!cap_) return end();
+        std::size_t idx = hash_key(k) & mask_;
+        while (true) {
+            uint8_t s = state_[idx];
+            if (s == 0) return end();
+            if (s == 1 && data_[idx].k == k) return iterator{data_ + idx, state_ + idx, data_ + cap_};
+            idx = (idx + 1) & mask_;
+        }
+    }
+    inline const_iterator find(const K& k) const { return const_cast<fast_unordered_map*>(this)->find(k); }
+    inline std::size_t count(const K& k) const { return find(k) != end() ? 1 : 0; }
+    inline bool contains(const K& k) const { return find(k) != end(); }
+    inline V& at(const K& k) { auto it = find(k); if (it == end()) std::abort(); return it->second; }
+    inline const V& at(const K& k) const { auto it = find(k); if (it == end()) std::abort(); return it->second; }
+
+    std::pair<iterator, bool> insert(const value_type& kv) {
+        ensure_cap();
+        std::size_t idx = hash_key(kv.first) & mask_;
+        std::size_t first_tomb = static_cast<std::size_t>(-1);
+        while (true) {
+            uint8_t s = state_[idx];
+            if (s == 0) {
+                std::size_t dst = (first_tomb != static_cast<std::size_t>(-1)) ? first_tomb : idx;
+                if (first_tomb == static_cast<std::size_t>(-1)) ++used_;
+                state_[dst] = 1;
+                data_[dst] = {kv.first, kv.second};
+                ++sz_;
+                return {iterator{data_ + dst, state_ + dst, data_ + cap_}, true};
+            }
+            if (s == 1 && data_[idx].k == kv.first) return {iterator{data_ + idx, state_ + idx, data_ + cap_}, false};
+            if (s == 2 && first_tomb == static_cast<std::size_t>(-1)) first_tomb = idx;
+            idx = (idx + 1) & mask_;
+        }
+    }
+    template <class... Args>
+    std::pair<iterator, bool> emplace(Args&&... args) {
+        value_type kv(std::forward<Args>(args)...);
+        return insert(kv);
+    }
+    template <class... Args>
+    std::pair<iterator, bool> try_emplace(const K& k, Args&&... args) {
+        auto it = find(k);
+        if (it != end()) return {it, false};
+        return insert(value_type(k, V(std::forward<Args>(args)...)));
+    }
+    std::size_t erase(const K& k) {
+        auto it = find(k);
+        if (it == end()) return 0;
+        *it.st = 2; --sz_;
+        return 1;
+    }
+    iterator erase(iterator it) {
+        if (it == end()) return it;
+        *it.st = 2; --sz_;
+        ++it;
+        return it;
+    }
+};
+
+} // namespace __kcomp_fast
+
+#ifdef _LIBCPP_BEGIN_NAMESPACE_STD
+_LIBCPP_BEGIN_NAMESPACE_STD
+#else
+namespace std {
+#endif
+
+#define __KCOMP_DEF_SORT_PTR(T) \
+  inline void sort(T* first, T* last) { __kcomp_fast::sort_ptr(first, last, false); } \
+  inline void sort(T* first, T* last, std::less<T>) { __kcomp_fast::sort_ptr(first, last, false); } \
+  inline void sort(T* first, T* last, std::less<void>) { __kcomp_fast::sort_ptr(first, last, false); } \
+  inline void sort(T* first, T* last, std::greater<T>) { __kcomp_fast::sort_ptr(first, last, true); } \
+  inline void sort(T* first, T* last, std::greater<void>) { __kcomp_fast::sort_ptr(first, last, true); }
+
+#define __KCOMP_DEF_SORT_VEC(T) \
+  inline void sort(std::vector<T>::iterator first, std::vector<T>::iterator last) { if (first < last) __kcomp_fast::sort_ptr(&(*first), &(*first) + (last - first), false); } \
+  inline void sort(std::vector<T>::iterator first, std::vector<T>::iterator last, std::less<T>) { if (first < last) __kcomp_fast::sort_ptr(&(*first), &(*first) + (last - first), false); } \
+  inline void sort(std::vector<T>::iterator first, std::vector<T>::iterator last, std::less<void>) { if (first < last) __kcomp_fast::sort_ptr(&(*first), &(*first) + (last - first), false); } \
+  inline void sort(std::vector<T>::iterator first, std::vector<T>::iterator last, std::greater<T>) { if (first < last) __kcomp_fast::sort_ptr(&(*first), &(*first) + (last - first), true); } \
+  inline void sort(std::vector<T>::iterator first, std::vector<T>::iterator last, std::greater<void>) { if (first < last) __kcomp_fast::sort_ptr(&(*first), &(*first) + (last - first), true); }
+
+__KCOMP_DEF_SORT_PTR(int)
+__KCOMP_DEF_SORT_PTR(unsigned int)
+__KCOMP_DEF_SORT_PTR(long)
+__KCOMP_DEF_SORT_PTR(unsigned long)
+__KCOMP_DEF_SORT_PTR(long long)
+__KCOMP_DEF_SORT_PTR(unsigned long long)
+__KCOMP_DEF_SORT_PTR(float)
+__KCOMP_DEF_SORT_PTR(double)
+
+__KCOMP_DEF_SORT_VEC(int)
+__KCOMP_DEF_SORT_VEC(unsigned int)
+__KCOMP_DEF_SORT_VEC(long)
+__KCOMP_DEF_SORT_VEC(unsigned long)
+__KCOMP_DEF_SORT_VEC(long long)
+__KCOMP_DEF_SORT_VEC(unsigned long long)
+__KCOMP_DEF_SORT_VEC(float)
+__KCOMP_DEF_SORT_VEC(double)
+
+#undef __KCOMP_DEF_SORT_PTR
+#undef __KCOMP_DEF_SORT_VEC
+
+#ifdef _LIBCPP_END_NAMESPACE_STD
+_LIBCPP_END_NAMESPACE_STD
+#else
+}
+#endif
+#endif`;
+
+  function isTurboEligible(lang, optFlag, sanitize, turboEnabled) {
+    return Boolean(turboEnabled && !sanitize && lang !== "c17" && lang !== "html" && (optFlag === "-O2" || optFlag === "-O3"));
+  }
+
+  function rewriteTurboUnorderedMap(code) {
+    const src = String(code ?? "");
+    if (/\b(?:class|struct|using)\s+unordered_map\b/.test(src)) return src;
+    let out = "";
+    const n = src.length;
+    let i = 0;
+    let atLineStart = true;
+    const isIdent = (ch) => /[A-Za-z0-9_]/.test(ch);
+
+    while (i < n) {
+      const ch = src[i];
+      const next = i + 1 < n ? src[i + 1] : "";
+
+      if (atLineStart && ch === "#") {
+        let j = i + 1;
+        while (j < n && (src[j] === " " || src[j] === "\t")) j++;
+        if (src.startsWith("include", j) && !isIdent(src[j + 7] || "")) {
+          let end = src.indexOf("\n", i);
+          if (end === -1) end = n;
+          out += src.slice(i, end);
+          i = end;
+          continue;
+        }
+      }
+
+      if (ch === "/" && next === "/") {
+        let end = src.indexOf("\n", i);
+        if (end === -1) end = n;
+        out += src.slice(i, end);
+        i = end;
+        continue;
+      }
+
+      if (ch === "/" && next === "*") {
+        let end = src.indexOf("*/", i + 2);
+        end = end === -1 ? n : end + 2;
+        const seg = src.slice(i, end);
+        out += seg;
+        atLineStart = seg.endsWith("\n");
+        i = end;
+        continue;
+      }
+
+      if (ch === "R" && next === '"' && (i === 0 || !isIdent(src[i - 1]))) {
+        const paren = src.indexOf("(", i + 2);
+        if (paren !== -1 && paren - (i + 2) <= 16) {
+          const delim = src.slice(i + 2, paren);
+          const closeSeq = ")" + delim + '"';
+          const endIdx = src.indexOf(closeSeq, paren + 1);
+          const end = endIdx === -1 ? n : endIdx + closeSeq.length;
+          const seg = src.slice(i, end);
+          out += seg;
+          atLineStart = false;
+          i = end;
+          continue;
+        }
+      }
+
+      if (ch === '"') {
+        let j = i + 1;
+        while (j < n) {
+          if (src[j] === "\\") { j += 2; continue; }
+          if (src[j] === '"') { j++; break; }
+          j++;
+        }
+        out += src.slice(i, j);
+        atLineStart = false;
+        i = j;
+        continue;
+      }
+
+      if (ch === "'") {
+        let j = i + 1;
+        while (j < n) {
+          if (src[j] === "\\") { j += 2; continue; }
+          if (src[j] === "'") { j++; break; }
+          j++;
+        }
+        out += src.slice(i, j);
+        atLineStart = false;
+        i = j;
+        continue;
+      }
+
+      if (ch === "s" && src.startsWith("std::unordered_map", i)) {
+        const prev = i > 0 ? src[i - 1] : "";
+        if (!isIdent(prev) && prev !== "." && prev !== ">" && prev !== ":") {
+          let after = i + 18;
+          while (after < n && (src[after] === " " || src[after] === "\t" || src[after] === "\r" || src[after] === "\n")) after++;
+          if (src[after] === "<") {
+            out += "__kcomp_fast::fast_unordered_map";
+            i += 18;
+            atLineStart = false;
+            continue;
+          }
+        }
+      } else if (ch === "u" && src.startsWith("unordered_map", i)) {
+        const prev = i > 0 ? src[i - 1] : "";
+        if (!isIdent(prev) && prev !== "." && prev !== ">" && prev !== ":") {
+          let after = i + 13;
+          while (after < n && (src[after] === " " || src[after] === "\t" || src[after] === "\r" || src[after] === "\n")) after++;
+          if (src[after] === "<") {
+            out += "__kcomp_fast::fast_unordered_map";
+            i += 13;
+            atLineStart = false;
+            continue;
+          }
+        }
+      }
+
+      out += ch;
+      if (ch === "\n") atLineStart = true;
+      else if (ch !== " " && ch !== "\t" && ch !== "\r") atLineStart = false;
+      i++;
+    }
+    return out;
+  }
+
+  function prepareTurboCxxSource(code, lang, optFlag, sanitize, turboEnabled) {
+    const raw = String(code ?? "");
+    if (!isTurboEligible(lang, optFlag, sanitize, turboEnabled)) {
+      return { source: raw, applied: false };
+    }
+    if (/\b__KCOMP_NO_TURBO__\b/.test(raw)) {
+      return { source: raw, applied: false };
+    }
+    const noHuge = /\boperator\s+(?:new|delete)\b/.test(raw) ? "#define __KCOMP_NO_HUGE_NEW__\n" : "";
+    const rewritten = rewriteTurboUnorderedMap(raw);
+    return {
+      source: noHuge + KCOMP_TURBO_PRELUDE + '\n#line 1 "main.cpp"\n' + rewritten,
+      applied: true
+    };
+  }
+  // END TURBO CXX HELPERS
+
   const GODBOLT_COMPILERS = {
-    "gnu++20": ["g142", "g132"],
-    "gnu++23": ["g142", "g132"],
-    "cpp20": ["g142", "g132"],
-    "cpp23": ["g142", "g132"],
-    "cpp17": ["g142", "g132"],
-    "c17": ["cg142", "cg132"]
+    "gnu++20": ["g152", "g142", "g132"],
+    "gnu++23": ["g152", "g142", "g132"],
+    "cpp20": ["g152", "g142", "g132"],
+    "cpp23": ["g152", "g142", "g132"],
+    "cpp17": ["g152", "g142", "g132"],
+    "c17": ["cg152", "cg142", "cg132"]
   };
 
   function stripAnsi(str) {
@@ -14850,7 +15451,7 @@ int main() {
     return stripAnsi(arr.map(item => (item && typeof item.text === "string" ? item.text : "")).join("\n"));
   }
 
-  function buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal = dlocalEnabled, sanitize = sanitizeEnabled) {
+  function buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, turboEnabled = turboOptEnabled) {
     const isC = lang === "c17";
     const stdMap = {
       "c17": "-std=c17",
@@ -14862,18 +15463,22 @@ int main() {
     };
     const stdFlag = stdMap[lang] || "-std=gnu++20";
     const safeOpt = ["-O0", "-O1", "-O2", "-O3"].includes(optFlag) ? optFlag : "-O2";
+    const turbo = prepareTurboCxxSource(code, lang, safeOpt, sanitize, turboEnabled);
+    const useTurboFlags = Boolean(turboEnabled && !sanitize && (safeOpt === "-O2" || safeOpt === "-O3"));
+    const effectiveOpt = (turbo.applied || (useTurboFlags && isC)) ? "-O3" : safeOpt;
     const extraFlags = [
       stdFlag,
-      safeOpt,
+      effectiveOpt,
       "-Wall",
       "-fdiagnostics-color=never",
       "-DONLINE_JUDGE"
     ];
+    if (useTurboFlags) extraFlags.push("-march=x86-64-v3", "-funroll-loops");
     if (dlocal) extraFlags.push("-DLOCAL");
     if (sanitize) extraFlags.push("-g", "-fsanitize=address,undefined", "-fno-omit-frame-pointer");
     if (isC) extraFlags.push("-lm");
     return {
-      source: code,
+      source: turbo.source,
       options: {
         userArguments: extraFlags.join(" "),
         compilerOptions: { executorRequest: true },
@@ -14935,12 +15540,12 @@ int main() {
     };
   }
 
-  function makeCompileKey(code, lang, optFlag, dlocal, sanitize) {
-    return `${lang}|${optFlag}|${dlocal ? 1 : 0}|${sanitize ? 1 : 0}|${fastHashHex(code)}|${code.length}`;
+  function makeCompileKey(code, lang, optFlag, dlocal, sanitize, turbo = turboOptEnabled) {
+    return `${lang}|${optFlag}|${dlocal ? 1 : 0}|${sanitize ? 1 : 0}|${turbo ? 1 : 0}|${fastHashHex(code)}|${code.length}`;
   }
 
-  function makeWasmKey(code, lang, optFlag, dlocal, sanitize) {
-    return `wasm|${lang}|${optFlag}|${dlocal ? 1 : 0}|${sanitize ? 1 : 0}|${fastHashHex(code)}|${code.length}`;
+  function makeWasmKey(code, lang, optFlag, dlocal, sanitize, turbo = turboOptEnabled) {
+    return `wasm|${lang}|${optFlag}|${dlocal ? 1 : 0}|${sanitize ? 1 : 0}|${turbo ? 1 : 0}|${fastHashHex(code)}|${code.length}`;
   }
 
   function lruSet(map, key, value, maxSize) {
@@ -14981,7 +15586,7 @@ int main() {
   }
 
   async function executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, extSignal = null) {
-    const compilers = GODBOLT_COMPILERS[lang] || ["g142", "g132"];
+    const compilers = GODBOLT_COMPILERS[lang] || ["g152", "g142", "g132"];
     const payload = buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal, sanitize);
     const timeoutMs = Math.min(35000, Math.max(12000, timeLimitMs + 10000));
 
@@ -15014,6 +15619,7 @@ int main() {
         const json = await res.json();
         const wallMs = Math.max(1, Math.round(performance.now() - t0));
         cloudReachable = true;
+        cloudOffline = false;
         return {
           ok: true,
           compilerId: compId,
@@ -15023,6 +15629,7 @@ int main() {
         if (err && err.name === "AbortError") {
           return { ok: false, aborted: true, error: extSignal && extSignal.aborted ? "aborted" : "timeout" };
         }
+        cloudOffline = true;
         return { ok: false, networkError: true, error: err && err.message ? err.message : String(err) };
       } finally {
         clearTimeout(timer);
@@ -15180,7 +15787,7 @@ int main() {
         }
       }
 
-      if (compilerToolchainReady && !sanitize && (engine === "wasm" || engine === "auto")) {
+      if (compilerToolchainReady && !sanitize && (engine === "wasm" || (engine === "auto" && cloudOffline))) {
         const wasmKey = makeWasmKey(code, lang, optFlag, dlocal, sanitize);
         if (!wasmModuleReadyKeys.has(wasmKey) && wasmKey !== lastBgWasmKey) {
           clearTimeout(prewarmWasmTimer);
@@ -15243,9 +15850,20 @@ int main() {
         reject(new Error(err.message || "Compiler Worker Error"));
       };
 
+      const turbo = prepareTurboCxxSource(code, lang, optFlag, sanitize, turboOptEnabled);
       cw.addEventListener("message", onMsg);
       cw.addEventListener("error", onErr);
-      cw.postMessage({ type: "compile", jobId, code, lang, optFlag, dlocal, sanitize });
+      cw.postMessage({
+        type: "compile",
+        jobId,
+        code,
+        compiledSource: turbo.applied ? turbo.source : code,
+        turboOpt: !!turboOptEnabled,
+        lang,
+        optFlag,
+        dlocal,
+        sanitize
+      });
     });
   }
 
@@ -15456,7 +16074,7 @@ int main() {
     };
 
     const assembleCloudResult = (cloudArr) => {
-      let engineLabel = "Cloud GCC 14";
+      let engineLabel = "Cloud GCC 15";
       let compileTimeMs = 0;
       let compilerOutput = "";
       let passed = 0;
@@ -15485,7 +16103,7 @@ int main() {
           }
           return { failed: true, firstCloud: cloud, results };
         }
-        engineLabel = cloud.compilerId.includes("132") ? "Cloud GCC 13" : "Cloud GCC 14";
+        engineLabel = cloud.compilerId.includes("152") ? "Cloud GCC 15" : (cloud.compilerId.includes("132") ? "Cloud GCC 13" : "Cloud GCC 14");
         const p = cloud.parsed;
         compileTimeMs = Math.max(compileTimeMs, p.compileTimeMs);
         if (!compilerOutput && p.compilerOutput) compilerOutput = p.compilerOutput;
@@ -15583,7 +16201,7 @@ int main() {
             job_id: jobId, code_hash: codeHash, lang,
             verdict: "CE",
             compile_time_ms: cachedDiag.parsed.compileTimeMs,
-            compile_mode: "Cloud GCC 14 Cache",
+            compile_mode: "Cloud GCC 15 Cache",
             compiler_output: cachedDiag.parsed.compilerOutput,
             wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
             message: cachedDiag.parsed.timedOut ? "クラウドコンパイルがタイムアウトしました。" : "コンパイルエラーが発生しました。",
@@ -15609,7 +16227,7 @@ int main() {
       }
 
       // Fast Path B: Pre-compiled WASM Module Hit in Runner Worker (~2-8 ms)
-      if ((engine === "wasm" || (engine === "auto" && !sanitize)) && wasmModuleReadyKeys.has(wasmKey)) {
+      if ((engine === "wasm" || (engine === "auto" && !sanitize && cloudReachable === false)) && wasmModuleReadyKeys.has(wasmKey)) {
         const fakeCompileRes = { compileOk: true, fallback: false, fromCache: true, compileTimeMs: 0, compilerOutput: "", wasmKey };
         let maxTimeMs = 0, maxMemKb = 0, passed = 0, hasExpectedAny = false, overallVerdict = null;
         const results = [];
@@ -15813,8 +16431,8 @@ int main() {
 
         if (!instantHandled) {
           const progressText = targetCases.length > 1
-            ? `Cloud GCC 14 で ${targetCases.length} ケースを並列実行中...`
-            : "Cloud GCC 14 でコンパイル＆実行中...";
+            ? `Cloud GCC 15 で ${targetCases.length} ケースを並列実行中...`
+            : "Cloud GCC 15 でコンパイル＆実行中...";
           el.dockMetrics.textContent = progressText;
           if (!isBatch) {
             el.outputContainer.innerHTML = `<div class="empty-msg">${escapeHtml(progressText)}</div>`;
@@ -15838,7 +16456,7 @@ int main() {
             const data = {
               job_id: jobId, code_hash: codeHash, lang,
               verdict: "IE",
-              compile_mode: "Cloud GCC 14",
+              compile_mode: "Cloud GCC 15",
               compiler_output: (firstCloud && firstCloud.error) || "",
               wall_ms: Math.max(1, Math.round(performance.now() - clickT0)),
               message: errMsg,
@@ -19621,6 +20239,20 @@ int main() {
     });
   }
 
+  if (el.turboOptToggle) {
+    el.turboOptToggle.addEventListener("change", () => {
+      turboOptEnabled = !!el.turboOptToggle.checked;
+      try { localStorage.setItem(TURBO_OPT_STORAGE_KEY, turboOptEnabled ? "1" : "0"); } catch {}
+      execResultCache.clear();
+      compileDiagCache.clear();
+      wasmModuleReadyKeys.clear();
+      if (typeof showToast === "function") {
+        showToast(turboOptEnabled ? "⚡ 超高速最適化 (Turbo) ON" : "標準コンパイルモードに切替");
+      }
+      scheduleExecutionPrewarm(100, false);
+    });
+  }
+
   if (el.engineSelect) {
     el.engineSelect.addEventListener("change", () => {
       const val = getSelectedEngine();
@@ -21458,9 +22090,12 @@ int main() {
       el.htmlPreviewPane.style.width = savedPreviewW;
     }
     const savedOpt = localStorage.getItem(OPT_STORAGE_KEY);
-    if (el.optSelect && (savedOpt === "-O0" || savedOpt === "-O1" || savedOpt === "-O2")) {
+    if (el.optSelect && (savedOpt === "-O0" || savedOpt === "-O1" || savedOpt === "-O2" || savedOpt === "-O3")) {
       el.optSelect.value = savedOpt;
     }
+    const savedTurbo = localStorage.getItem(TURBO_OPT_STORAGE_KEY);
+    turboOptEnabled = savedTurbo === null ? true : savedTurbo !== "0";
+    if (el.turboOptToggle) el.turboOptToggle.checked = turboOptEnabled;
     const savedEngine = localStorage.getItem(ENGINE_STORAGE_KEY);
     if (el.engineSelect && (savedEngine === "auto" || savedEngine === "cloud" || savedEngine === "wasm")) {
       el.engineSelect.value = savedEngine;
@@ -22607,7 +23242,7 @@ int main() {
     const directives = !!document.getElementById("asmFilterDirectivesChk")?.checked;
     const comments = !!document.getElementById("asmFilterCommentsChk")?.checked;
 
-    const compilers = GODBOLT_COMPILERS[lang] || ["g142", "g132"];
+    const compilers = GODBOLT_COMPILERS[lang] || ["g152", "g142", "g132"];
     const compId = compilers[0];
     const stdMap = { c17: "-std=c17", cpp17: "-std=c++17", cpp20: "-std=c++20", "gnu++20": "-std=gnu++20", cpp23: "-std=c++23", "gnu++23": "-std=gnu++23" };
     const args = [stdMap[lang] || "-std=gnu++20", optFlag, "-fdiagnostics-color=never"];
