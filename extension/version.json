@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "appBuild": "cacc357",
+  "appBuild": "ef53e98",
   "releasedAt": "2026-12-31T23:35:46Z",
   "downloadUrl": "https://monado-bastaa.github.io/kcompiler/extension/kcompiler-extension.zip",
   "notes": "自動更新チェック（3時間ごと・バッジ通知）、KCompiler 本体のキャッシュ回避読み込み、Windows 自動更新スクリプトを追加しました。"
