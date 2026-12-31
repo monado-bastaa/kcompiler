@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#040907">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%2303fca9%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%2306b6d4%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23040907%22/%3E%3Cpath d=%22M18 18v28M18 32l14-14M24 32l14 14M44 22l6 10-6 10%22 stroke=%22url(%23g)%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 fill=%22none%22/%3E%3C/svg%3E">
   <link rel="manifest" id="appManifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22KCompiler%20-%20Super%20fast%22%2C%22short_name%22%3A%22KCompiler%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23040907%22%7D">
+  <link rel="preconnect" href="https://godbolt.org" crossorigin>
+  <link rel="dns-prefetch" href="https://godbolt.org">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -14854,7 +14856,156 @@ int main() {
   // 4e. Cloud & WASM Execution Helpers
   // =========================================================================
   // START TURBO CXX HELPERS
-  const KCOMP_TURBO_PRELUDE = String.raw`// KCompiler Turbo Prelude
+  const KCOMP_TURBO_MOD_ARENA = String.raw`// KCompiler Turbo v2 Arena
+#if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <new>
+#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && !defined(__KCOMP_NO_HUGE_NEW__)
+#include <sys/mman.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+namespace __kcomp_mem {
+struct SlabArena {
+    static constexpr std::size_t SLAB_SIZE = 48u << 20;
+    static constexpr int MAX_BLOCKS = 32;
+    struct Block { std::size_t off; std::size_t len; bool free; };
+    char* base = nullptr;
+    bool tried_init = false;
+    volatile int lock_flag = 0;
+    Block blocks[MAX_BLOCKS] = {};
+    int nblocks = 0;
+
+    inline void lock() noexcept {
+        while (__atomic_test_and_set(&lock_flag, __ATOMIC_ACQUIRE)) {
+            while (__atomic_load_n(&lock_flag, __ATOMIC_RELAXED)) {}
+        }
+    }
+    inline void unlock() noexcept {
+        __atomic_clear(&lock_flag, __ATOMIC_RELEASE);
+    }
+
+    void init_unlocked(bool prefault) noexcept {
+        if (tried_init) return;
+        tried_init = true;
+        void* p = nullptr;
+        if (posix_memalign(&p, 2u << 20, SLAB_SIZE) == 0 && p) {
+            madvise(p, SLAB_SIZE, MADV_HUGEPAGE);
+            base = static_cast<char*>(p);
+            blocks[0] = {0, SLAB_SIZE, true};
+            nblocks = 1;
+            if (prefault) {
+#ifdef _OPENMP
+                #pragma omp parallel for schedule(static) num_threads(2)
+#endif
+                for (std::size_t off = 0; off < SLAB_SIZE; off += 4096) {
+                    base[off] = 0;
+                }
+            }
+        }
+    }
+
+    void* alloc(std::size_t sz) {
+        if (__builtin_expect(sz >= (64u << 10), 0)) {
+            std::size_t aligned = (sz + 4095u) & ~std::size_t(4095u);
+            lock();
+            if (!tried_init) init_unlocked(false);
+            if (base) {
+                for (int i = 0; i < nblocks; ++i) {
+                    if (blocks[i].free && blocks[i].len >= aligned) {
+                        std::size_t rem = blocks[i].len - aligned;
+                        void* ret = base + blocks[i].off;
+                        if (rem >= 4096 && nblocks < MAX_BLOCKS) {
+                            for (int j = nblocks; j > i + 1; --j) blocks[j] = blocks[j - 1];
+                            blocks[i].len = aligned;
+                            blocks[i].free = false;
+                            blocks[i + 1] = {blocks[i].off + aligned, rem, true};
+                            ++nblocks;
+                        } else {
+                            blocks[i].free = false;
+                        }
+                        unlock();
+                        return ret;
+                    }
+                }
+            }
+            unlock();
+        }
+        void* p = std::malloc(sz ? sz : 1);
+        if (!p) throw std::bad_alloc();
+        return p;
+    }
+
+    void dealloc(void* p) noexcept {
+        if (!p) return;
+        if (base && p >= base && p < base + SLAB_SIZE) {
+            std::size_t off = static_cast<std::size_t>(static_cast<char*>(p) - base);
+            lock();
+            for (int i = 0; i < nblocks; ++i) {
+                if (blocks[i].off == off) {
+                    blocks[i].free = true;
+                    if (i + 1 < nblocks && blocks[i + 1].free) {
+                        blocks[i].len += blocks[i + 1].len;
+                        for (int j = i + 1; j + 1 < nblocks; ++j) blocks[j] = blocks[j + 1];
+                        --nblocks;
+                    }
+                    if (i > 0 && blocks[i - 1].free) {
+                        blocks[i - 1].len += blocks[i].len;
+                        for (int j = i; j + 1 < nblocks; ++j) blocks[j] = blocks[j + 1];
+                        --nblocks;
+                    }
+                    unlock();
+                    return;
+                }
+            }
+            unlock();
+        }
+        std::free(p);
+    }
+};
+inline SlabArena g_arena;
+} // namespace __kcomp_mem
+__attribute__((malloc, noinline)) inline void* __kcomp_alloc(std::size_t sz) { return __kcomp_mem::g_arena.alloc(sz); }
+__attribute__((noinline)) inline void __kcomp_free(void* p) noexcept { __kcomp_mem::g_arena.dealloc(p); }
+void* operator new(std::size_t sz) { return __kcomp_alloc(sz); }
+void* operator new[](std::size_t sz) { return __kcomp_alloc(sz); }
+void operator delete(void* p) noexcept { __kcomp_free(p); }
+void operator delete[](void* p) noexcept { __kcomp_free(p); }
+void operator delete(void* p, std::size_t) noexcept { __kcomp_free(p); }
+void operator delete[](void* p, std::size_t) noexcept { __kcomp_free(p); }
+#ifdef __KCOMP_PREWARM_ARENA__
+namespace __kcomp_mem {
+struct ArenaPrewarmer {
+    ArenaPrewarmer() {
+#ifdef _OPENMP
+        #pragma omp parallel num_threads(2)
+        {
+            volatile int tid = omp_get_thread_num();
+            (void)tid;
+        }
+#endif
+        g_arena.lock();
+        g_arena.init_unlocked(true);
+        g_arena.unlock();
+    }
+};
+inline ArenaPrewarmer g_prewarmer;
+} // namespace __kcomp_mem
+#endif
+#else
+inline void* __kcomp_alloc(std::size_t sz) {
+    void* p = std::malloc(sz ? sz : 1);
+    if (!p) throw std::bad_alloc();
+    return p;
+}
+inline void __kcomp_free(void* p) noexcept { std::free(p); }
+#endif
+#endif`;
+
+  const KCOMP_TURBO_MOD_SORT = String.raw`// KCompiler Turbo v2 Sort
 #if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
 #include <algorithm>
 #include <cstddef>
@@ -14862,107 +15013,36 @@ int main() {
 #include <cstdlib>
 #include <cstring>
 #include <functional>
-#include <initializer_list>
-#include <iterator>
-#include <new>
 #include <type_traits>
-#include <unordered_map>
 #include <utility>
 #include <vector>
-#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && !defined(__KCOMP_NO_HUGE_NEW__)
-#include <sys/mman.h>
-inline void* __kcomp_alloc_huge(std::size_t sz) {
-    if (__builtin_expect(sz >= (2u << 20), 0)) {
-        void* p = nullptr;
-        std::size_t aligned = (sz + (2u << 20) - 1) & ~((std::size_t)(2u << 20) - 1);
-        if (posix_memalign(&p, 2u << 20, aligned) == 0 && p) {
-            madvise(p, aligned, MADV_HUGEPAGE);
-            return p;
-        }
-    }
-    void* p = std::malloc(sz ? sz : 1);
-    if (!p) throw std::bad_alloc();
-    return p;
-}
-void* operator new(std::size_t sz) { return __kcomp_alloc_huge(sz); }
-void* operator new[](std::size_t sz) { return __kcomp_alloc_huge(sz); }
-void operator delete(void* p) noexcept { std::free(p); }
-void operator delete[](void* p) noexcept { std::free(p); }
-void operator delete(void* p, std::size_t) noexcept { std::free(p); }
-void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+#ifdef _OPENMP
+#include <omp.h>
 #endif
 
 namespace __kcomp_fast {
 
-template <class T> inline uint32_t to_k32(T v) noexcept {
-    if constexpr (std::is_floating_point_v<T>) {
-        uint32_t u; std::memcpy(&u, &v, 4);
-        return u ^ (-static_cast<uint32_t>(u >> 31) | 0x80000000u);
-    } else if constexpr (std::is_signed_v<T>) {
-        return static_cast<uint32_t>(v) ^ 0x80000000u;
-    } else {
-        return static_cast<uint32_t>(v);
-    }
-}
-template <class T> inline T from_k32(uint32_t k) noexcept {
-    if constexpr (std::is_floating_point_v<T>) {
-        uint32_t u = k ^ (((k >> 31) - 1u) | 0x80000000u);
-        T f; std::memcpy(&f, &u, 4); return f;
-    } else if constexpr (std::is_signed_v<T>) {
-        return static_cast<T>(k ^ 0x80000000u);
-    } else {
-        return static_cast<T>(k);
-    }
-}
-
-template <class T> inline uint64_t to_k64(T v) noexcept {
-    if constexpr (std::is_floating_point_v<T>) {
-        uint64_t u; std::memcpy(&u, &v, 8);
-        return u ^ (-static_cast<uint64_t>(u >> 63) | 0x8000000000000000ULL);
-    } else if constexpr (std::is_signed_v<T>) {
-        return static_cast<uint64_t>(v) ^ 0x8000000000000000ULL;
-    } else {
-        return static_cast<uint64_t>(v);
-    }
-}
-template <class T> inline T from_k64(uint64_t k) noexcept {
-    if constexpr (std::is_floating_point_v<T>) {
-        uint64_t u = k ^ (((k >> 63) - 1ULL) | 0x8000000000000000ULL);
-        T d; std::memcpy(&d, &u, 8); return d;
-    } else if constexpr (std::is_signed_v<T>) {
-        return static_cast<T>(k ^ 0x8000000000000000ULL);
-    } else {
-        return static_cast<T>(k);
-    }
-}
-
-template <class T>
-void radix_sort_32_lsd(T* __restrict data, std::size_t n, bool desc) {
+inline void __kc_lsd_u32(uint32_t* __restrict a, uint32_t* __restrict b, std::size_t n, uint32_t top_xor) {
     uint32_t c0[256] = {}, c1[256] = {}, c2[256] = {}, c3[256] = {};
-    uint32_t* __restrict a = reinterpret_cast<uint32_t*>(data);
-    uint32_t* __restrict b = static_cast<uint32_t*>(std::malloc(n * sizeof(uint32_t)));
-    if (!b) {
-        if (desc) std::sort(data, data + n, [](T x, T y){ return x > y; });
-        else std::sort(data, data + n, [](T x, T y){ return x < y; });
-        return;
-    }
+    uint32_t first_k = a[0] ^ top_xor;
+    uint32_t diff_or = 0;
     for (std::size_t i = 0; i < n; ++i) {
-        uint32_t k = to_k32(data[i]);
-        if (desc) k = ~k;
+        uint32_t k = a[i] ^ top_xor;
+        diff_or |= (k ^ first_k);
         a[i] = k;
         c0[k & 255u]++; c1[(k >> 8) & 255u]++; c2[(k >> 16) & 255u]++; c3[k >> 24]++;
+    }
+    if (diff_or == 0) {
+        if (top_xor) for (std::size_t i = 0; i < n; ++i) a[i] ^= top_xor;
+        return;
     }
     uint32_t* cnts[4] = {c0, c1, c2, c3};
     uint32_t* src = a; uint32_t* dst = b;
     for (int p = 0; p < 4; ++p) {
+        if (((diff_or >> (p * 8)) & 255u) == 0) continue;
         uint32_t* __restrict c = cnts[p];
-        bool skip = false;
         uint32_t sum = 0;
-        for (int i = 0; i < 256; ++i) {
-            if (c[i] == n) { skip = true; break; }
-            uint32_t t = c[i]; c[i] = sum; sum += t;
-        }
-        if (skip) continue;
+        for (int i = 0; i < 256; ++i) { uint32_t t = c[i]; c[i] = sum; sum += t; }
         int sh = p * 8;
         for (std::size_t i = 0; i < n; ++i) {
             uint32_t k = src[i];
@@ -14970,109 +15050,184 @@ void radix_sort_32_lsd(T* __restrict data, std::size_t n, bool desc) {
         }
         std::swap(src, dst);
     }
-    for (std::size_t i = 0; i < n; ++i) {
-        uint32_t k = src[i];
-        if (desc) k = ~k;
-        data[i] = from_k32<T>(k);
+    if (src != a) {
+        if (top_xor) for (std::size_t i = 0; i < n; ++i) a[i] = src[i] ^ top_xor;
+        else std::memcpy(a, src, n * sizeof(uint32_t));
+    } else if (top_xor) {
+        for (std::size_t i = 0; i < n; ++i) a[i] ^= top_xor;
     }
-    std::free(b);
 }
 
-template <class T>
-void radix_sort_32(T* __restrict data, std::size_t n, bool desc) {
-    if (n < 65536) {
-        radix_sort_32_lsd(data, n, desc);
-        return;
-    }
-    uint32_t* __restrict a = reinterpret_cast<uint32_t*>(data);
-    uint32_t* __restrict b = static_cast<uint32_t*>(std::malloc(n * sizeof(uint32_t)));
-    if (!b) {
-        if (desc) std::sort(data, data + n, [](T x, T y){ return x > y; });
-        else std::sort(data, data + n, [](T x, T y){ return x < y; });
-        return;
-    }
-    uint32_t c3[256] = {};
-    for (std::size_t i = 0; i < n; ++i) {
-        uint32_t k = to_k32(data[i]);
-        if (desc) k = ~k;
-        c3[k >> 24]++;
-    }
-    uint32_t start[256], pos[256];
-    uint32_t sum = 0;
-    for (int i = 0; i < 256; ++i) {
-        start[i] = pos[i] = sum;
-        sum += c3[i];
-    }
-    for (std::size_t i = 0; i < n; ++i) {
-        uint32_t k = to_k32(data[i]);
-        if (desc) k = ~k;
-        b[pos[k >> 24]++] = k;
-    }
-    for (int bk = 0; bk < 256; ++bk) {
-        std::size_t m = c3[bk];
-        if (m == 0) continue;
-        std::size_t s = start[bk];
-        uint32_t* __restrict bs = b + s;
-        uint32_t* __restrict as = a + s;
-        if (m < 64) {
-            for (std::size_t i = 0; i < m; ++i) {
-                uint32_t k = bs[i];
-                if (desc) k = ~k;
-                data[s + i] = from_k32<T>(k);
+inline void __kc_radix_u32(uint32_t* __restrict a, std::size_t n, uint32_t top_xor) {
+    if (n <= 1) return;
+#ifdef _OPENMP
+    if (n >= 65536) {
+        uint32_t* __restrict b = static_cast<uint32_t*>(__kcomp_alloc(n * sizeof(uint32_t)));
+        uint32_t* __restrict tmp0 = static_cast<uint32_t*>(__kcomp_alloc(131072u * sizeof(uint32_t)));
+        uint32_t* __restrict tmp1 = static_cast<uint32_t*>(__kcomp_alloc(131072u * sizeof(uint32_t)));
+        uint32_t hist[2][256] = {};
+        uint32_t diff_arr[2] = {};
+        uint32_t off_local[2][256];
+        uint32_t g_start[256];
+        uint32_t first_k = a[0] ^ top_xor;
+        std::size_t mid = (n >> 1) & ~std::size_t(15);
+        int active_bk = 0;
+
+        #pragma omp parallel num_threads(2)
+        {
+            int tid = omp_get_thread_num();
+            std::size_t lo = tid == 0 ? 0 : mid;
+            std::size_t hi = tid == 0 ? mid : n;
+            uint32_t h0[256] = {}, h1[256] = {};
+            uint32_t d = 0;
+            std::size_t i = lo;
+            for (; i + 1 < hi; i += 2) {
+                uint32_t k0 = a[i] ^ top_xor;
+                uint32_t k1 = a[i + 1] ^ top_xor;
+                d |= (k0 ^ first_k) | (k1 ^ first_k);
+                h0[k0 >> 24]++;
+                h1[k1 >> 24]++;
             }
-            if (desc) std::sort(data + s, data + s + m, [](T x, T y){ return x > y; });
-            else std::sort(data + s, data + s + m, [](T x, T y){ return x < y; });
-            continue;
+            if (i < hi) {
+                uint32_t k0 = a[i] ^ top_xor;
+                d |= (k0 ^ first_k);
+                h0[k0 >> 24]++;
+            }
+            diff_arr[tid] = d;
+            uint32_t lsum = 0;
+            uint32_t* __restrict h = hist[tid];
+            uint32_t* __restrict ol = off_local[tid];
+            uint32_t pos_loc[256];
+            uint32_t base_off = static_cast<uint32_t>(lo);
+            for (int k = 0; k < 256; ++k) {
+                uint32_t c = h0[k] + h1[k];
+                h[k] = c;
+                ol[k] = pos_loc[k] = base_off + lsum;
+                lsum += c;
+            }
+            #pragma omp barrier
+            #pragma omp single
+            {
+                uint32_t gs = 0;
+                for (int k = 0; k < 256; ++k) {
+                    g_start[k] = gs;
+                    uint32_t tot = hist[0][k] + hist[1][k];
+                    if (tot) ++active_bk;
+                    gs += tot;
+                }
+            }
+            uint32_t all_diff = diff_arr[0] | diff_arr[1];
+            if (all_diff != 0 && active_bk > 1) {
+                for (std::size_t j = lo; j < hi; ++j) {
+                    uint32_t k = a[j] ^ top_xor;
+                    b[pos_loc[k >> 24]++] = k;
+                }
+                #pragma omp barrier
+                uint32_t* __restrict tmp_ded = tid == 0 ? tmp0 : tmp1;
+                #pragma omp for schedule(dynamic, 8)
+                for (int bk = 0; bk < 256; ++bk) {
+                    std::size_t m0 = hist[0][bk], m1 = hist[1][bk];
+                    std::size_t m = m0 + m1;
+                    if (!m) continue;
+                    const uint32_t* __restrict b0 = b + off_local[0][bk];
+                    const uint32_t* __restrict b1 = b + off_local[1][bk];
+                    uint32_t* __restrict as = a + g_start[bk];
+                    if (m < 48) {
+                        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j];
+                        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j];
+                        std::sort(as, as + m);
+                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                        continue;
+                    }
+                    uint32_t* __restrict tmp = (m <= 131072) ? tmp_ded : static_cast<uint32_t*>(std::malloc(m * sizeof(uint32_t)));
+                    uint32_t l0[256] = {}, l1[256] = {}, l2[256] = {};
+                    uint32_t bf = m0 ? b0[0] : b1[0];
+                    uint32_t bd = 0;
+                    for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; bd |= (k ^ bf); l0[k & 255u]++; l1[(k >> 8) & 255u]++; l2[(k >> 16) & 255u]++; }
+                    for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; bd |= (k ^ bf); l0[k & 255u]++; l1[(k >> 8) & 255u]++; l2[(k >> 16) & 255u]++; }
+                    if (bd == 0) {
+                        uint32_t vout = bf ^ top_xor;
+                        for (std::size_t j = 0; j < m; ++j) as[j] = vout;
+                        if (m > 131072) std::free(tmp);
+                        continue;
+                    }
+                    bool do0 = (bd & 255u) != 0;
+                    bool do1 = ((bd >> 8) & 255u) != 0;
+                    bool do2 = ((bd >> 16) & 255u) != 0;
+                    if (!do0 && !do1 && !do2) {
+                        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j] ^ top_xor;
+                        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j] ^ top_xor;
+                        if (m > 131072) std::free(tmp);
+                        continue;
+                    }
+                    if (do0) { uint32_t s0 = 0; for (int q = 0; q < 256; ++q) { uint32_t t = l0[q]; l0[q] = s0; s0 += t; } }
+                    if (do1) { uint32_t s1 = 0; for (int q = 0; q < 256; ++q) { uint32_t t = l1[q]; l1[q] = s1; s1 += t; } }
+                    if (do2) { uint32_t s2 = 0; for (int q = 0; q < 256; ++q) { uint32_t t = l2[q]; l2[q] = s2; s2 += t; } }
+                    uint32_t* cur = as;
+                    if (do0) {
+                        for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; as[l0[k & 255u]++] = k; }
+                        for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; as[l0[k & 255u]++] = k; }
+                        cur = as;
+                    } else {
+                        if (m0) std::memcpy(as, b0, m0 * sizeof(uint32_t));
+                        if (m1) std::memcpy(as + m0, b1, m1 * sizeof(uint32_t));
+                        cur = as;
+                    }
+                    if (do1) {
+                        uint32_t* dst = (cur == as) ? tmp : as;
+                        for (std::size_t j = 0; j < m; ++j) { uint32_t k = cur[j]; dst[l1[(k >> 8) & 255u]++] = k; }
+                        cur = dst;
+                    }
+                    if (do2) {
+                        uint32_t* dst = (cur == as) ? tmp : as;
+                        for (std::size_t j = 0; j < m; ++j) { uint32_t k = cur[j]; dst[l2[(k >> 16) & 255u]++] = k; }
+                        cur = dst;
+                    }
+                    if (cur != as) {
+                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] = cur[j] ^ top_xor;
+                        else std::memcpy(as, cur, m * sizeof(uint32_t));
+                    } else if (top_xor) {
+                        for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                    }
+                    if (m > 131072) std::free(tmp);
+                }
+            }
         }
-        uint32_t c0[256] = {}, c1[256] = {}, c2[256] = {};
-        for (std::size_t i = 0; i < m; ++i) {
-            uint32_t k = bs[i];
-            c0[k & 255u]++; c1[(k >> 8) & 255u]++; c2[(k >> 16) & 255u]++;
+        uint32_t all_diff = diff_arr[0] | diff_arr[1];
+        if (all_diff != 0 && active_bk <= 1) {
+            __kc_lsd_u32(a, b, n, top_xor);
         }
-        uint32_t s0 = 0, s1 = 0, s2 = 0;
-        for (int i = 0; i < 256; ++i) {
-            uint32_t t0 = c0[i]; c0[i] = s0; s0 += t0;
-            uint32_t t1 = c1[i]; c1[i] = s1; s1 += t1;
-            uint32_t t2 = c2[i]; c2[i] = s2; s2 += t2;
-        }
-        for (std::size_t i = 0; i < m; ++i) { uint32_t k = bs[i]; as[c0[k & 255u]++] = k; }
-        for (std::size_t i = 0; i < m; ++i) { uint32_t k = as[i]; bs[c1[(k >> 8) & 255u]++] = k; }
-        for (std::size_t i = 0; i < m; ++i) {
-            uint32_t k = bs[i];
-            uint32_t dst_idx = c2[(k >> 16) & 255u]++;
-            if (desc) k = ~k;
-            data[s + dst_idx] = from_k32<T>(k);
-        }
-    }
-    std::free(b);
-}
-
-template <class T>
-void radix_sort_64(T* __restrict data, std::size_t n, bool desc) {
-    uint32_t cnt[8][256] = {};
-    uint64_t* __restrict a = reinterpret_cast<uint64_t*>(data);
-    uint64_t* __restrict b = static_cast<uint64_t*>(std::malloc(n * sizeof(uint64_t)));
-    if (!b) {
-        if (desc) std::sort(data, data + n, [](T x, T y){ return x > y; });
-        else std::sort(data, data + n, [](T x, T y){ return x < y; });
+        __kcomp_free(tmp1);
+        __kcomp_free(tmp0);
+        __kcomp_free(b);
         return;
     }
+#endif
+    uint32_t* __restrict b = static_cast<uint32_t*>(__kcomp_alloc(n * sizeof(uint32_t)));
+    __kc_lsd_u32(a, b, n, top_xor);
+    __kcomp_free(b);
+}
+
+inline void __kc_lsd_u64(uint64_t* __restrict a, uint64_t* __restrict b, std::size_t n, uint64_t top_xor) {
+    uint32_t cnt[8][256] = {};
+    uint64_t first_k = a[0] ^ top_xor;
+    uint64_t diff_or = 0;
     for (std::size_t i = 0; i < n; ++i) {
-        uint64_t k = to_k64(data[i]);
-        if (desc) k = ~k;
+        uint64_t k = a[i] ^ top_xor;
+        diff_or |= (k ^ first_k);
         a[i] = k;
         for (int p = 0; p < 8; ++p) cnt[p][(k >> (p * 8)) & 255u]++;
     }
+    if (diff_or == 0) {
+        if (top_xor) for (std::size_t i = 0; i < n; ++i) a[i] ^= top_xor;
+        return;
+    }
     uint64_t* src = a; uint64_t* dst = b;
     for (int p = 0; p < 8; ++p) {
+        if (((diff_or >> (p * 8)) & 255u) == 0) continue;
         uint32_t* __restrict c = cnt[p];
-        bool skip = false;
         uint32_t sum = 0;
-        for (int i = 0; i < 256; ++i) {
-            if (c[i] == n) { skip = true; break; }
-            uint32_t t = c[i]; c[i] = sum; sum += t;
-        }
-        if (skip) continue;
+        for (int i = 0; i < 256; ++i) { uint32_t t = c[i]; c[i] = sum; sum += t; }
         int sh = p * 8;
         for (std::size_t i = 0; i < n; ++i) {
             uint64_t k = src[i];
@@ -15080,12 +15235,125 @@ void radix_sort_64(T* __restrict data, std::size_t n, bool desc) {
         }
         std::swap(src, dst);
     }
-    for (std::size_t i = 0; i < n; ++i) {
-        uint64_t k = src[i];
-        if (desc) k = ~k;
-        data[i] = from_k64<T>(k);
+    if (src != a) {
+        if (top_xor) for (std::size_t i = 0; i < n; ++i) a[i] = src[i] ^ top_xor;
+        else std::memcpy(a, src, n * sizeof(uint64_t));
+    } else if (top_xor) {
+        for (std::size_t i = 0; i < n; ++i) a[i] ^= top_xor;
     }
-    std::free(b);
+}
+
+inline void __kc_radix_u64(uint64_t* __restrict a, std::size_t n, uint64_t top_xor) {
+    if (n <= 1) return;
+#ifdef _OPENMP
+    if (n >= 65536) {
+        uint64_t first_k = a[0] ^ top_xor;
+        uint64_t d_pair[2] = {};
+        #pragma omp parallel num_threads(2)
+        {
+            int tid = omp_get_thread_num();
+            std::size_t mid = n >> 1;
+            std::size_t lo = tid == 0 ? 0 : mid;
+            std::size_t hi = tid == 0 ? mid : n;
+            uint64_t d = 0;
+            for (std::size_t i = lo; i < hi; ++i) d |= ((a[i] ^ top_xor) ^ first_k);
+            d_pair[tid] = d;
+        }
+        uint64_t diff_or = d_pair[0] | d_pair[1];
+        if (diff_or == 0) return;
+        int top_p = -1;
+        for (int p = 7; p >= 0; --p) {
+            if (((diff_or >> (p * 8)) & 255u) != 0) { top_p = p; break; }
+        }
+        if (top_p > 0) {
+            int top_sh = top_p * 8;
+            uint64_t* __restrict b = static_cast<uint64_t*>(__kcomp_alloc(n * sizeof(uint64_t)));
+            uint32_t hist[2][256] = {};
+            uint32_t off_local[2][256];
+            uint32_t g_start[256];
+            std::size_t mid = (n >> 1) & ~std::size_t(7);
+            #pragma omp parallel num_threads(2)
+            {
+                int tid = omp_get_thread_num();
+                std::size_t lo = tid == 0 ? 0 : mid;
+                std::size_t hi = tid == 0 ? mid : n;
+                uint32_t* __restrict h = hist[tid];
+                for (std::size_t i = lo; i < hi; ++i) h[((a[i] ^ top_xor) >> top_sh) & 255u]++;
+                uint32_t lsum = 0;
+                uint32_t pos_loc[256];
+                uint32_t base_off = static_cast<uint32_t>(lo);
+                for (int k = 0; k < 256; ++k) {
+                    off_local[tid][k] = pos_loc[k] = base_off + lsum;
+                    lsum += h[k];
+                }
+                for (std::size_t i = lo; i < hi; ++i) {
+                    uint64_t k = a[i] ^ top_xor;
+                    b[pos_loc[(k >> top_sh) & 255u]++] = k;
+                }
+                #pragma omp barrier
+                #pragma omp single
+                {
+                    uint32_t gs = 0;
+                    for (int k = 0; k < 256; ++k) { g_start[k] = gs; gs += hist[0][k] + hist[1][k]; }
+                }
+                #pragma omp for schedule(dynamic, 8)
+                for (int bk = 0; bk < 256; ++bk) {
+                    std::size_t m0 = hist[0][bk], m1 = hist[1][bk];
+                    std::size_t m = m0 + m1;
+                    if (!m) continue;
+                    const uint64_t* __restrict b0 = b + off_local[0][bk];
+                    const uint64_t* __restrict b1 = b + off_local[1][bk];
+                    uint64_t* __restrict as = a + g_start[bk];
+                    if (m0) std::memcpy(as, b0, m0 * sizeof(uint64_t));
+                    if (m1) std::memcpy(as + m0, b1, m1 * sizeof(uint64_t));
+                    if (m < 48) {
+                        std::sort(as, as + m);
+                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                        continue;
+                    }
+                    uint64_t* __restrict tmp = static_cast<uint64_t*>(std::malloc(m * sizeof(uint64_t)));
+                    if (!tmp) {
+                        std::sort(as, as + m);
+                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                        continue;
+                    }
+                    uint64_t bf = as[0], bd = 0;
+                    uint32_t cnt[8][256] = {};
+                    for (std::size_t j = 0; j < m; ++j) {
+                        uint64_t k = as[j];
+                        bd |= (k ^ bf);
+                        for (int p = 0; p < top_p; ++p) cnt[p][(k >> (p * 8)) & 255u]++;
+                    }
+                    uint64_t* src = as; uint64_t* dst = tmp;
+                    for (int p = 0; p < top_p; ++p) {
+                        if (((bd >> (p * 8)) & 255u) == 0) continue;
+                        uint32_t* __restrict c = cnt[p];
+                        uint32_t sum = 0;
+                        for (int q = 0; q < 256; ++q) { uint32_t t = c[q]; c[q] = sum; sum += t; }
+                        int sh = p * 8;
+                        for (std::size_t j = 0; j < m; ++j) {
+                            uint64_t k = src[j];
+                            dst[c[(k >> sh) & 255u]++] = k;
+                        }
+                        std::swap(src, dst);
+                    }
+                    if (src != as) {
+                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] = src[j] ^ top_xor;
+                        else std::memcpy(as, src, m * sizeof(uint64_t));
+                    } else if (top_xor) {
+                        for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                    }
+                    std::free(tmp);
+                }
+            }
+            __kcomp_free(b);
+            return;
+        }
+    }
+#endif
+    uint64_t* __restrict b = static_cast<uint64_t*>(__kcomp_alloc(n * sizeof(uint64_t)));
+    __kc_lsd_u64(a, b, n, top_xor);
+    __kcomp_free(b);
 }
 
 template <class T>
@@ -15097,221 +15365,47 @@ inline void sort_ptr(T* first, T* last, bool desc) {
         else std::sort(first, last, [](T x, T y){ return x < y; });
         return;
     }
-    if constexpr (sizeof(T) == 4) radix_sort_32(first, n, desc);
-    else if constexpr (sizeof(T) == 8) radix_sort_64(first, n, desc);
-    else {
+    if constexpr (sizeof(T) == 4) {
+        uint32_t* u = reinterpret_cast<uint32_t*>(first);
+        if constexpr (std::is_floating_point_v<T>) {
+            for (std::size_t i = 0; i < n; ++i) {
+                uint32_t k = u[i] ^ (-static_cast<uint32_t>(u[i] >> 31) | 0x80000000u);
+                u[i] = desc ? ~k : k;
+            }
+            __kc_radix_u32(u, n, 0u);
+            for (std::size_t i = 0; i < n; ++i) {
+                uint32_t k = desc ? ~u[i] : u[i];
+                u[i] = k ^ (((k >> 31) - 1u) | 0x80000000u);
+            }
+        } else {
+            uint32_t top_xor = std::is_signed_v<T> ? 0x80000000u : 0u;
+            if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
+            __kc_radix_u32(u, n, top_xor);
+            if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
+        }
+    } else if constexpr (sizeof(T) == 8) {
+        uint64_t* u = reinterpret_cast<uint64_t*>(first);
+        if constexpr (std::is_floating_point_v<T>) {
+            for (std::size_t i = 0; i < n; ++i) {
+                uint64_t k = u[i] ^ (-static_cast<uint64_t>(u[i] >> 63) | 0x8000000000000000ULL);
+                u[i] = desc ? ~k : k;
+            }
+            __kc_radix_u64(u, n, 0ULL);
+            for (std::size_t i = 0; i < n; ++i) {
+                uint64_t k = desc ? ~u[i] : u[i];
+                u[i] = k ^ (((k >> 63) - 1ULL) | 0x8000000000000000ULL);
+            }
+        } else {
+            uint64_t top_xor = std::is_signed_v<T> ? 0x8000000000000000ULL : 0ULL;
+            if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
+            __kc_radix_u64(u, n, top_xor);
+            if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
+        }
+    } else {
         if (desc) std::sort(first, last, [](T x, T y){ return x > y; });
         else std::sort(first, last, [](T x, T y){ return x < y; });
     }
 }
-
-template <class K, class V, class H = std::hash<K>, class Eq = std::equal_to<K>,
-          class Alloc = std::allocator<std::pair<const K, V>>, class Enable = void>
-class fast_unordered_map : public std::unordered_map<K, V, H, Eq, Alloc> {
-    using Base = std::unordered_map<K, V, H, Eq, Alloc>;
-public:
-    using Base::Base;
-};
-
-template <class K, class V>
-class fast_unordered_map<K, V, std::hash<K>, std::equal_to<K>, std::allocator<std::pair<const K, V>>,
-    std::enable_if_t<std::is_integral_v<K> && std::is_trivially_copyable_v<V> && std::is_default_constructible_v<V>>> {
-public:
-    using key_type = K;
-    using mapped_type = V;
-    using value_type = std::pair<const K, V>;
-    using size_type = std::size_t;
-    using difference_type = std::ptrdiff_t;
-    using hasher = std::hash<K>;
-    using key_equal = std::equal_to<K>;
-    using allocator_type = std::allocator<value_type>;
-
-private:
-    struct Entry { K k; V v; };
-    Entry* data_ = nullptr;
-    uint8_t* state_ = nullptr;
-    std::size_t cap_ = 0, mask_ = 0, sz_ = 0, used_ = 0;
-
-    static inline std::size_t hash_key(K k) noexcept {
-        uint64_t u = static_cast<uint64_t>(k);
-        return static_cast<std::size_t>(u ^ (u >> 17) ^ (u >> 34));
-    }
-
-    void rehash_impl(std::size_t nc) {
-        std::size_t c = 64;
-        while (c < nc) c <<= 1;
-        Entry* nd = static_cast<Entry*>(std::malloc(c * sizeof(Entry)));
-        uint8_t* ns = static_cast<uint8_t*>(std::calloc(c, 1));
-        if (!nd || !ns) { std::free(nd); std::free(ns); std::abort(); }
-        std::size_t nm = c - 1;
-        if (data_) {
-            for (std::size_t i = 0; i < cap_; ++i) {
-                if (state_[i] == 1) {
-                    std::size_t idx = hash_key(data_[i].k) & nm;
-                    while (ns[idx] == 1) idx = (idx + 1) & nm;
-                    ns[idx] = 1;
-                    nd[idx] = data_[i];
-                }
-            }
-            std::free(data_); std::free(state_);
-        }
-        data_ = nd; state_ = ns; cap_ = c; mask_ = nm; used_ = sz_;
-    }
-
-    inline void ensure_cap() {
-        if (__builtin_expect((used_ + 1) * 4 >= cap_ * 3, 0)) {
-            rehash_impl(cap_ ? (sz_ * 2 >= cap_ ? cap_ * 2 : cap_) : 64);
-        }
-    }
-
-public:
-    struct iterator {
-        using iterator_category = std::forward_iterator_tag;
-        using value_type = std::pair<const K, V>;
-        using difference_type = std::ptrdiff_t;
-        using pointer = value_type*;
-        using reference = value_type&;
-        Entry* p = nullptr;
-        uint8_t* st = nullptr;
-        Entry* end_p = nullptr;
-        void skip() { while (p < end_p && *st != 1) { ++p; ++st; } }
-        reference operator*() const { return *reinterpret_cast<pointer>(p); }
-        pointer operator->() const { return reinterpret_cast<pointer>(p); }
-        iterator& operator++() { ++p; ++st; skip(); return *this; }
-        iterator operator++(int) { auto t = *this; ++(*this); return t; }
-        bool operator==(const iterator& o) const { return p == o.p; }
-        bool operator!=(const iterator& o) const { return p != o.p; }
-    };
-    using const_iterator = iterator;
-
-    fast_unordered_map() = default;
-    explicit fast_unordered_map(std::size_t n) { reserve(n); }
-    fast_unordered_map(std::initializer_list<value_type> il) { reserve(il.size()); for (const auto& x : il) (*this)[x.first] = x.second; }
-    fast_unordered_map(const fast_unordered_map& o) {
-        if (o.cap_) {
-            data_ = static_cast<Entry*>(std::malloc(o.cap_ * sizeof(Entry)));
-            state_ = static_cast<uint8_t*>(std::malloc(o.cap_));
-            std::memcpy(data_, o.data_, o.cap_ * sizeof(Entry));
-            std::memcpy(state_, o.state_, o.cap_);
-            cap_ = o.cap_; mask_ = o.mask_; sz_ = o.sz_; used_ = o.used_;
-        }
-    }
-    fast_unordered_map(fast_unordered_map&& o) noexcept : data_(o.data_), state_(o.state_), cap_(o.cap_), mask_(o.mask_), sz_(o.sz_), used_(o.used_) {
-        o.data_ = nullptr; o.state_ = nullptr; o.cap_ = o.mask_ = o.sz_ = o.used_ = 0;
-    }
-    fast_unordered_map& operator=(const fast_unordered_map& o) {
-        if (this != &o) { fast_unordered_map tmp(o); *this = std::move(tmp); }
-        return *this;
-    }
-    fast_unordered_map& operator=(fast_unordered_map&& o) noexcept {
-        if (this != &o) {
-            std::free(data_); std::free(state_);
-            data_ = o.data_; state_ = o.state_; cap_ = o.cap_; mask_ = o.mask_; sz_ = o.sz_; used_ = o.used_;
-            o.data_ = nullptr; o.state_ = nullptr; o.cap_ = o.mask_ = o.sz_ = o.used_ = 0;
-        }
-        return *this;
-    }
-    ~fast_unordered_map() { std::free(data_); std::free(state_); }
-
-    void reserve(std::size_t n) { std::size_t need = (n * 4 + 2) / 3 + 1; if (need > cap_) rehash_impl(need); }
-    void rehash(std::size_t n) { if (n > cap_) rehash_impl(n); }
-    std::size_t size() const noexcept { return sz_; }
-    bool empty() const noexcept { return sz_ == 0; }
-    std::size_t bucket_count() const noexcept { return cap_; }
-    float max_load_factor() const noexcept { return 0.75f; }
-    void max_load_factor(float) noexcept {}
-    void clear() noexcept { if (state_) std::memset(state_, 0, cap_); sz_ = used_ = 0; }
-    void swap(fast_unordered_map& o) noexcept {
-        std::swap(data_, o.data_); std::swap(state_, o.state_);
-        std::swap(cap_, o.cap_); std::swap(mask_, o.mask_); std::swap(sz_, o.sz_); std::swap(used_, o.used_);
-    }
-
-    iterator begin() { iterator it{data_, state_, data_ + cap_}; it.skip(); return it; }
-    iterator end() { return iterator{data_ + cap_, state_ + cap_, data_ + cap_}; }
-    const_iterator begin() const { iterator it{data_, state_, data_ + cap_}; it.skip(); return it; }
-    const_iterator end() const { return iterator{data_ + cap_, state_ + cap_, data_ + cap_}; }
-    const_iterator cbegin() const { return begin(); }
-    const_iterator cend() const { return end(); }
-
-    inline V& operator[](const K& k) {
-        ensure_cap();
-        std::size_t idx = hash_key(k) & mask_;
-        std::size_t first_tomb = static_cast<std::size_t>(-1);
-        while (true) {
-            uint8_t s = state_[idx];
-            if (s == 0) {
-                std::size_t dst = (first_tomb != static_cast<std::size_t>(-1)) ? first_tomb : idx;
-                if (first_tomb == static_cast<std::size_t>(-1)) ++used_;
-                state_[dst] = 1;
-                data_[dst] = {k, V{}};
-                ++sz_;
-                return data_[dst].v;
-            }
-            if (s == 1) { if (data_[idx].k == k) return data_[idx].v; }
-            else if (first_tomb == static_cast<std::size_t>(-1)) first_tomb = idx;
-            idx = (idx + 1) & mask_;
-        }
-    }
-
-    inline iterator find(const K& k) {
-        if (!cap_) return end();
-        std::size_t idx = hash_key(k) & mask_;
-        while (true) {
-            uint8_t s = state_[idx];
-            if (s == 0) return end();
-            if (s == 1 && data_[idx].k == k) return iterator{data_ + idx, state_ + idx, data_ + cap_};
-            idx = (idx + 1) & mask_;
-        }
-    }
-    inline const_iterator find(const K& k) const { return const_cast<fast_unordered_map*>(this)->find(k); }
-    inline std::size_t count(const K& k) const { return find(k) != end() ? 1 : 0; }
-    inline bool contains(const K& k) const { return find(k) != end(); }
-    inline V& at(const K& k) { auto it = find(k); if (it == end()) std::abort(); return it->second; }
-    inline const V& at(const K& k) const { auto it = find(k); if (it == end()) std::abort(); return it->second; }
-
-    std::pair<iterator, bool> insert(const value_type& kv) {
-        ensure_cap();
-        std::size_t idx = hash_key(kv.first) & mask_;
-        std::size_t first_tomb = static_cast<std::size_t>(-1);
-        while (true) {
-            uint8_t s = state_[idx];
-            if (s == 0) {
-                std::size_t dst = (first_tomb != static_cast<std::size_t>(-1)) ? first_tomb : idx;
-                if (first_tomb == static_cast<std::size_t>(-1)) ++used_;
-                state_[dst] = 1;
-                data_[dst] = {kv.first, kv.second};
-                ++sz_;
-                return {iterator{data_ + dst, state_ + dst, data_ + cap_}, true};
-            }
-            if (s == 1 && data_[idx].k == kv.first) return {iterator{data_ + idx, state_ + idx, data_ + cap_}, false};
-            if (s == 2 && first_tomb == static_cast<std::size_t>(-1)) first_tomb = idx;
-            idx = (idx + 1) & mask_;
-        }
-    }
-    template <class... Args>
-    std::pair<iterator, bool> emplace(Args&&... args) {
-        value_type kv(std::forward<Args>(args)...);
-        return insert(kv);
-    }
-    template <class... Args>
-    std::pair<iterator, bool> try_emplace(const K& k, Args&&... args) {
-        auto it = find(k);
-        if (it != end()) return {it, false};
-        return insert(value_type(k, V(std::forward<Args>(args)...)));
-    }
-    std::size_t erase(const K& k) {
-        auto it = find(k);
-        if (it == end()) return 0;
-        *it.st = 2; --sz_;
-        return 1;
-    }
-    iterator erase(iterator it) {
-        if (it == end()) return it;
-        *it.st = 2; --sz_;
-        ++it;
-        return it;
-    }
-};
 
 } // namespace __kcomp_fast
 
@@ -15363,8 +15457,872 @@ _LIBCPP_END_NAMESPACE_STD
 #endif
 #endif`;
 
+  const KCOMP_TURBO_MOD_UMAP = String.raw`// KCompiler Turbo v2 HashMap
+#if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <initializer_list>
+#include <iterator>
+#include <type_traits>
+#include <unordered_map>
+#include <utility>
+
+namespace __kcomp_fast {
+
+inline const uint8_t __kc_empty_state_zero = 0;
+
+template <class K, class V, class H = std::hash<K>, class Eq = std::equal_to<K>,
+          class Alloc = std::allocator<std::pair<const K, V>>, class Enable = void>
+class fast_unordered_map : public std::unordered_map<K, V, H, Eq, Alloc> {
+    using Base = std::unordered_map<K, V, H, Eq, Alloc>;
+public:
+    using Base::Base;
+};
+
+template <class K, class V>
+class fast_unordered_map<K, V, std::hash<K>, std::equal_to<K>, std::allocator<std::pair<const K, V>>,
+    std::enable_if_t<std::is_integral_v<K> && std::is_trivially_copyable_v<V> && std::is_default_constructible_v<V>>> {
+public:
+    using key_type = K;
+    using mapped_type = V;
+    using value_type = std::pair<const K, V>;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
+    using hasher = std::hash<K>;
+    using key_equal = std::equal_to<K>;
+    using allocator_type = std::allocator<value_type>;
+
+private:
+    struct Entry { K k; V v; };
+    Entry* data_ = nullptr;
+    uint8_t* state_ = const_cast<uint8_t*>(&__kc_empty_state_zero);
+    std::size_t cap_ = 0, mask_ = 0, sz_ = 0, used_ = 0, max_load_ = 0;
+
+    static inline std::size_t hash_key(K k) noexcept {
+        if constexpr (sizeof(K) <= 4) {
+            uint64_t u = static_cast<uint32_t>(k);
+            return static_cast<std::size_t>(u ^ (u >> 17));
+        } else {
+            uint64_t u = static_cast<uint64_t>(k);
+            return static_cast<std::size_t>(u ^ (u >> 17) ^ (u >> 34));
+        }
+    }
+
+    __attribute__((noinline)) void rehash_impl(std::size_t nc) {
+        std::size_t c = 64;
+        while (c < nc) c <<= (c < 262144 ? 3 : 1);
+        Entry* nd = static_cast<Entry*>(__kcomp_alloc(c * sizeof(Entry)));
+        uint8_t* ns = static_cast<uint8_t*>(__kcomp_alloc(c));
+        std::memset(ns, 0, c);
+        std::size_t nm = c - 1;
+        if (cap_) {
+            for (std::size_t i = 0; i < cap_; ++i) {
+                if (state_[i] == 1) {
+                    std::size_t idx = hash_key(data_[i].k) & nm;
+                    while (ns[idx] == 1) idx = (idx + 1) & nm;
+                    ns[idx] = 1;
+                    nd[idx] = data_[i];
+                }
+            }
+            __kcomp_free(data_);
+            __kcomp_free(state_);
+        }
+        data_ = nd; state_ = ns; cap_ = c; mask_ = nm; used_ = sz_; max_load_ = (c * 3) >> 2;
+    }
+
+    __attribute__((noinline)) void grow_from_full() {
+        rehash_impl(cap_ ? (sz_ * 2 >= cap_ ? (cap_ < 262144 ? cap_ * 8 : cap_ * 2) : cap_) : 64);
+    }
+
+public:
+    struct iterator {
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = std::pair<const K, V>;
+        using difference_type = std::ptrdiff_t;
+        using pointer = value_type*;
+        using reference = value_type&;
+        Entry* p = nullptr;
+        uint8_t* st = nullptr;
+        Entry* end_p = nullptr;
+        void skip() { while (p < end_p && *st != 1) { ++p; ++st; } }
+        reference operator*() const { return *reinterpret_cast<pointer>(p); }
+        pointer operator->() const { return reinterpret_cast<pointer>(p); }
+        iterator& operator++() { ++p; ++st; skip(); return *this; }
+        iterator operator++(int) { auto t = *this; ++(*this); return t; }
+        bool operator==(const iterator& o) const { return p == o.p; }
+        bool operator!=(const iterator& o) const { return p != o.p; }
+    };
+    using const_iterator = iterator;
+
+    fast_unordered_map() = default;
+    explicit fast_unordered_map(std::size_t n) { reserve(n); }
+    fast_unordered_map(std::initializer_list<value_type> il) { reserve(il.size()); for (const auto& x : il) (*this)[x.first] = x.second; }
+    fast_unordered_map(const fast_unordered_map& o) {
+        if (o.cap_) {
+            data_ = static_cast<Entry*>(__kcomp_alloc(o.cap_ * sizeof(Entry)));
+            state_ = static_cast<uint8_t*>(__kcomp_alloc(o.cap_));
+            std::memcpy(data_, o.data_, o.cap_ * sizeof(Entry));
+            std::memcpy(state_, o.state_, o.cap_);
+            cap_ = o.cap_; mask_ = o.mask_; sz_ = o.sz_; used_ = o.used_; max_load_ = o.max_load_;
+        }
+    }
+    fast_unordered_map(fast_unordered_map&& o) noexcept
+        : data_(o.data_), state_(o.state_), cap_(o.cap_), mask_(o.mask_), sz_(o.sz_), used_(o.used_), max_load_(o.max_load_) {
+        o.data_ = nullptr;
+        o.state_ = const_cast<uint8_t*>(&__kc_empty_state_zero);
+        o.cap_ = o.mask_ = o.sz_ = o.used_ = o.max_load_ = 0;
+    }
+    fast_unordered_map& operator=(const fast_unordered_map& o) {
+        if (this != &o) { fast_unordered_map tmp(o); *this = std::move(tmp); }
+        return *this;
+    }
+    fast_unordered_map& operator=(fast_unordered_map&& o) noexcept {
+        if (this != &o) {
+            if (cap_) { __kcomp_free(data_); __kcomp_free(state_); }
+            data_ = o.data_; state_ = o.state_; cap_ = o.cap_; mask_ = o.mask_;
+            sz_ = o.sz_; used_ = o.used_; max_load_ = o.max_load_;
+            o.data_ = nullptr;
+            o.state_ = const_cast<uint8_t*>(&__kc_empty_state_zero);
+            o.cap_ = o.mask_ = o.sz_ = o.used_ = o.max_load_ = 0;
+        }
+        return *this;
+    }
+    ~fast_unordered_map() {
+        if (cap_) { __kcomp_free(data_); __kcomp_free(state_); }
+    }
+
+    void reserve(std::size_t n) { std::size_t need = (n * 4 + 2) / 3 + 1; if (need > cap_) rehash_impl(need); }
+    void rehash(std::size_t n) { if (n > cap_) rehash_impl(n); }
+    std::size_t size() const noexcept { return sz_; }
+    bool empty() const noexcept { return sz_ == 0; }
+    std::size_t bucket_count() const noexcept { return cap_; }
+    float max_load_factor() const noexcept { return 0.75f; }
+    void max_load_factor(float) noexcept {}
+    void clear() noexcept { if (cap_) std::memset(state_, 0, cap_); sz_ = used_ = 0; }
+    void swap(fast_unordered_map& o) noexcept {
+        std::swap(data_, o.data_); std::swap(state_, o.state_);
+        std::swap(cap_, o.cap_); std::swap(mask_, o.mask_);
+        std::swap(sz_, o.sz_); std::swap(used_, o.used_); std::swap(max_load_, o.max_load_);
+    }
+
+    iterator begin() { iterator it{data_, state_, data_ + cap_}; it.skip(); return it; }
+    iterator end() { return iterator{data_ + cap_, state_ + cap_, data_ + cap_}; }
+    const_iterator begin() const { iterator it{data_, state_, data_ + cap_}; it.skip(); return it; }
+    const_iterator end() const { return iterator{data_ + cap_, state_ + cap_, data_ + cap_}; }
+    const_iterator cbegin() const { return begin(); }
+    const_iterator cend() const { return end(); }
+
+    inline V& operator[](const K& k) {
+        std::size_t idx = hash_key(k) & mask_;
+        if (__builtin_expect(state_[idx] == 1 && data_[idx].k == k, 1)) return data_[idx].v;
+        if (__builtin_expect((used_ + 1) >= max_load_, 0)) {
+            grow_from_full();
+            idx = hash_key(k) & mask_;
+        }
+        std::size_t first_tomb = static_cast<std::size_t>(-1);
+        while (true) {
+            uint8_t s = state_[idx];
+            if (s == 0) {
+                std::size_t dst = (first_tomb != static_cast<std::size_t>(-1)) ? first_tomb : idx;
+                if (first_tomb == static_cast<std::size_t>(-1)) ++used_;
+                state_[dst] = 1;
+                data_[dst] = {k, V{}};
+                ++sz_;
+                return data_[dst].v;
+            }
+            if (s == 1) { if (data_[idx].k == k) return data_[idx].v; }
+            else if (first_tomb == static_cast<std::size_t>(-1)) first_tomb = idx;
+            idx = (idx + 1) & mask_;
+        }
+    }
+
+    inline iterator find(const K& k) {
+        std::size_t idx = hash_key(k) & mask_;
+        if (__builtin_expect(state_[idx] == 1 && data_[idx].k == k, 1)) return iterator{data_ + idx, state_ + idx, data_ + cap_};
+        if (__builtin_expect(state_[idx] == 0, 1)) return end();
+        idx = (idx + 1) & mask_;
+        while (true) {
+            uint8_t s = state_[idx];
+            if (s == 0) return end();
+            if (s == 1 && data_[idx].k == k) return iterator{data_ + idx, state_ + idx, data_ + cap_};
+            idx = (idx + 1) & mask_;
+        }
+    }
+    inline const_iterator find(const K& k) const { return const_cast<fast_unordered_map*>(this)->find(k); }
+    inline std::size_t count(const K& k) const { return find(k) != end() ? 1 : 0; }
+    inline bool contains(const K& k) const { return find(k) != end(); }
+    inline V& at(const K& k) { auto it = find(k); if (it == end()) std::abort(); return it->second; }
+    inline const V& at(const K& k) const { auto it = find(k); if (it == end()) std::abort(); return it->second; }
+
+    std::pair<iterator, bool> insert(const value_type& kv) {
+        if (__builtin_expect((used_ + 1) >= max_load_, 0)) grow_from_full();
+        std::size_t idx = hash_key(kv.first) & mask_;
+        std::size_t first_tomb = static_cast<std::size_t>(-1);
+        while (true) {
+            uint8_t s = state_[idx];
+            if (s == 0) {
+                std::size_t dst = (first_tomb != static_cast<std::size_t>(-1)) ? first_tomb : idx;
+                if (first_tomb == static_cast<std::size_t>(-1)) ++used_;
+                state_[dst] = 1;
+                data_[dst] = {kv.first, kv.second};
+                ++sz_;
+                return {iterator{data_ + dst, state_ + dst, data_ + cap_}, true};
+            }
+            if (s == 1 && data_[idx].k == kv.first) return {iterator{data_ + idx, state_ + idx, data_ + cap_}, false};
+            if (s == 2 && first_tomb == static_cast<std::size_t>(-1)) first_tomb = idx;
+            idx = (idx + 1) & mask_;
+        }
+    }
+    template <class... Args>
+    std::pair<iterator, bool> emplace(Args&&... args) {
+        value_type kv(std::forward<Args>(args)...);
+        return insert(kv);
+    }
+    template <class... Args>
+    std::pair<iterator, bool> try_emplace(const K& k, Args&&... args) {
+        auto it = find(k);
+        if (it != end()) return {it, false};
+        return insert(value_type(k, V(std::forward<Args>(args)...)));
+    }
+    std::size_t erase(const K& k) {
+        auto it = find(k);
+        if (it == end()) return 0;
+        *it.st = 2; --sz_;
+        return 1;
+    }
+    iterator erase(iterator it) {
+        if (it == end()) return it;
+        *it.st = 2; --sz_;
+        ++it;
+        return it;
+    }
+};
+
+} // namespace __kcomp_fast
+#endif`;
+
+  const KCOMP_TURBO_MOD_SIEVE = String.raw`// KCompiler Turbo v2 Sieve & BitVector
+#if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <initializer_list>
+#include <iterator>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+namespace __kcomp_fast {
+
+inline uint64_t __kc_expand_odd_32(uint32_t x) noexcept {
+    uint64_t v = x;
+    v = (v | (v << 16)) & 0x0000FFFF0000FFFFULL;
+    v = (v | (v << 8))  & 0x00FF00FF00FF00FFULL;
+    v = (v | (v << 4))  & 0x0F0F0F0F0F0F0F0FULL;
+    v = (v | (v << 2))  & 0x3333333333333333ULL;
+    v = (v | (v << 1))  & 0x5555555555555555ULL;
+    return v << 1;
+}
+
+inline void __kc_sieve_odd_wheel(uint64_t* __restrict out_words, std::size_t N) {
+    if (N < 2) {
+        if (N == 0) out_words[0] &= ~1ULL;
+        else out_words[0] &= ~3ULL;
+        return;
+    }
+    std::size_t nw = (N + 64) >> 6;
+    std::size_t rem_bits = (N + 1) & 63;
+    uint64_t tail_keep = rem_bits ? (out_words[nw - 1] & ~((1ULL << rem_bits) - 1ULL)) : 0ULL;
+    if (N < 64) {
+        uint64_t w = ~3ULL;
+        for (std::size_t i = 2; i * i <= N; ++i) {
+            if ((w >> i) & 1ULL) {
+                for (std::size_t j = i * i; j <= N; j += i) w &= ~(1ULL << j);
+            }
+        }
+        if (rem_bits) out_words[0] = (w & ((1ULL << rem_bits) - 1ULL)) | tail_keep;
+        else out_words[0] = w;
+        return;
+    }
+    std::size_t sq = 3;
+    while ((sq + 2) * (sq + 2) <= N) sq += 2;
+    std::vector<uint8_t> small_odd((sq >> 1) + 1, 1);
+    std::vector<uint32_t> primes;
+    primes.reserve(sq / 6 + 4);
+    for (std::size_t p = 3; p <= sq; p += 2) {
+        if (small_odd[p >> 1]) {
+            if (p >= 13) primes.push_back(static_cast<uint32_t>(p));
+            for (std::size_t j = p * p; j <= sq; j += 2 * p) small_odd[j >> 1] = 0;
+        }
+    }
+    static constexpr std::size_t WHEEL_W = 3u * 5u * 7u * 11u;
+    uint32_t wheel[WHEEL_W];
+    std::memset(wheel, 0xff, sizeof(wheel));
+    const uint32_t wp_arr[4] = {3u, 5u, 7u, 11u};
+    for (int wi = 0; wi < 4; ++wi) {
+        uint32_t wp = wp_arr[wi];
+        for (std::size_t idx = wp >> 1; idx < WHEEL_W * 32; idx += wp) {
+            wheel[idx >> 5] &= ~(1u << (idx & 31));
+        }
+    }
+    static constexpr std::size_t TILE_W = 4096;
+    std::size_t num_tiles = (nw + TILE_W - 1) / TILE_W;
+    std::size_t nprimes = primes.size();
+    const uint32_t* __restrict pr_ptr = primes.data();
+#ifdef _OPENMP
+    #pragma omp parallel num_threads(2) if(num_tiles >= 2)
+#endif
+    {
+        uint32_t tile[TILE_W];
+#ifdef _OPENMP
+        #pragma omp for schedule(static)
+#endif
+        for (std::size_t ti = 0; ti < num_tiles; ++ti) {
+            std::size_t w_lo = ti * TILE_W;
+            std::size_t w_cnt = std::min(TILE_W, nw - w_lo);
+            std::size_t cur = 0;
+            std::size_t phase = w_lo % WHEEL_W;
+            while (cur < w_cnt) {
+                std::size_t chunk = std::min(w_cnt - cur, WHEEL_W - phase);
+                std::memcpy(tile + cur, wheel + phase, chunk * sizeof(uint32_t));
+                cur += chunk;
+                phase = 0;
+            }
+            if (w_lo == 0) {
+                tile[0] &= ~1u;
+                tile[0] |= (1u << 1) | (1u << 2) | (1u << 3) | (1u << 5);
+            }
+            std::size_t odd_lo = w_lo << 5;
+            std::size_t odd_hi = (w_lo + w_cnt) << 5;
+            std::size_t lim = odd_hi - odd_lo;
+            for (std::size_t pi = 0; pi < nprimes; ++pi) {
+                std::size_t pr = pr_ptr[pi];
+                std::size_t start_odd = (pr * pr) >> 1;
+                if (start_odd >= odd_hi) break;
+                std::size_t j = start_odd;
+                if (j < odd_lo) {
+                    std::size_t rem = (odd_lo - j) % pr;
+                    j = rem == 0 ? odd_lo : (odd_lo + pr - rem);
+                }
+                std::size_t rel = j - odd_lo;
+                std::size_t s2 = pr * 2, s3 = pr * 3, s4 = pr * 4;
+                for (; rel + s3 < lim; rel += s4) {
+                    tile[rel >> 5] &= ~(1u << (rel & 31));
+                    tile[(rel + pr) >> 5] &= ~(1u << ((rel + pr) & 31));
+                    tile[(rel + s2) >> 5] &= ~(1u << ((rel + s2) & 31));
+                    tile[(rel + s3) >> 5] &= ~(1u << ((rel + s3) & 31));
+                }
+                for (; rel < lim; rel += pr) {
+                    tile[rel >> 5] &= ~(1u << (rel & 31));
+                }
+            }
+            for (std::size_t k = 0; k < w_cnt; ++k) {
+                out_words[w_lo + k] = __kc_expand_odd_32(tile[k]);
+            }
+            if (w_lo == 0) out_words[0] |= 4ULL;
+        }
+    }
+    if (rem_bits) out_words[nw - 1] = (out_words[nw - 1] & ((1ULL << rem_bits) - 1ULL)) | tail_keep;
+}
+
+class fast_vector_bool {
+    uint64_t* words_ = nullptr;
+    std::size_t n_ = 0;
+    std::size_t cap_w_ = 0;
+
+    void grow_words(std::size_t need_w) {
+        if (need_w <= cap_w_) return;
+        std::size_t nw = cap_w_ ? cap_w_ * 2 : 4;
+        while (nw < need_w) nw *= 2;
+        uint64_t* p = static_cast<uint64_t*>(__kcomp_alloc(nw * sizeof(uint64_t)));
+        std::size_t cur_w = (n_ + 63) >> 6;
+        if (words_ && cur_w) std::memcpy(p, words_, cur_w * sizeof(uint64_t));
+        if (words_) __kcomp_free(words_);
+        words_ = p;
+        cap_w_ = nw;
+    }
+
+public:
+    using value_type = bool;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
+
+    class reference {
+        uint64_t* wp_;
+        uint64_t mask_;
+    public:
+        reference(uint64_t* wp, uint64_t mask) noexcept : wp_(wp), mask_(mask) {}
+        reference& operator=(bool v) noexcept {
+            if (v) *wp_ |= mask_;
+            else *wp_ &= ~mask_;
+            return *this;
+        }
+        reference& operator=(const reference& r) noexcept { return *this = static_cast<bool>(r); }
+        operator bool() const noexcept { return (*wp_ & mask_) != 0ULL; }
+        void flip() noexcept { *wp_ ^= mask_; }
+        friend void swap(reference a, reference b) noexcept {
+            bool va = static_cast<bool>(a), vb = static_cast<bool>(b);
+            a = vb; b = va;
+        }
+    };
+
+    class const_iterator {
+        const uint64_t* w_ = nullptr;
+        std::size_t idx_ = 0;
+    public:
+        using iterator_category = std::random_access_iterator_tag;
+        using value_type = bool;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const bool*;
+        using reference = bool;
+        const_iterator() = default;
+        const_iterator(const uint64_t* w, std::size_t idx) noexcept : w_(w), idx_(idx) {}
+        bool operator*() const noexcept { return ((w_[idx_ >> 6] >> (idx_ & 63)) & 1ULL) != 0ULL; }
+        bool operator[](difference_type d) const noexcept { std::size_t k = idx_ + d; return ((w_[k >> 6] >> (k & 63)) & 1ULL) != 0ULL; }
+        const_iterator& operator++() noexcept { ++idx_; return *this; }
+        const_iterator operator++(int) noexcept { auto t = *this; ++idx_; return t; }
+        const_iterator& operator--() noexcept { --idx_; return *this; }
+        const_iterator operator--(int) noexcept { auto t = *this; --idx_; return t; }
+        const_iterator& operator+=(difference_type d) noexcept { idx_ += d; return *this; }
+        const_iterator& operator-=(difference_type d) noexcept { idx_ -= d; return *this; }
+        const_iterator operator+(difference_type d) const noexcept { return {w_, idx_ + d}; }
+        const_iterator operator-(difference_type d) const noexcept { return {w_, idx_ - d}; }
+        difference_type operator-(const const_iterator& o) const noexcept { return static_cast<difference_type>(idx_) - static_cast<difference_type>(o.idx_); }
+        bool operator==(const const_iterator& o) const noexcept { return idx_ == o.idx_; }
+        bool operator!=(const const_iterator& o) const noexcept { return idx_ != o.idx_; }
+        bool operator<(const const_iterator& o) const noexcept { return idx_ < o.idx_; }
+        bool operator<=(const const_iterator& o) const noexcept { return idx_ <= o.idx_; }
+        bool operator>(const const_iterator& o) const noexcept { return idx_ > o.idx_; }
+        bool operator>=(const const_iterator& o) const noexcept { return idx_ >= o.idx_; }
+    };
+
+    class iterator {
+        uint64_t* w_ = nullptr;
+        std::size_t idx_ = 0;
+    public:
+        using iterator_category = std::random_access_iterator_tag;
+        using value_type = bool;
+        using difference_type = std::ptrdiff_t;
+        using pointer = void;
+        using reference = fast_vector_bool::reference;
+        iterator() = default;
+        iterator(uint64_t* w, std::size_t idx) noexcept : w_(w), idx_(idx) {}
+        reference operator*() const noexcept { return {w_ + (idx_ >> 6), 1ULL << (idx_ & 63)}; }
+        reference operator[](difference_type d) const noexcept { std::size_t k = idx_ + d; return {w_ + (k >> 6), 1ULL << (k & 63)}; }
+        iterator& operator++() noexcept { ++idx_; return *this; }
+        iterator operator++(int) noexcept { auto t = *this; ++idx_; return t; }
+        iterator& operator--() noexcept { --idx_; return *this; }
+        iterator operator--(int) noexcept { auto t = *this; --idx_; return t; }
+        iterator& operator+=(difference_type d) noexcept { idx_ += d; return *this; }
+        iterator& operator-=(difference_type d) noexcept { idx_ -= d; return *this; }
+        iterator operator+(difference_type d) const noexcept { return {w_, idx_ + d}; }
+        iterator operator-(difference_type d) const noexcept { return {w_, idx_ - d}; }
+        difference_type operator-(const iterator& o) const noexcept { return static_cast<difference_type>(idx_) - static_cast<difference_type>(o.idx_); }
+        bool operator==(const iterator& o) const noexcept { return idx_ == o.idx_; }
+        bool operator!=(const iterator& o) const noexcept { return idx_ != o.idx_; }
+        bool operator<(const iterator& o) const noexcept { return idx_ < o.idx_; }
+        bool operator<=(const iterator& o) const noexcept { return idx_ <= o.idx_; }
+        bool operator>(const iterator& o) const noexcept { return idx_ > o.idx_; }
+        bool operator>=(const iterator& o) const noexcept { return idx_ >= o.idx_; }
+        operator const_iterator() const noexcept { return {w_, idx_}; }
+    };
+
+    fast_vector_bool() = default;
+    explicit fast_vector_bool(std::size_t n) : n_(n), cap_w_((n + 63) >> 6) {
+        if (cap_w_) {
+            words_ = static_cast<uint64_t*>(__kcomp_alloc(cap_w_ * sizeof(uint64_t)));
+            std::memset(words_, 0, cap_w_ * sizeof(uint64_t));
+        }
+    }
+    fast_vector_bool(std::size_t n, bool val) : n_(n), cap_w_((n + 63) >> 6) {
+        if (cap_w_) {
+            words_ = static_cast<uint64_t*>(__kcomp_alloc(cap_w_ * sizeof(uint64_t)));
+            std::memset(words_, val ? 0xff : 0x00, cap_w_ * sizeof(uint64_t));
+            if (val && (n & 63)) words_[cap_w_ - 1] &= (1ULL << (n & 63)) - 1ULL;
+        }
+    }
+    fast_vector_bool(std::initializer_list<bool> il) : fast_vector_bool(il.size()) {
+        std::size_t i = 0;
+        for (bool v : il) { if (v) words_[i >> 6] |= (1ULL << (i & 63)); ++i; }
+    }
+    fast_vector_bool(const fast_vector_bool& o) : n_(o.n_), cap_w_((o.n_ + 63) >> 6) {
+        if (cap_w_) {
+            words_ = static_cast<uint64_t*>(__kcomp_alloc(cap_w_ * sizeof(uint64_t)));
+            std::memcpy(words_, o.words_, cap_w_ * sizeof(uint64_t));
+        }
+    }
+    fast_vector_bool(fast_vector_bool&& o) noexcept : words_(o.words_), n_(o.n_), cap_w_(o.cap_w_) {
+        o.words_ = nullptr; o.n_ = o.cap_w_ = 0;
+    }
+    fast_vector_bool& operator=(const fast_vector_bool& o) {
+        if (this != &o) { fast_vector_bool tmp(o); swap(tmp); }
+        return *this;
+    }
+    fast_vector_bool& operator=(fast_vector_bool&& o) noexcept {
+        if (this != &o) {
+            if (words_) __kcomp_free(words_);
+            words_ = o.words_; n_ = o.n_; cap_w_ = o.cap_w_;
+            o.words_ = nullptr; o.n_ = o.cap_w_ = 0;
+        }
+        return *this;
+    }
+    ~fast_vector_bool() { if (words_) __kcomp_free(words_); }
+
+    bool operator==(const fast_vector_bool& o) const noexcept {
+        if (n_ != o.n_) return false;
+        std::size_t nw = (n_ + 63) >> 6;
+        if (nw == 0) return true;
+        if (nw > 1 && std::memcmp(words_, o.words_, (nw - 1) * sizeof(uint64_t)) != 0) return false;
+        std::size_t rem = n_ & 63;
+        uint64_t mask = rem ? ((1ULL << rem) - 1ULL) : ~0ULL;
+        return ((words_[nw - 1] ^ o.words_[nw - 1]) & mask) == 0ULL;
+    }
+    bool operator!=(const fast_vector_bool& o) const noexcept { return !(*this == o); }
+
+    std::size_t size() const noexcept { return n_; }
+    bool empty() const noexcept { return n_ == 0; }
+    void reserve(std::size_t n) { grow_words((n + 63) >> 6); }
+    void clear() noexcept { n_ = 0; }
+    void swap(fast_vector_bool& o) noexcept {
+        std::swap(words_, o.words_); std::swap(n_, o.n_); std::swap(cap_w_, o.cap_w_);
+    }
+    void push_back(bool v) {
+        std::size_t need_w = (n_ + 64) >> 6;
+        if (__builtin_expect(need_w > cap_w_, 0)) grow_words(need_w);
+        uint64_t m = 1ULL << (n_ & 63);
+        if (v) words_[n_ >> 6] |= m;
+        else words_[n_ >> 6] &= ~m;
+        ++n_;
+    }
+    void pop_back() noexcept { if (n_) --n_; }
+    void assign(std::size_t n, bool val) {
+        std::size_t nw = (n + 63) >> 6;
+        if (nw > cap_w_) {
+            if (words_) __kcomp_free(words_);
+            words_ = static_cast<uint64_t*>(__kcomp_alloc(nw * sizeof(uint64_t)));
+            cap_w_ = nw;
+        }
+        n_ = n;
+        if (nw) {
+            std::memset(words_, val ? 0xff : 0x00, nw * sizeof(uint64_t));
+            if (val && (n & 63)) words_[nw - 1] &= (1ULL << (n & 63)) - 1ULL;
+        }
+    }
+    void resize(std::size_t n, bool val = false) {
+        if (n <= n_) {
+            n_ = n;
+            return;
+        }
+        std::size_t old_n = n_;
+        std::size_t old_w = (old_n + 63) >> 6;
+        std::size_t new_w = (n + 63) >> 6;
+        grow_words(new_w);
+        if (old_n & 63) {
+            uint64_t tail_mask = ~((1ULL << (old_n & 63)) - 1ULL);
+            if (val) words_[old_w - 1] |= tail_mask;
+            else words_[old_w - 1] &= ~tail_mask;
+        }
+        if (new_w > old_w) {
+            std::memset(words_ + old_w, val ? 0xff : 0x00, (new_w - old_w) * sizeof(uint64_t));
+        }
+        n_ = n;
+        if (val && (n & 63)) words_[new_w - 1] &= (1ULL << (n & 63)) - 1ULL;
+    }
+    void flip() noexcept {
+        std::size_t nw = (n_ + 63) >> 6;
+        for (std::size_t w = 0; w < nw; ++w) words_[w] = ~words_[w];
+        if (n_ & 63) words_[nw - 1] &= (1ULL << (n_ & 63)) - 1ULL;
+    }
+
+    reference operator[](std::size_t i) noexcept { return {words_ + (i >> 6), 1ULL << (i & 63)}; }
+    bool operator[](std::size_t i) const noexcept { return ((words_[i >> 6] >> (i & 63)) & 1ULL) != 0ULL; }
+    reference at(std::size_t i) { if (i >= n_) std::abort(); return (*this)[i]; }
+    bool at(std::size_t i) const { if (i >= n_) std::abort(); return (*this)[i]; }
+    reference front() noexcept { return (*this)[0]; }
+    bool front() const noexcept { return (*this)[0]; }
+    reference back() noexcept { return (*this)[n_ - 1]; }
+    bool back() const noexcept { return (*this)[n_ - 1]; }
+
+    iterator begin() noexcept { return {words_, 0}; }
+    iterator end() noexcept { return {words_, n_}; }
+    const_iterator begin() const noexcept { return {words_, 0}; }
+    const_iterator end() const noexcept { return {words_, n_}; }
+    const_iterator cbegin() const noexcept { return {words_, 0}; }
+    const_iterator cend() const noexcept { return {words_, n_}; }
+
+    void __sieve_eratosthenes(long long limit_incl) {
+        if (limit_incl < 0 || n_ == 0) return;
+        std::size_t N = static_cast<std::size_t>(limit_incl);
+        if (N >= n_) N = n_ - 1;
+        __kc_sieve_odd_wheel(words_, N);
+    }
+
+    std::size_t __count_ones(long long l, long long r_incl) const noexcept {
+        if (l > r_incl || n_ == 0 || r_incl < 0) return 0;
+        std::size_t lo = l < 0 ? 0 : static_cast<std::size_t>(l);
+        std::size_t hi = static_cast<std::size_t>(r_incl);
+        if (lo >= n_) return 0;
+        if (hi >= n_) hi = n_ - 1;
+        std::size_t w0 = lo >> 6, w1 = hi >> 6;
+        uint64_t m0 = ~0ULL << (lo & 63);
+        uint64_t m1 = ~0ULL >> (63 - (hi & 63));
+        if (w0 == w1) return static_cast<std::size_t>(__builtin_popcountll(words_[w0] & m0 & m1));
+        std::size_t cnt = static_cast<std::size_t>(__builtin_popcountll(words_[w0] & m0));
+        for (std::size_t w = w0 + 1; w < w1; ++w) cnt += static_cast<std::size_t>(__builtin_popcountll(words_[w]));
+        cnt += static_cast<std::size_t>(__builtin_popcountll(words_[w1] & m1));
+        return cnt;
+    }
+};
+
+inline void sieve_eratosthenes_any(fast_vector_bool& arr, long long limit_incl) {
+    arr.__sieve_eratosthenes(limit_incl);
+}
+
+template <class T>
+inline void sieve_eratosthenes_any(std::vector<T>& arr, long long limit_incl) {
+    if (limit_incl < 2 || arr.empty()) return;
+    std::size_t N = static_cast<std::size_t>(limit_incl);
+    if (N >= arr.size()) N = arr.size() - 1;
+    T* __restrict p = arr.data();
+    std::size_t sq = 2;
+    while ((sq + 1) * (sq + 1) <= N) ++sq;
+    std::vector<uint32_t> primes;
+    primes.reserve(sq / 6 + 4);
+    for (std::size_t i = 2; i <= sq; ++i) {
+        if (p[i]) {
+            primes.push_back(static_cast<uint32_t>(i));
+            for (std::size_t j = i * i; j <= sq; j += i) p[j] = 0;
+        }
+    }
+    std::size_t base = sq + 1;
+    if (base > N) return;
+    static constexpr std::size_t SEG = 32768;
+    std::size_t num_segs = (N - base + 1 + SEG - 1) / SEG;
+    std::size_t nprimes = primes.size();
+    const uint32_t* __restrict pr_ptr = primes.data();
+#ifdef _OPENMP
+    #pragma omp parallel for schedule(static) num_threads(2) if(num_segs >= 4)
+#endif
+    for (std::size_t si = 0; si < num_segs; ++si) {
+        std::size_t lo = base + si * SEG;
+        std::size_t hi = lo + SEG - 1;
+        if (hi > N) hi = N;
+        for (std::size_t pi = 0; pi < nprimes; ++pi) {
+            std::size_t step = pr_ptr[pi];
+            std::size_t j = step * step;
+            if (j < lo) {
+                std::size_t rem = (lo - j) % step;
+                j = rem == 0 ? lo : (lo + step - rem);
+            }
+            for (; j <= hi; j += step) p[j] = 0;
+        }
+    }
+}
+
+template <class Container>
+inline void sieve_eratosthenes_any(Container& arr, long long limit_incl) {
+    if (limit_incl < 2) return;
+    for (long long i = 2; i * i <= limit_incl; ++i) {
+        if (arr[i]) {
+            for (long long j = i * i; j <= limit_incl; j += i) arr[j] = 0;
+        }
+    }
+}
+
+} // namespace __kcomp_fast
+
+#ifdef _LIBCPP_BEGIN_NAMESPACE_STD
+_LIBCPP_BEGIN_NAMESPACE_STD
+#else
+namespace std {
+#endif
+inline std::ptrdiff_t count(__kcomp_fast::fast_vector_bool::const_iterator first, __kcomp_fast::fast_vector_bool::const_iterator last, bool val) noexcept {
+    if (first >= last) return 0;
+    std::ptrdiff_t hits = 0;
+    for (auto it = first; it != last; ++it) if (*it == val) ++hits;
+    return hits;
+}
+inline std::ptrdiff_t count(__kcomp_fast::fast_vector_bool::iterator first, __kcomp_fast::fast_vector_bool::iterator last, bool val) noexcept {
+    return count(static_cast<__kcomp_fast::fast_vector_bool::const_iterator>(first), static_cast<__kcomp_fast::fast_vector_bool::const_iterator>(last), val);
+}
+#ifdef _LIBCPP_END_NAMESPACE_STD
+_LIBCPP_END_NAMESPACE_STD
+#else
+}
+#endif
+#endif`;
+
+  const KCOMP_TURBO_PRELUDE = [
+    KCOMP_TURBO_MOD_ARENA,
+    KCOMP_TURBO_MOD_SORT,
+    KCOMP_TURBO_MOD_UMAP,
+    KCOMP_TURBO_MOD_SIEVE
+  ].join("\n");
+
   function isTurboEligible(lang, optFlag, sanitize, turboEnabled) {
     return Boolean(turboEnabled && !sanitize && lang !== "c17" && lang !== "html" && (optFlag === "-O2" || optFlag === "-O3"));
+  }
+
+  function stripCommentsAndStringsKeepNewlines(code) {
+    const src = String(code ?? "");
+    const n = src.length;
+    let out = "";
+    let i = 0;
+    let atLineStart = true;
+    const isIdent = (ch) => /[A-Za-z0-9_]/.test(ch);
+    const blankKeepNl = (seg) => seg.replace(/[^\n]/g, " ");
+
+    while (i < n) {
+      const ch = src[i];
+      const next = i + 1 < n ? src[i + 1] : "";
+
+      if (atLineStart && ch === "#") {
+        let j = i + 1;
+        while (j < n && (src[j] === " " || src[j] === "\t")) j++;
+        if (src.startsWith("include", j) && !isIdent(src[j + 7] || "")) {
+          let end = src.indexOf("\n", i);
+          if (end === -1) end = n;
+          out += src.slice(i, end);
+          i = end;
+          continue;
+        }
+      }
+
+      if (ch === "/" && next === "/") {
+        let end = src.indexOf("\n", i);
+        if (end === -1) end = n;
+        out += blankKeepNl(src.slice(i, end));
+        i = end;
+        continue;
+      }
+
+      if (ch === "/" && next === "*") {
+        let end = src.indexOf("*/", i + 2);
+        end = end === -1 ? n : end + 2;
+        const seg = src.slice(i, end);
+        out += blankKeepNl(seg);
+        atLineStart = seg.endsWith("\n");
+        i = end;
+        continue;
+      }
+
+      if (ch === "R" && next === '"' && (i === 0 || !isIdent(src[i - 1]))) {
+        const paren = src.indexOf("(", i + 2);
+        if (paren !== -1 && paren - (i + 2) <= 16) {
+          const delim = src.slice(i + 2, paren);
+          const closeSeq = ")" + delim + '"';
+          const endIdx = src.indexOf(closeSeq, paren + 1);
+          const end = endIdx === -1 ? n : endIdx + closeSeq.length;
+          out += blankKeepNl(src.slice(i, end));
+          atLineStart = false;
+          i = end;
+          continue;
+        }
+      }
+
+      if (ch === '"') {
+        let j = i + 1;
+        while (j < n) {
+          if (src[j] === "\\") { j += 2; continue; }
+          if (src[j] === '"') { j++; break; }
+          j++;
+        }
+        out += blankKeepNl(src.slice(i, j));
+        atLineStart = false;
+        i = j;
+        continue;
+      }
+
+      if (ch === "'") {
+        let j = i + 1;
+        while (j < n) {
+          if (src[j] === "\\") { j += 2; continue; }
+          if (src[j] === "'") { j++; break; }
+          j++;
+        }
+        out += blankKeepNl(src.slice(i, j));
+        atLineStart = false;
+        i = j;
+        continue;
+      }
+
+      out += ch;
+      if (ch === "\n") atLineStart = true;
+      else if (ch !== " " && ch !== "\t" && ch !== "\r") atLineStart = false;
+      i++;
+    }
+    return out;
+  }
+
+  function sliceBitsStdcHeader(code, cleanCode) {
+    const src = String(code ?? "");
+    const clean = typeof cleanCode === "string" ? cleanCode : stripCommentsAndStringsKeepNewlines(src);
+    if (!/^\s*#\s*include\s*<bits\/stdc\+\+\.h>/m.test(clean)) {
+      return { code: src, used: false };
+    }
+    const heavyOrRareRe = /\b(?:regex|smatch|cmatch|filesystem|valarray|complex|future|promise|async|shared_mutex|condition_variable|latch|barrier|semaphore|ranges|views|format|vformat|span|source_location|any|variant|pmr|execution|locale|codecvt|streambuf|fstream|ifstream|ofstream|thread|jthread|mutex|lock_guard|unique_lock|scoped_lock|atomic|numbers|bit_cast|rotl|rotr|countl_zero|countl_one|countr_zero|countr_one|has_single_bit|bit_ceil|bit_floor|bit_width|popcount|endian|charconv|from_chars|to_chars|system_error|typeindex|typeinfo|ratio|expected|mdspan|flat_map|flat_set|generator|print|println)\b/;
+    if (heavyOrRareRe.test(clean)) {
+      return { code: src, used: false };
+    }
+    const hdrSet = new Set([
+      "<cstdint>", "<cstddef>", "<cstdlib>", "<cstring>", "<cstdio>", "<utility>"
+    ]);
+    const rules = [
+      ["<iostream>", /\b(?:cin|cout|cerr|clog|endl|ios|ios_base|istream|ostream)\b/],
+      ["<iomanip>", /\b(?:setprecision|fixed|scientific|setw|setfill|left|right|hex|dec|oct|boolalpha)\b/],
+      ["<sstream>", /\b(?:stringstream|istringstream|ostringstream|getline)\b/],
+      ["<string>", /\b(?:string|to_string|stoi|stoll|stod|stof|getline)\b/],
+      ["<string_view>", /\bstring_view\b/],
+      ["<vector>", /\bvector\b/],
+      ["<array>", /\barray\b/],
+      ["<deque>", /\bdeque\b/],
+      ["<list>", /\blist\b/],
+      ["<queue>", /\b(?:queue|priority_queue)\b/],
+      ["<stack>", /\bstack\b/],
+      ["<set>", /\b(?:set|multiset)\b/],
+      ["<map>", /\b(?:map|multimap)\b/],
+      ["<unordered_set>", /\bunordered_(?:multi)?set\b/],
+      ["<unordered_map>", /\bunordered_(?:multi)?map\b/],
+      ["<tuple>", /\b(?:tuple|make_tuple|tie|get|apply)\b/],
+      ["<algorithm>", /\b(?:sort|stable_sort|partial_sort|nth_element|lower_bound|upper_bound|equal_range|binary_search|reverse|rotate|unique|min|max|minmax|min_element|max_element|minmax_element|swap|fill|fill_n|copy|move|count|count_if|find|find_if|all_of|any_of|none_of|is_sorted|next_permutation|prev_permutation|clamp|remove|remove_if|transform|merge|set_intersection|set_union)\b/],
+      ["<numeric>", /\b(?:accumulate|iota|partial_sum|adjacent_difference|inner_product|gcd|lcm|reduce|exclusive_scan|inclusive_scan|midpoint)\b/],
+      ["<cmath>", /\b(?:sqrt|sqrtl|cbrt|pow|powl|abs|fabs|floor|ceil|round|trunc|hypot|sin|cos|tan|asin|acos|atan|atan2|exp|log|log2|log10|fmod|isfinite|isnan|isinf|M_PI|llround)\b/],
+      ["<climits>", /\b(?:INT_MAX|INT_MIN|LLONG_MAX|LLONG_MIN|ULLONG_MAX|UINT_MAX|CHAR_BIT|LONG_MAX|LONG_MIN)\b/],
+      ["<cfloat>", /\b(?:DBL_MAX|DBL_MIN|DBL_EPSILON|FLT_MAX|LDBL_MAX)\b/],
+      ["<limits>", /\bnumeric_limits\b/],
+      ["<cassert>", /\bassert\b/],
+      ["<cctype>", /\b(?:isalpha|isdigit|isalnum|islower|isupper|isspace|tolower|toupper)\b/],
+      ["<chrono>", /\b(?:chrono|high_resolution_clock|steady_clock|system_clock|duration|duration_cast|milliseconds|microseconds|nanoseconds|milli|micro|nano)\b/],
+      ["<random>", /\b(?:mt19937|mt19937_64|random_device|uniform_int_distribution|uniform_real_distribution|shuffle|default_random_engine)\b/],
+      ["<functional>", /\b(?:function|greater|less|equal_to|hash|bind|reference_wrapper|plus|minus|multiplies)\b/],
+      ["<bitset>", /\bbitset\b/],
+      ["<optional>", /\b(?:optional|nullopt|make_optional)\b/],
+      ["<iterator>", /\b(?:distance|advance|next|prev|back_inserter|front_inserter|inserter|istream_iterator|ostream_iterator)\b/],
+      ["<memory>", /\b(?:unique_ptr|shared_ptr|make_unique|make_shared)\b/]
+    ];
+    for (const [hdr, re] of rules) {
+      if (re.test(clean)) hdrSet.add(hdr);
+    }
+    const hdrBlock = [...hdrSet].map(h => `#include ${h}`).join("\n");
+    const srcLines = src.split("\n");
+    const cleanLines = clean.split("\n");
+    let replaced = false;
+    const outLines = srcLines.map((line, idx) => {
+      const cl = cleanLines[idx] || "";
+      if (/^\s*#\s*include\s*<bits\/stdc\+\+\.h>\s*$/.test(cl)) {
+        replaced = true;
+        return `${hdrBlock}\n#line ${idx + 2} "main.cpp"`;
+      }
+      return line;
+    });
+    return { code: replaced ? outLines.join("\n") : src, used: replaced };
   }
 
   function rewriteTurboUnorderedMap(code) {
@@ -15485,19 +16443,273 @@ _LIBCPP_END_NAMESPACE_STD
     return out;
   }
 
-  function prepareTurboCxxSource(code, lang, optFlag, sanitize, turboEnabled) {
+  function rewriteTurboVectorBoolAndSieve(code, cleanCode) {
+    let src = String(code ?? "");
+    const cleanCheck = typeof cleanCode === "string" ? cleanCode : stripCommentsAndStringsKeepNewlines(src);
+    let vecBoolRewritten = false;
+    let sieveRewritten = false;
+    const isIdent = (ch) => /[A-Za-z0-9_]/.test(ch);
+
+    if (!/\b(?:class|struct|using)\s+vector\b/.test(cleanCheck)) {
+      let out = "";
+      const n = src.length;
+      let i = 0;
+      let atLineStart = true;
+      const matchVecBool = (pos, prefix) => {
+        if (!src.startsWith(prefix, pos)) return -1;
+        const prev = pos > 0 ? src[pos - 1] : "";
+        if (isIdent(prev) || prev === "." || prev === ">" || prev === ":") return -1;
+        let p = pos + prefix.length;
+        while (p < n && /[ \t\r\n]/.test(src[p])) p++;
+        if (src[p] !== "<") return -1;
+        p++;
+        while (p < n && /[ \t\r\n]/.test(src[p])) p++;
+        if (!src.startsWith("bool", p) || isIdent(src[p + 4] || "")) return -1;
+        p += 4;
+        while (p < n && /[ \t\r\n]/.test(src[p])) p++;
+        if (src[p] !== ">") return -1;
+        return p + 1;
+      };
+
+      while (i < n) {
+        const ch = src[i];
+        const next = i + 1 < n ? src[i + 1] : "";
+        if (atLineStart && ch === "#") {
+          let j = i + 1;
+          while (j < n && (src[j] === " " || src[j] === "\t")) j++;
+          if (src.startsWith("include", j) && !isIdent(src[j + 7] || "")) {
+            let end = src.indexOf("\n", i);
+            if (end === -1) end = n;
+            out += src.slice(i, end);
+            i = end;
+            continue;
+          }
+        }
+        if (ch === "/" && next === "/") {
+          let end = src.indexOf("\n", i);
+          if (end === -1) end = n;
+          out += src.slice(i, end);
+          i = end;
+          continue;
+        }
+        if (ch === "/" && next === "*") {
+          let end = src.indexOf("*/", i + 2);
+          end = end === -1 ? n : end + 2;
+          const seg = src.slice(i, end);
+          out += seg;
+          atLineStart = seg.endsWith("\n");
+          i = end;
+          continue;
+        }
+        if (ch === "R" && next === '"' && (i === 0 || !isIdent(src[i - 1]))) {
+          const paren = src.indexOf("(", i + 2);
+          if (paren !== -1 && paren - (i + 2) <= 16) {
+            const delim = src.slice(i + 2, paren);
+            const closeSeq = ")" + delim + '"';
+            const endIdx = src.indexOf(closeSeq, paren + 1);
+            const end = endIdx === -1 ? n : endIdx + closeSeq.length;
+            out += src.slice(i, end);
+            atLineStart = false;
+            i = end;
+            continue;
+          }
+        }
+        if (ch === '"' || ch === "'") {
+          let j = i + 1;
+          while (j < n) {
+            if (src[j] === "\\") { j += 2; continue; }
+            if (src[j] === ch) { j++; break; }
+            j++;
+          }
+          out += src.slice(i, j);
+          atLineStart = false;
+          i = j;
+          continue;
+        }
+        const endStd = ch === "s" ? matchVecBool(i, "std::vector") : -1;
+        const endBare = endStd === -1 && ch === "v" ? matchVecBool(i, "vector") : -1;
+        const endPos = endStd !== -1 ? endStd : endBare;
+        if (endPos !== -1) {
+          const nlCount = (src.slice(i, endPos).match(/\n/g) || []).length;
+          out += "__kcomp_fast::fast_vector_bool" + "\n".repeat(nlCount);
+          vecBoolRewritten = true;
+          i = endPos;
+          atLineStart = false;
+          continue;
+        }
+        out += ch;
+        if (ch === "\n") atLineStart = true;
+        else if (ch !== " " && ch !== "\t" && ch !== "\r") atLineStart = false;
+        i++;
+      }
+      src = out;
+    }
+
+    const typePat = "(?:(?:signed|unsigned|long(?:\\s+long)?|int|size_t|std::size_t|uint32_t|uint64_t|int32_t|int64_t|auto)\\s+)?";
+    const normWs = (s) => String(s || "").replace(/\s+/g, "");
+    const safeExpr = (s) => /^[A-Za-z0-9_+\-\s]+$/.test(s);
+    const hasRiskyTokens = (s) => /\/\/|\/\*|["']/.test(s);
+    const skipWs = (str, p) => { while (p < str.length && /\s/.test(str[p])) p++; return p; };
+
+    // Balanced-brace Eratosthenes sieve nest rewriter (never consumes an outer closing brace!)
+    const replaceSieveLoops = (input) => {
+      let out = "";
+      let last = 0;
+      const outerRe = new RegExp(
+        `for\\s*\\(\\s*${typePat}([A-Za-z_]\\w*)\\s*=\\s*2\\s*;\\s*(?:(?:\\(\\s*(?:long\\s+long|int64_t|std::int64_t|size_t|uint64_t)\\s*\\)|1LL\\s*\\*|static_cast\\s*<[^>]+>)\\s*)?\\(?\\s*\\1\\s*\\)?\\s*\\*\\s*\\1\\s*<=\\s*([^;]+?)\\s*;\\s*(?:\\+\\+\\1|\\1\\+\\+)\\s*\\)`,
+        "g"
+      );
+      let m;
+      while ((m = outerRe.exec(input)) !== null) {
+        const startIdx = m.index;
+        const vI = m[1];
+        const nExpr1 = m[2].trim();
+        if (!safeExpr(nExpr1) || hasRiskyTokens(m[0])) continue;
+
+        let p = skipWs(input, startIdx + m[0].length);
+        let open1 = false;
+        if (input[p] === "{") { open1 = true; p = skipWs(input, p + 1); }
+
+        const ifRe = new RegExp(`^if\\s*\\(\\s*([A-Za-z_]\\w*)\\s*\\[\\s*${vI}\\s*\\]\\s*\\)`);
+        const ifM = input.slice(p, p + 120).match(ifRe);
+        if (!ifM) continue;
+        const arr = ifM[1];
+        if (arr === vI) continue;
+        p = skipWs(input, p + ifM[0].length);
+        let open2 = false;
+        if (input[p] === "{") { open2 = true; p = skipWs(input, p + 1); }
+
+        const innerRe = new RegExp(
+          `^for\\s*\\(\\s*${typePat}([A-Za-z_]\\w*)\\s*=\\s*(?:(?:\\(\\s*(?:long\\s+long|int64_t|std::int64_t|size_t|uint64_t)\\s*\\)|1LL\\s*\\*|static_cast\\s*<[^>]+>)\\s*)?\\(?\\s*${vI}\\s*\\)?\\s*\\*\\s*${vI}\\s*;\\s*\\1\\s*<=\\s*([^;]+?)\\s*;\\s*\\1\\s*\\+=\\s*${vI}\\s*\\)`
+        );
+        const inM = input.slice(p, p + 220).match(innerRe);
+        if (!inM) continue;
+        const vJ = inM[1];
+        const nExpr2 = inM[2].trim();
+        if (vJ === vI || vJ === arr || normWs(nExpr1) !== normWs(nExpr2)) continue;
+        p = skipWs(input, p + inM[0].length);
+        let open3 = false;
+        if (input[p] === "{") { open3 = true; p = skipWs(input, p + 1); }
+
+        const bodyRe = new RegExp(`^${arr}\\s*\\[\\s*${vJ}\\s*\\]\\s*=\\s*(?:false|0)\\s*;`);
+        const bM = input.slice(p, p + 120).match(bodyRe);
+        if (!bM) continue;
+        p = p + bM[0].length;
+
+        let ok = true;
+        if (open3) { p = skipWs(input, p); if (input[p] !== "}") ok = false; else p++; }
+        if (ok && open2) { p = skipWs(input, p); if (input[p] !== "}") ok = false; else p++; }
+        if (ok && open1) { p = skipWs(input, p); if (input[p] !== "}") ok = false; else p++; }
+        if (!ok) continue;
+
+        const fullMatch = input.slice(startIdx, p);
+        if (hasRiskyTokens(fullMatch)) continue;
+        const nlCount = (fullMatch.match(/\n/g) || []).length;
+        out += input.slice(last, startIdx) + `__kcomp_fast::sieve_eratosthenes_any(${arr}, (${nExpr1}));` + "\n".repeat(nlCount);
+        last = p;
+        outerRe.lastIndex = p;
+        sieveRewritten = true;
+      }
+      out += input.slice(last);
+      return out;
+    };
+    src = replaceSieveLoops(src);
+
+    // Balanced-brace prime-counting loop rewriter on known fast_vector_bool variables
+    const bvNames = new Set();
+    for (const m of src.matchAll(/\b__kcomp_fast::fast_vector_bool\s+([A-Za-z_]\w*)\b/g)) {
+      bvNames.add(m[1]);
+    }
+    if (bvNames.size > 0) {
+      let out = "";
+      let last = 0;
+      const cntHeadRe = new RegExp(
+        `for\\s*\\(\\s*${typePat}([A-Za-z_]\\w*)\\s*=\\s*([^;]+?)\\s*;\\s*\\1\\s*(<=|<)\\s*([^;]+?)\\s*;\\s*(?:\\+\\+\\1|\\1\\+\\+)\\s*\\)`,
+        "g"
+      );
+      let m;
+      while ((m = cntHeadRe.exec(src)) !== null) {
+        const startIdx = m.index;
+        const vI = m[1];
+        const loExpr = m[2].trim();
+        const op = m[3];
+        const hiExpr = m[4].trim();
+        if (!safeExpr(loExpr) || !safeExpr(hiExpr) || hasRiskyTokens(m[0])) continue;
+
+        let p = skipWs(src, startIdx + m[0].length);
+        let open1 = false;
+        if (src[p] === "{") { open1 = true; p = skipWs(src, p + 1); }
+
+        const ifRe = new RegExp(`^if\\s*\\(\\s*([A-Za-z_]\\w*)\\s*\\[\\s*${vI}\\s*\\]\\s*\\)`);
+        const ifM = src.slice(p, p + 120).match(ifRe);
+        if (!ifM || !bvNames.has(ifM[1])) continue;
+        const arr = ifM[1];
+        p = skipWs(src, p + ifM[0].length);
+        let open2 = false;
+        if (src[p] === "{") { open2 = true; p = skipWs(src, p + 1); }
+
+        const incRe = /^(?:\+\+([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*\+\+|([A-Za-z_]\w*)\s*\+=\s*1)\s*;/;
+        const incM = src.slice(p, p + 80).match(incRe);
+        if (!incM) continue;
+        const cntVar = incM[1] || incM[2] || incM[3];
+        if (!cntVar || cntVar === vI || cntVar === arr) continue;
+        p = p + incM[0].length;
+
+        let ok = true;
+        if (open2) { p = skipWs(src, p); if (src[p] !== "}") ok = false; else p++; }
+        if (ok && open1) { p = skipWs(src, p); if (src[p] !== "}") ok = false; else p++; }
+        if (!ok) continue;
+
+        const fullMatch = src.slice(startIdx, p);
+        if (hasRiskyTokens(fullMatch)) continue;
+        const endIncl = op === "<=" ? `(${hiExpr})` : `(${hiExpr}) - 1`;
+        const nlCount = (fullMatch.match(/\n/g) || []).length;
+        out += src.slice(last, startIdx) + `${cntVar} += static_cast<decltype(${cntVar})>(${arr}.__count_ones((${loExpr}), ${endIncl}));` + "\n".repeat(nlCount);
+        last = p;
+        cntHeadRe.lastIndex = p;
+        sieveRewritten = true;
+      }
+      out += src.slice(last);
+      src = out;
+    }
+
+    return { code: src, vecBoolRewritten, sieveRewritten };
+  }
+
+  function prepareTurboCxxSource(code, lang, optFlag, sanitize, turboEnabled, opts = {}) {
     const raw = String(code ?? "");
     if (!isTurboEligible(lang, optFlag, sanitize, turboEnabled)) {
-      return { source: raw, applied: false };
+      return { source: raw, applied: false, usedSmartStdc: false, usesOpenMp: false, modules: [] };
     }
     if (/\b__KCOMP_NO_TURBO__\b/.test(raw)) {
-      return { source: raw, applied: false };
+      return { source: raw, applied: false, usedSmartStdc: false, usesOpenMp: false, modules: [] };
     }
-    const noHuge = /\boperator\s+(?:new|delete)\b/.test(raw) ? "#define __KCOMP_NO_HUGE_NEW__\n" : "";
-    const rewritten = rewriteTurboUnorderedMap(raw);
+    const cleanRaw = stripCommentsAndStringsKeepNewlines(raw);
+    const allowSmartStdc = opts.allowSmartStdc !== false;
+    const sliced = allowSmartStdc ? sliceBitsStdcHeader(raw, cleanRaw) : { code: raw, used: false };
+    const rewrittenMap = rewriteTurboUnorderedMap(sliced.code);
+    const needsUmap = rewrittenMap !== sliced.code || /\b__kcomp_fast::fast_unordered_map\b/.test(rewrittenMap);
+    const vbSieve = rewriteTurboVectorBoolAndSieve(rewrittenMap, cleanRaw);
+    const rewritten = vbSieve.code;
+    const needsSort = /\bsort\s*\(/.test(cleanRaw);
+    const needsSieve = vbSieve.vecBoolRewritten || vbSieve.sieveRewritten || /\bsieve_eratosthenes_any\b/.test(rewritten) || /\bfast_vector_bool\b/.test(rewritten);
+    const needsPrewarm = /\b(?:chrono|clock|high_resolution_clock|steady_clock)\b/.test(cleanRaw) || needsSort || needsUmap || needsSieve;
+    const usesOpenMp = Boolean(needsSort || needsSieve || /#\s*pragma\s+omp\b/.test(cleanRaw));
+
+    const noHuge = /\boperator\s+(?:new|delete)\b/.test(cleanRaw) ? "#define __KCOMP_NO_HUGE_NEW__\n" : "";
+    const prewarmDef = needsPrewarm ? "#define __KCOMP_PREWARM_ARENA__ 1\n" : "";
+    const modules = ["arena"];
+    const preludeParts = [KCOMP_TURBO_MOD_ARENA];
+    if (needsSort) { modules.push("sort"); preludeParts.push(KCOMP_TURBO_MOD_SORT); }
+    if (needsUmap) { modules.push("umap"); preludeParts.push(KCOMP_TURBO_MOD_UMAP); }
+    if (needsSieve) { modules.push("sieve"); preludeParts.push(KCOMP_TURBO_MOD_SIEVE); }
+
     return {
-      source: noHuge + KCOMP_TURBO_PRELUDE + '\n#line 1 "main.cpp"\n' + rewritten,
-      applied: true
+      source: noHuge + prewarmDef + preludeParts.join("\n") + '\n#line 1 "main.cpp"\n' + rewritten,
+      applied: true,
+      usedSmartStdc: sliced.used,
+      usesOpenMp,
+      modules
     };
   }
   // END TURBO CXX HELPERS
@@ -15520,7 +16732,7 @@ _LIBCPP_END_NAMESPACE_STD
     return stripAnsi(arr.map(item => (item && typeof item.text === "string" ? item.text : "")).join("\n"));
   }
 
-  function buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, turboEnabled = turboOptEnabled) {
+  function buildGodboltPayloadMeta(code, lang, optFlag, stdinStr, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, turboEnabled = turboOptEnabled, allowSmartStdc = true) {
     const isC = lang === "c17";
     const stdMap = {
       "c17": "-std=c17",
@@ -15532,7 +16744,7 @@ _LIBCPP_END_NAMESPACE_STD
     };
     const stdFlag = stdMap[lang] || "-std=gnu++20";
     const safeOpt = ["-O0", "-O1", "-O2", "-O3"].includes(optFlag) ? optFlag : "-O2";
-    const turbo = prepareTurboCxxSource(code, lang, safeOpt, sanitize, turboEnabled);
+    const turbo = prepareTurboCxxSource(code, lang, safeOpt, sanitize, turboEnabled, { allowSmartStdc });
     const useTurboFlags = Boolean(turboEnabled && !sanitize && (safeOpt === "-O2" || safeOpt === "-O3"));
     const effectiveOpt = (turbo.applied || (useTurboFlags && isC)) ? "-O3" : safeOpt;
     const extraFlags = [
@@ -15542,23 +16754,40 @@ _LIBCPP_END_NAMESPACE_STD
       "-fdiagnostics-color=never",
       "-DONLINE_JUDGE"
     ];
-    if (useTurboFlags) extraFlags.push("-march=x86-64-v3", "-funroll-loops");
+    if (useTurboFlags) {
+      extraFlags.push(
+        "-march=x86-64-v3",
+        "-funroll-loops",
+        "-fvariable-expansion-in-unroller",
+        "--param=max-variable-expansions-in-unroller=4"
+      );
+      if (turbo.usesOpenMp) extraFlags.push("-fopenmp");
+    }
     if (dlocal) extraFlags.push("-DLOCAL");
     if (sanitize) extraFlags.push("-g", "-fsanitize=address,undefined", "-fno-omit-frame-pointer");
     if (isC) extraFlags.push("-lm");
     return {
-      source: turbo.source,
-      options: {
-        userArguments: extraFlags.join(" "),
-        compilerOptions: { executorRequest: true },
-        filters: { execute: true },
-        tools: [],
-        libraries: [],
-        executeParameters: { args: [], stdin: String(stdinStr ?? "") }
+      payload: {
+        source: turbo.source,
+        options: {
+          userArguments: extraFlags.join(" "),
+          compilerOptions: { executorRequest: true },
+          filters: { execute: true },
+          tools: [],
+          libraries: [],
+          executeParameters: { args: [], stdin: String(stdinStr ?? "") }
+        },
+        lang: isC ? "c" : "c++",
+        allowStoreCodeDebug: false
       },
-      lang: isC ? "c" : "c++",
-      allowStoreCodeDebug: false
+      usedSmartStdc: Boolean(turbo.usedSmartStdc),
+      usesOpenMp: Boolean(turbo.usesOpenMp),
+      modules: turbo.modules || []
     };
+  }
+
+  function buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, turboEnabled = turboOptEnabled, allowSmartStdc = true) {
+    return buildGodboltPayloadMeta(code, lang, optFlag, stdinStr, dlocal, sanitize, turboEnabled, allowSmartStdc).payload;
   }
 
   function parseGodboltResponse(resp, wallMs, timeLimitMs) {
@@ -15654,9 +16883,10 @@ _LIBCPP_END_NAMESPACE_STD
     } catch {}
   }
 
-  async function executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, extSignal = null) {
+  async function executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal = dlocalEnabled, sanitize = sanitizeEnabled, extSignal = null, allowSmartStdc = true) {
     const compilers = GODBOLT_COMPILERS[lang] || ["g152", "g142", "g132"];
-    const payload = buildGodboltPayload(code, lang, optFlag, stdinStr, dlocal, sanitize);
+    const meta = buildGodboltPayloadMeta(code, lang, optFlag, stdinStr, dlocal, sanitize, turboOptEnabled, allowSmartStdc);
+    const payload = meta.payload;
     const timeoutMs = Math.min(35000, Math.max(12000, timeLimitMs + 10000));
 
     for (let i = 0; i < compilers.length; i++) {
@@ -15689,10 +16919,20 @@ _LIBCPP_END_NAMESPACE_STD
         const wallMs = Math.max(1, Math.round(performance.now() - t0));
         cloudReachable = true;
         cloudOffline = false;
+        const parsed = parseGodboltResponse(json, wallMs, timeLimitMs);
+        if (
+          allowSmartStdc &&
+          meta.usedSmartStdc &&
+          !parsed.compileOk &&
+          !parsed.timedOut &&
+          /(?:not declared|no member named|not a member of|incomplete type|has no member|expected template-name|was not found)/i.test(parsed.compilerOutput || "")
+        ) {
+          return executeViaGodbolt(code, lang, optFlag, stdinStr, timeLimitMs, dlocal, sanitize, extSignal, false);
+        }
         return {
           ok: true,
           compilerId: compId,
-          parsed: parseGodboltResponse(json, wallMs, timeLimitMs)
+          parsed
         };
       } catch (err) {
         if (err && err.name === "AbortError") {
@@ -15819,7 +17059,7 @@ _LIBCPP_END_NAMESPACE_STD
     });
   }
 
-  function scheduleExecutionPrewarm(delayMs = 450, includeAllCases = false) {
+  function scheduleExecutionPrewarm(delayMs = 220, includeAllCases = false) {
     clearTimeout(prewarmTimer);
     prewarmTimer = setTimeout(() => {
       if (isHtmlLang(getActiveLang())) return;
@@ -15841,7 +17081,7 @@ _LIBCPP_END_NAMESPACE_STD
         const now = Date.now();
         const casesToWarm = includeAllCases ? tab.cases.slice(0, 4) : [activeCase];
         const compileKey = makeCompileKey(code, lang, optFlag, dlocal, sanitize);
-        if (!compileDiagCache.has(compileKey) && (delayMs === 0 || now - lastBgGodboltAt >= 850)) {
+        if (!compileDiagCache.has(compileKey) && (delayMs === 0 || now - lastBgGodboltAt >= 400)) {
           let dispatched = false;
           for (const tc of casesToWarm) {
             const inp = tc.input || "";
@@ -21234,7 +22474,7 @@ _LIBCPP_END_NAMESPACE_STD
         }
       }, 300);
     } else {
-      scheduleExecutionPrewarm(480, false);
+      scheduleExecutionPrewarm(220, false);
     }
   }
 
@@ -21399,6 +22639,7 @@ _LIBCPP_END_NAMESPACE_STD
     hideSuggest();
   });
   el.codeEditor.addEventListener("blur", () => { hideSuggest(); scheduleExecutionPrewarm(0, false); });
+  el.codeEditor.addEventListener("paste", () => { scheduleExecutionPrewarm(40, false); });
   el.codeEditor.addEventListener("mousedown", hideSuggest);
   el.codeEditor.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
@@ -21893,12 +23134,12 @@ _LIBCPP_END_NAMESPACE_STD
 
   // Run buttons
   el.runCustomBtn.addEventListener("click", () => execute("single"));
-  ["mouseenter", "pointerdown", "focus"].forEach(ev => {
+  ["pointerenter", "mouseenter", "pointerdown", "focus"].forEach(ev => {
     el.runCustomBtn.addEventListener(ev, () => scheduleExecutionPrewarm(0, false));
   });
   if (el.runAllCasesBtn) {
     el.runAllCasesBtn.addEventListener("click", () => execute("all"));
-    ["mouseenter", "pointerdown", "focus"].forEach(ev => {
+    ["pointerenter", "mouseenter", "pointerdown", "focus"].forEach(ev => {
       el.runAllCasesBtn.addEventListener(ev, () => scheduleExecutionPrewarm(0, true));
     });
   }
