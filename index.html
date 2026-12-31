@@ -14856,7 +14856,7 @@ int main() {
   // 4e. Cloud & WASM Execution Helpers
   // =========================================================================
   // START TURBO CXX HELPERS
-  const KCOMP_TURBO_MOD_ARENA = String.raw`// KCompiler Turbo v2 Arena
+  const KCOMP_TURBO_MOD_ARENA = String.raw`// KCompiler Turbo v2.2 Arena (OOM-proof 2-slot HugePage Recycler)
 #if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
 #include <cstddef>
 #include <cstdint>
@@ -14865,19 +14865,15 @@ int main() {
 #include <new>
 #if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && !defined(__KCOMP_NO_HUGE_NEW__)
 #include <sys/mman.h>
-#ifdef _OPENMP
-#include <omp.h>
-#endif
 namespace __kcomp_mem {
-struct SlabArena {
-    static constexpr std::size_t SLAB_SIZE = 48u << 20;
-    static constexpr int MAX_BLOCKS = 32;
-    struct Block { std::size_t off; std::size_t len; bool free; };
-    char* base = nullptr;
-    bool tried_init = false;
+struct HugeRecycler {
+    static constexpr std::size_t MIN_HUGE = 1u << 20;
+    static constexpr std::size_t MAX_CACHE = 28u << 20;
+    static constexpr int MAX_ACTIVE = 16;
+    struct Slot { void* p; std::size_t cap; };
+    Slot cache[2] = {{nullptr, 0}, {nullptr, 0}};
+    Slot active[MAX_ACTIVE] = {};
     volatile int lock_flag = 0;
-    Block blocks[MAX_BLOCKS] = {};
-    int nblocks = 0;
 
     inline void lock() noexcept {
         while (__atomic_test_and_set(&lock_flag, __ATOMIC_ACQUIRE)) {
@@ -14888,76 +14884,105 @@ struct SlabArena {
         __atomic_clear(&lock_flag, __ATOMIC_RELEASE);
     }
 
-    void init_unlocked(bool prefault) noexcept {
-        if (tried_init) return;
-        tried_init = true;
-        void* p = nullptr;
-        if (posix_memalign(&p, 2u << 20, SLAB_SIZE) == 0 && p) {
-            madvise(p, SLAB_SIZE, MADV_HUGEPAGE);
-            base = static_cast<char*>(p);
-            blocks[0] = {0, SLAB_SIZE, true};
-            nblocks = 1;
-            if (prefault) {
-#ifdef _OPENMP
-                #pragma omp parallel for schedule(static) num_threads(2)
-#endif
-                for (std::size_t off = 0; off < SLAB_SIZE; off += 4096) {
-                    base[off] = 0;
-                }
-            }
+    void flush_cache_unlocked(void* out[2]) noexcept {
+        out[0] = cache[0].p; out[1] = cache[1].p;
+        cache[0] = {nullptr, 0}; cache[1] = {nullptr, 0};
+    }
+
+    void record_active_unlocked(void* p, std::size_t cap) noexcept {
+        for (int i = 0; i < MAX_ACTIVE; ++i) {
+            if (!active[i].p) { active[i] = {p, cap}; return; }
         }
     }
 
+    std::size_t take_active_unlocked(void* p) noexcept {
+        for (int i = 0; i < MAX_ACTIVE; ++i) {
+            if (active[i].p == p) {
+                std::size_t c = active[i].cap;
+                active[i] = {nullptr, 0};
+                return c;
+            }
+        }
+        return 0;
+    }
+
     void* alloc(std::size_t sz) {
-        if (__builtin_expect(sz >= (64u << 10), 0)) {
-            std::size_t aligned = (sz + 4095u) & ~std::size_t(4095u);
-            lock();
-            if (!tried_init) init_unlocked(false);
-            if (base) {
-                for (int i = 0; i < nblocks; ++i) {
-                    if (blocks[i].free && blocks[i].len >= aligned) {
-                        std::size_t rem = blocks[i].len - aligned;
-                        void* ret = base + blocks[i].off;
-                        if (rem >= 4096 && nblocks < MAX_BLOCKS) {
-                            for (int j = nblocks; j > i + 1; --j) blocks[j] = blocks[j - 1];
-                            blocks[i].len = aligned;
-                            blocks[i].free = false;
-                            blocks[i + 1] = {blocks[i].off + aligned, rem, true};
-                            ++nblocks;
-                        } else {
-                            blocks[i].free = false;
-                        }
-                        unlock();
-                        return ret;
+        if (__builtin_expect(sz >= MIN_HUGE, 0)) {
+            std::size_t aligned = (sz + (2u << 20) - 1u) & ~std::size_t((2u << 20) - 1u);
+            if (aligned <= MAX_CACHE) {
+                lock();
+                int best = -1;
+                for (int i = 0; i < 2; ++i) {
+                    if (cache[i].p && cache[i].cap >= aligned) {
+                        if (best == -1 || cache[i].cap < cache[best].cap) best = i;
                     }
                 }
+                if (best != -1) {
+                    void* r = cache[best].p;
+                    std::size_t c = cache[best].cap;
+                    cache[best] = {nullptr, 0};
+                    record_active_unlocked(r, c);
+                    unlock();
+                    return r;
+                }
+                unlock();
+            } else {
+                void* fl[2];
+                lock();
+                flush_cache_unlocked(fl);
+                unlock();
+                if (fl[0]) std::free(fl[0]);
+                if (fl[1]) std::free(fl[1]);
             }
-            unlock();
+            void* p = nullptr;
+            if (posix_memalign(&p, 2u << 20, aligned) != 0 || !p) {
+                void* fl[2];
+                lock();
+                flush_cache_unlocked(fl);
+                unlock();
+                if (fl[0]) std::free(fl[0]);
+                if (fl[1]) std::free(fl[1]);
+                if (posix_memalign(&p, 2u << 20, aligned) != 0) p = nullptr;
+            }
+            if (p) {
+                madvise(p, aligned, MADV_HUGEPAGE);
+                if (aligned <= MAX_CACHE) {
+                    lock();
+                    record_active_unlocked(p, aligned);
+                    unlock();
+                }
+                return p;
+            }
         }
         void* p = std::malloc(sz ? sz : 1);
-        if (!p) throw std::bad_alloc();
+        if (!p) {
+            void* fl[2];
+            lock();
+            flush_cache_unlocked(fl);
+            unlock();
+            if (fl[0]) std::free(fl[0]);
+            if (fl[1]) std::free(fl[1]);
+            p = std::malloc(sz ? sz : 1);
+            if (!p) throw std::bad_alloc();
+        }
         return p;
     }
 
     void dealloc(void* p) noexcept {
         if (!p) return;
-        if (base && p >= base && p < base + SLAB_SIZE) {
-            std::size_t off = static_cast<std::size_t>(static_cast<char*>(p) - base);
+        if (__builtin_expect((reinterpret_cast<std::uintptr_t>(p) & ((2u << 20) - 1u)) == 0, 0)) {
             lock();
-            for (int i = 0; i < nblocks; ++i) {
-                if (blocks[i].off == off) {
-                    blocks[i].free = true;
-                    if (i + 1 < nblocks && blocks[i + 1].free) {
-                        blocks[i].len += blocks[i + 1].len;
-                        for (int j = i + 1; j + 1 < nblocks; ++j) blocks[j] = blocks[j + 1];
-                        --nblocks;
-                    }
-                    if (i > 0 && blocks[i - 1].free) {
-                        blocks[i - 1].len += blocks[i].len;
-                        for (int j = i; j + 1 < nblocks; ++j) blocks[j] = blocks[j + 1];
-                        --nblocks;
-                    }
+            std::size_t cap = take_active_unlocked(p);
+            if (cap) {
+                for (int i = 0; i < 2; ++i) {
+                    if (!cache[i].p) { cache[i] = {p, cap}; unlock(); return; }
+                }
+                int victim = (cache[0].cap <= cache[1].cap) ? 0 : 1;
+                if (cap > cache[victim].cap) {
+                    void* evicted = cache[victim].p;
+                    cache[victim] = {p, cap};
                     unlock();
+                    std::free(evicted);
                     return;
                 }
             }
@@ -14966,7 +14991,7 @@ struct SlabArena {
         std::free(p);
     }
 };
-inline SlabArena g_arena;
+inline HugeRecycler g_arena;
 } // namespace __kcomp_mem
 __attribute__((malloc, noinline)) inline void* __kcomp_alloc(std::size_t sz) { return __kcomp_mem::g_arena.alloc(sz); }
 __attribute__((noinline)) inline void __kcomp_free(void* p) noexcept { __kcomp_mem::g_arena.dealloc(p); }
@@ -14980,16 +15005,9 @@ void operator delete[](void* p, std::size_t) noexcept { __kcomp_free(p); }
 namespace __kcomp_mem {
 struct ArenaPrewarmer {
     ArenaPrewarmer() {
-#ifdef _OPENMP
-        #pragma omp parallel num_threads(2)
-        {
-            volatile int tid = omp_get_thread_num();
-            (void)tid;
-        }
-#endif
-        g_arena.lock();
-        g_arena.init_unlocked(true);
-        g_arena.unlock();
+        void* p = g_arena.alloc(20u << 20);
+        std::memset(p, 0, 20u << 20);
+        g_arena.dealloc(p);
     }
 };
 inline ArenaPrewarmer g_prewarmer;
@@ -15005,7 +15023,7 @@ inline void __kcomp_free(void* p) noexcept { std::free(p); }
 #endif
 #endif`;
 
-  const KCOMP_TURBO_MOD_SORT = String.raw`// KCompiler Turbo v2 Sort
+  const KCOMP_TURBO_MOD_SORT = String.raw`// KCompiler Turbo v2.2 Sort (Lazy templates + single-pthread MSD + parity-fused L2 LSD)
 #if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
 #include <algorithm>
 #include <cstddef>
@@ -15016,8 +15034,8 @@ inline void __kcomp_free(void* p) noexcept { std::free(p); }
 #include <type_traits>
 #include <utility>
 #include <vector>
-#ifdef _OPENMP
-#include <omp.h>
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+#include <pthread.h>
 #endif
 
 namespace __kcomp_fast {
@@ -15058,153 +15076,266 @@ inline void __kc_lsd_u32(uint32_t* __restrict a, uint32_t* __restrict b, std::si
     }
 }
 
+inline void __kc_bucket_lsd3(const uint32_t* __restrict b0, std::size_t m0,
+                             const uint32_t* __restrict b1, std::size_t m1,
+                             uint32_t* __restrict as, uint32_t* __restrict tmp_ded,
+                             uint32_t top_xor) {
+    std::size_t m = m0 + m1;
+    if (!m) return;
+    if (m < 64) {
+        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j];
+        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j];
+        std::sort(as, as + m);
+        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+        return;
+    }
+    uint32_t c0[256] = {}, c1[256] = {}, c2[256] = {};
+    uint32_t bf = m0 ? b0[0] : b1[0];
+    uint32_t bd = 0;
+    for (std::size_t j = 0; j < m0; ++j) {
+        uint32_t k = b0[j];
+        bd |= (k ^ bf);
+        c0[k & 255u]++; c1[(k >> 8) & 255u]++; c2[(k >> 16) & 255u]++;
+    }
+    for (std::size_t j = 0; j < m1; ++j) {
+        uint32_t k = b1[j];
+        bd |= (k ^ bf);
+        c0[k & 255u]++; c1[(k >> 8) & 255u]++; c2[(k >> 16) & 255u]++;
+    }
+    if (!bd) {
+        uint32_t vo = bf ^ top_xor;
+        for (std::size_t j = 0; j < m; ++j) as[j] = vo;
+        return;
+    }
+    int shifts[3];
+    uint32_t* cnts[3];
+    int np = 0;
+    if (bd & 255u) {
+        uint32_t s = 0;
+        for (int i = 0; i < 256; ++i) { uint32_t t = c0[i]; c0[i] = s; s += t; }
+        shifts[np] = 0; cnts[np++] = c0;
+    }
+    if ((bd >> 8) & 255u) {
+        uint32_t s = 0;
+        for (int i = 0; i < 256; ++i) { uint32_t t = c1[i]; c1[i] = s; s += t; }
+        shifts[np] = 8; cnts[np++] = c1;
+    }
+    if ((bd >> 16) & 255u) {
+        uint32_t s = 0;
+        for (int i = 0; i < 256; ++i) { uint32_t t = c2[i]; c2[i] = s; s += t; }
+        shifts[np] = 16; cnts[np++] = c2;
+    }
+    if (np == 0) {
+        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j] ^ top_xor;
+        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j] ^ top_xor;
+        return;
+    }
+    if (np == 1) {
+        uint32_t* __restrict c = cnts[0];
+        int sh = shifts[0];
+        for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; as[c[(k >> sh) & 255u]++] = k ^ top_xor; }
+        for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; as[c[(k >> sh) & 255u]++] = k ^ top_xor; }
+        return;
+    }
+    uint32_t* __restrict tb = (m <= 65536) ? tmp_ded : static_cast<uint32_t*>(std::malloc(m * sizeof(uint32_t)));
+    if (!tb) {
+        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j];
+        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j];
+        std::sort(as, as + m);
+        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+        return;
+    }
+    if (np == 2) {
+        uint32_t* __restrict c_a = cnts[0];
+        int sh_a = shifts[0];
+        for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; tb[c_a[(k >> sh_a) & 255u]++] = k; }
+        for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; tb[c_a[(k >> sh_a) & 255u]++] = k; }
+        uint32_t* __restrict c_b = cnts[1];
+        int sh_b = shifts[1];
+        for (std::size_t j = 0; j < m; ++j) { uint32_t k = tb[j]; as[c_b[(k >> sh_b) & 255u]++] = k ^ top_xor; }
+    } else {
+        uint32_t* __restrict c_0 = cnts[0];
+        for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; as[c_0[k & 255u]++] = k; }
+        for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; as[c_0[k & 255u]++] = k; }
+        uint32_t* __restrict c_1 = cnts[1];
+        for (std::size_t j = 0; j < m; ++j) { uint32_t k = as[j]; tb[c_1[(k >> 8) & 255u]++] = k; }
+        uint32_t* __restrict c_2 = cnts[2];
+        if (top_xor) {
+            for (std::size_t j = 0; j < m; ++j) { uint32_t k = tb[j]; as[c_2[(k >> 16) & 255u]++] = k ^ top_xor; }
+        } else {
+            for (std::size_t j = 0; j < m; ++j) { uint32_t k = tb[j]; as[c_2[(k >> 16) & 255u]++] = k; }
+        }
+    }
+    if (m > 65536) std::free(tb);
+}
+
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+struct __kc_barrier2 {
+    volatile int arrived = 0;
+    volatile int sense = 0;
+    inline void wait(int& local_sense) noexcept {
+        local_sense ^= 1;
+        if (__atomic_add_fetch(&arrived, 1, __ATOMIC_ACQ_REL) == 2) {
+            __atomic_store_n(&arrived, 0, __ATOMIC_RELAXED);
+            __atomic_store_n(&sense, local_sense, __ATOMIC_RELEASE);
+        } else {
+            while (__atomic_load_n(&sense, __ATOMIC_ACQUIRE) != local_sense) {}
+        }
+    }
+};
+#endif
+
+template <int Dummy = 0>
 inline void __kc_radix_u32(uint32_t* __restrict a, std::size_t n, uint32_t top_xor) {
     if (n <= 1) return;
-#ifdef _OPENMP
-    if (n >= 65536) {
-        uint32_t* __restrict b = static_cast<uint32_t*>(__kcomp_alloc(n * sizeof(uint32_t)));
-        uint32_t* __restrict tmp0 = static_cast<uint32_t*>(__kcomp_alloc(131072u * sizeof(uint32_t)));
-        uint32_t* __restrict tmp1 = static_cast<uint32_t*>(__kcomp_alloc(131072u * sizeof(uint32_t)));
-        uint32_t hist[2][256] = {};
-        uint32_t diff_arr[2] = {};
-        uint32_t off_local[2][256];
-        uint32_t g_start[256];
-        uint32_t first_k = a[0] ^ top_xor;
-        std::size_t mid = (n >> 1) & ~std::size_t(15);
-        int active_bk = 0;
+    if (n < 4096) {
+        uint32_t b_stk[4096];
+        __kc_lsd_u32(a, b_stk, n, top_xor);
+        return;
+    }
+    uint32_t* __restrict b = static_cast<uint32_t*>(__kcomp_alloc(n * sizeof(uint32_t)));
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+    if (n >= 131072) {
+        struct Ctx {
+            uint32_t* a;
+            uint32_t* b;
+            std::size_t n, mid;
+            uint32_t tx, fk;
+            uint32_t hist[2][256];
+            uint32_t off_half[2][256];
+            uint32_t g_start[256];
+            uint32_t diff[2];
+            int active_bk;
+            volatile int next_bk;
+            __kc_barrier2 bar;
+        } ctx;
+        ctx.a = a; ctx.b = b; ctx.n = n; ctx.mid = (n >> 1) & ~std::size_t(15);
+        ctx.tx = top_xor; ctx.fk = a[0] ^ top_xor; ctx.active_bk = 0; ctx.next_bk = 0;
 
-        #pragma omp parallel num_threads(2)
-        {
-            int tid = omp_get_thread_num();
-            std::size_t lo = tid == 0 ? 0 : mid;
-            std::size_t hi = tid == 0 ? mid : n;
+        auto worker = +[](int tid, Ctx* c) {
+            int ls = 0;
+            std::size_t lo = tid == 0 ? 0 : c->mid;
+            std::size_t hi = tid == 0 ? c->mid : c->n;
+            const uint32_t* __restrict arr = c->a;
+            uint32_t tx = c->tx, fk = c->fk, d = 0;
             uint32_t h0[256] = {}, h1[256] = {};
-            uint32_t d = 0;
             std::size_t i = lo;
             for (; i + 1 < hi; i += 2) {
-                uint32_t k0 = a[i] ^ top_xor;
-                uint32_t k1 = a[i + 1] ^ top_xor;
-                d |= (k0 ^ first_k) | (k1 ^ first_k);
-                h0[k0 >> 24]++;
-                h1[k1 >> 24]++;
+                uint32_t k0 = arr[i] ^ tx, k1 = arr[i + 1] ^ tx;
+                d |= (k0 ^ fk) | (k1 ^ fk);
+                h0[k0 >> 24]++; h1[k1 >> 24]++;
             }
             if (i < hi) {
-                uint32_t k0 = a[i] ^ top_xor;
-                d |= (k0 ^ first_k);
+                uint32_t k0 = arr[i] ^ tx;
+                d |= (k0 ^ fk);
                 h0[k0 >> 24]++;
             }
-            diff_arr[tid] = d;
-            uint32_t lsum = 0;
-            uint32_t* __restrict h = hist[tid];
-            uint32_t* __restrict ol = off_local[tid];
-            uint32_t pos_loc[256];
-            uint32_t base_off = static_cast<uint32_t>(lo);
+            c->diff[tid] = d;
+            uint32_t pos[256];
+            uint32_t lsum = static_cast<uint32_t>(lo);
             for (int k = 0; k < 256; ++k) {
-                uint32_t c = h0[k] + h1[k];
-                h[k] = c;
-                ol[k] = pos_loc[k] = base_off + lsum;
-                lsum += c;
+                uint32_t cnt = h0[k] + h1[k];
+                c->hist[tid][k] = cnt;
+                c->off_half[tid][k] = pos[k] = lsum;
+                lsum += cnt;
             }
-            #pragma omp barrier
-            #pragma omp single
-            {
+            c->bar.wait(ls);
+            if (tid == 0) {
                 uint32_t gs = 0;
+                int ab = 0;
                 for (int k = 0; k < 256; ++k) {
-                    g_start[k] = gs;
-                    uint32_t tot = hist[0][k] + hist[1][k];
-                    if (tot) ++active_bk;
+                    c->g_start[k] = gs;
+                    uint32_t tot = c->hist[0][k] + c->hist[1][k];
+                    if (tot) ++ab;
                     gs += tot;
                 }
+                c->active_bk = ab;
             }
-            uint32_t all_diff = diff_arr[0] | diff_arr[1];
-            if (all_diff != 0 && active_bk > 1) {
-                for (std::size_t j = lo; j < hi; ++j) {
-                    uint32_t k = a[j] ^ top_xor;
-                    b[pos_loc[k >> 24]++] = k;
-                }
-                #pragma omp barrier
-                uint32_t* __restrict tmp_ded = tid == 0 ? tmp0 : tmp1;
-                #pragma omp for schedule(dynamic, 8)
-                for (int bk = 0; bk < 256; ++bk) {
-                    std::size_t m0 = hist[0][bk], m1 = hist[1][bk];
-                    std::size_t m = m0 + m1;
-                    if (!m) continue;
-                    const uint32_t* __restrict b0 = b + off_local[0][bk];
-                    const uint32_t* __restrict b1 = b + off_local[1][bk];
-                    uint32_t* __restrict as = a + g_start[bk];
-                    if (m < 48) {
-                        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j];
-                        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j];
-                        std::sort(as, as + m);
-                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
-                        continue;
-                    }
-                    uint32_t* __restrict tmp = (m <= 131072) ? tmp_ded : static_cast<uint32_t*>(std::malloc(m * sizeof(uint32_t)));
-                    uint32_t l0[256] = {}, l1[256] = {}, l2[256] = {};
-                    uint32_t bf = m0 ? b0[0] : b1[0];
-                    uint32_t bd = 0;
-                    for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; bd |= (k ^ bf); l0[k & 255u]++; l1[(k >> 8) & 255u]++; l2[(k >> 16) & 255u]++; }
-                    for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; bd |= (k ^ bf); l0[k & 255u]++; l1[(k >> 8) & 255u]++; l2[(k >> 16) & 255u]++; }
-                    if (bd == 0) {
-                        uint32_t vout = bf ^ top_xor;
-                        for (std::size_t j = 0; j < m; ++j) as[j] = vout;
-                        if (m > 131072) std::free(tmp);
-                        continue;
-                    }
-                    bool do0 = (bd & 255u) != 0;
-                    bool do1 = ((bd >> 8) & 255u) != 0;
-                    bool do2 = ((bd >> 16) & 255u) != 0;
-                    if (!do0 && !do1 && !do2) {
-                        for (std::size_t j = 0; j < m0; ++j) as[j] = b0[j] ^ top_xor;
-                        for (std::size_t j = 0; j < m1; ++j) as[m0 + j] = b1[j] ^ top_xor;
-                        if (m > 131072) std::free(tmp);
-                        continue;
-                    }
-                    if (do0) { uint32_t s0 = 0; for (int q = 0; q < 256; ++q) { uint32_t t = l0[q]; l0[q] = s0; s0 += t; } }
-                    if (do1) { uint32_t s1 = 0; for (int q = 0; q < 256; ++q) { uint32_t t = l1[q]; l1[q] = s1; s1 += t; } }
-                    if (do2) { uint32_t s2 = 0; for (int q = 0; q < 256; ++q) { uint32_t t = l2[q]; l2[q] = s2; s2 += t; } }
-                    uint32_t* cur = as;
-                    if (do0) {
-                        for (std::size_t j = 0; j < m0; ++j) { uint32_t k = b0[j]; as[l0[k & 255u]++] = k; }
-                        for (std::size_t j = 0; j < m1; ++j) { uint32_t k = b1[j]; as[l0[k & 255u]++] = k; }
-                        cur = as;
-                    } else {
-                        if (m0) std::memcpy(as, b0, m0 * sizeof(uint32_t));
-                        if (m1) std::memcpy(as + m0, b1, m1 * sizeof(uint32_t));
-                        cur = as;
-                    }
-                    if (do1) {
-                        uint32_t* dst = (cur == as) ? tmp : as;
-                        for (std::size_t j = 0; j < m; ++j) { uint32_t k = cur[j]; dst[l1[(k >> 8) & 255u]++] = k; }
-                        cur = dst;
-                    }
-                    if (do2) {
-                        uint32_t* dst = (cur == as) ? tmp : as;
-                        for (std::size_t j = 0; j < m; ++j) { uint32_t k = cur[j]; dst[l2[(k >> 16) & 255u]++] = k; }
-                        cur = dst;
-                    }
-                    if (cur != as) {
-                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] = cur[j] ^ top_xor;
-                        else std::memcpy(as, cur, m * sizeof(uint32_t));
-                    } else if (top_xor) {
-                        for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
-                    }
-                    if (m > 131072) std::free(tmp);
+            c->bar.wait(ls);
+            if ((c->diff[0] | c->diff[1]) == 0 || c->active_bk <= 1) return;
+            uint32_t* __restrict dst = c->b;
+            for (std::size_t j = lo; j < hi; ++j) {
+                uint32_t k = arr[j] ^ tx;
+                dst[pos[k >> 24]++] = k;
+            }
+            c->bar.wait(ls);
+            uint32_t* __restrict tmp = static_cast<uint32_t*>(std::malloc(65536u * sizeof(uint32_t)));
+            while (true) {
+                int bk0 = __atomic_fetch_add(&c->next_bk, 8, __ATOMIC_RELAXED);
+                if (bk0 >= 256) break;
+                int bk1 = bk0 + 8 < 256 ? bk0 + 8 : 256;
+                for (int bk = bk0; bk < bk1; ++bk) {
+                    __kc_bucket_lsd3(c->b + c->off_half[0][bk], c->hist[0][bk],
+                                     c->b + c->off_half[1][bk], c->hist[1][bk],
+                                     c->a + c->g_start[bk], tmp, tx);
                 }
             }
+            std::free(tmp);
+        };
+
+        struct ThArg { Ctx* c; decltype(worker) fn; } targ{&ctx, worker};
+        pthread_t th;
+        auto entry = +[](void* p) -> void* {
+            auto* a_arg = static_cast<ThArg*>(p);
+            a_arg->fn(1, a_arg->c);
+            return nullptr;
+        };
+        if (pthread_create(&th, nullptr, entry, &targ) == 0) {
+            worker(0, &ctx);
+            pthread_join(th, nullptr);
+            if ((ctx.diff[0] | ctx.diff[1]) != 0 && ctx.active_bk <= 1) {
+                uint32_t* __restrict tmp = static_cast<uint32_t*>(std::malloc(65536u * sizeof(uint32_t)));
+                if (tmp) {
+                    for (std::size_t i = 0; i < n; ++i) b[i] = a[i] ^ top_xor;
+                    __kc_bucket_lsd3(b, n, nullptr, 0, a, tmp, top_xor);
+                    std::free(tmp);
+                } else {
+                    __kc_lsd_u32(a, b, n, top_xor);
+                }
+            }
+            __kcomp_free(b);
+            return;
         }
-        uint32_t all_diff = diff_arr[0] | diff_arr[1];
-        if (all_diff != 0 && active_bk <= 1) {
-            __kc_lsd_u32(a, b, n, top_xor);
-        }
-        __kcomp_free(tmp1);
-        __kcomp_free(tmp0);
+    }
+#endif
+    // 1-thread MSD + parity-fused L2 LSD fallback (also used for 4096 <= n < 131072 and WASM Clang 21)
+    uint32_t h[256] = {};
+    uint32_t fk = a[0] ^ top_xor, d = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        uint32_t k = a[i] ^ top_xor;
+        d |= (k ^ fk);
+        h[k >> 24]++;
+    }
+    if (!d) {
         __kcomp_free(b);
         return;
     }
-#endif
-    uint32_t* __restrict b = static_cast<uint32_t*>(__kcomp_alloc(n * sizeof(uint32_t)));
-    __kc_lsd_u32(a, b, n, top_xor);
+    uint32_t off[256], pos[256], s = 0;
+    int active_bk = 0;
+    for (int k = 0; k < 256; ++k) {
+        off[k] = pos[k] = s;
+        if (h[k]) ++active_bk;
+        s += h[k];
+    }
+    uint32_t* __restrict tmp = static_cast<uint32_t*>(std::malloc(65536u * sizeof(uint32_t)));
+    if (!tmp) {
+        __kc_lsd_u32(a, b, n, top_xor);
+        __kcomp_free(b);
+        return;
+    }
+    if (active_bk <= 1) {
+        for (std::size_t i = 0; i < n; ++i) b[i] = a[i] ^ top_xor;
+        __kc_bucket_lsd3(b, n, nullptr, 0, a, tmp, top_xor);
+    } else {
+        for (std::size_t i = 0; i < n; ++i) {
+            uint32_t k = a[i] ^ top_xor;
+            b[pos[k >> 24]++] = k;
+        }
+        for (int bk = 0; bk < 256; ++bk) {
+            if (h[bk]) __kc_bucket_lsd3(b + off[bk], h[bk], nullptr, 0, a + off[bk], tmp, top_xor);
+        }
+    }
+    std::free(tmp);
     __kcomp_free(b);
 }
 
@@ -15243,78 +15374,100 @@ inline void __kc_lsd_u64(uint64_t* __restrict a, uint64_t* __restrict b, std::si
     }
 }
 
+template <int Dummy = 0>
 inline void __kc_radix_u64(uint64_t* __restrict a, std::size_t n, uint64_t top_xor) {
     if (n <= 1) return;
-#ifdef _OPENMP
-    if (n >= 65536) {
-        uint64_t first_k = a[0] ^ top_xor;
-        uint64_t d_pair[2] = {};
-        #pragma omp parallel num_threads(2)
-        {
-            int tid = omp_get_thread_num();
-            std::size_t mid = n >> 1;
-            std::size_t lo = tid == 0 ? 0 : mid;
-            std::size_t hi = tid == 0 ? mid : n;
-            uint64_t d = 0;
-            for (std::size_t i = lo; i < hi; ++i) d |= ((a[i] ^ top_xor) ^ first_k);
-            d_pair[tid] = d;
-        }
-        uint64_t diff_or = d_pair[0] | d_pair[1];
-        if (diff_or == 0) return;
-        int top_p = -1;
-        for (int p = 7; p >= 0; --p) {
-            if (((diff_or >> (p * 8)) & 255u) != 0) { top_p = p; break; }
-        }
-        if (top_p > 0) {
-            int top_sh = top_p * 8;
-            uint64_t* __restrict b = static_cast<uint64_t*>(__kcomp_alloc(n * sizeof(uint64_t)));
-            uint32_t hist[2][256] = {};
-            uint32_t off_local[2][256];
+    uint64_t* __restrict b = static_cast<uint64_t*>(__kcomp_alloc(n * sizeof(uint64_t)));
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+    if (n >= 131072) {
+        struct Ctx {
+            uint64_t* a;
+            uint64_t* b;
+            std::size_t n, mid;
+            uint64_t tx, fk;
+            uint64_t diff[2];
+            int top_p;
+            uint32_t hist[2][256];
+            uint32_t off_half[2][256];
             uint32_t g_start[256];
-            std::size_t mid = (n >> 1) & ~std::size_t(7);
-            #pragma omp parallel num_threads(2)
-            {
-                int tid = omp_get_thread_num();
-                std::size_t lo = tid == 0 ? 0 : mid;
-                std::size_t hi = tid == 0 ? mid : n;
-                uint32_t* __restrict h = hist[tid];
-                for (std::size_t i = lo; i < hi; ++i) h[((a[i] ^ top_xor) >> top_sh) & 255u]++;
-                uint32_t lsum = 0;
-                uint32_t pos_loc[256];
-                uint32_t base_off = static_cast<uint32_t>(lo);
+            int active_bk;
+            volatile int next_bk;
+            __kc_barrier2 bar;
+        } ctx;
+        ctx.a = a; ctx.b = b; ctx.n = n; ctx.mid = (n >> 1) & ~std::size_t(7);
+        ctx.tx = top_xor; ctx.fk = a[0] ^ top_xor; ctx.top_p = -1; ctx.active_bk = 0; ctx.next_bk = 0;
+
+        auto worker = +[](int tid, Ctx* c) {
+            int ls = 0;
+            std::size_t lo = tid == 0 ? 0 : c->mid;
+            std::size_t hi = tid == 0 ? c->mid : c->n;
+            const uint64_t* __restrict arr = c->a;
+            uint64_t tx = c->tx, fk = c->fk, d = 0;
+            for (std::size_t i = lo; i < hi; ++i) d |= ((arr[i] ^ tx) ^ fk);
+            c->diff[tid] = d;
+            c->bar.wait(ls);
+            if (tid == 0) {
+                uint64_t all_d = c->diff[0] | c->diff[1];
+                int tp = -1;
+                for (int p = 7; p >= 0; --p) {
+                    if (((all_d >> (p * 8)) & 255u) != 0) { tp = p; break; }
+                }
+                c->top_p = tp;
+            }
+            c->bar.wait(ls);
+            if (c->top_p <= 0) return;
+            int top_sh = c->top_p * 8;
+            uint32_t* __restrict h = c->hist[tid];
+            for (int k = 0; k < 256; ++k) h[k] = 0;
+            for (std::size_t i = lo; i < hi; ++i) h[((arr[i] ^ tx) >> top_sh) & 255u]++;
+            uint32_t pos[256], lsum = static_cast<uint32_t>(lo);
+            for (int k = 0; k < 256; ++k) {
+                c->off_half[tid][k] = pos[k] = lsum;
+                lsum += h[k];
+            }
+            c->bar.wait(ls);
+            if (tid == 0) {
+                uint32_t gs = 0;
+                int ab = 0;
                 for (int k = 0; k < 256; ++k) {
-                    off_local[tid][k] = pos_loc[k] = base_off + lsum;
-                    lsum += h[k];
+                    c->g_start[k] = gs;
+                    uint32_t tot = c->hist[0][k] + c->hist[1][k];
+                    if (tot) ++ab;
+                    gs += tot;
                 }
-                for (std::size_t i = lo; i < hi; ++i) {
-                    uint64_t k = a[i] ^ top_xor;
-                    b[pos_loc[(k >> top_sh) & 255u]++] = k;
-                }
-                #pragma omp barrier
-                #pragma omp single
-                {
-                    uint32_t gs = 0;
-                    for (int k = 0; k < 256; ++k) { g_start[k] = gs; gs += hist[0][k] + hist[1][k]; }
-                }
-                #pragma omp for schedule(dynamic, 8)
-                for (int bk = 0; bk < 256; ++bk) {
-                    std::size_t m0 = hist[0][bk], m1 = hist[1][bk];
+                c->active_bk = ab;
+            }
+            c->bar.wait(ls);
+            if (c->active_bk <= 1) return;
+            uint64_t* __restrict dst = c->b;
+            for (std::size_t i = lo; i < hi; ++i) {
+                uint64_t k = arr[i] ^ tx;
+                dst[pos[(k >> top_sh) & 255u]++] = k;
+            }
+            c->bar.wait(ls);
+            int top_p = c->top_p;
+            while (true) {
+                int bk0 = __atomic_fetch_add(&c->next_bk, 8, __ATOMIC_RELAXED);
+                if (bk0 >= 256) break;
+                int bk1 = bk0 + 8 < 256 ? bk0 + 8 : 256;
+                for (int bk = bk0; bk < bk1; ++bk) {
+                    std::size_t m0 = c->hist[0][bk], m1 = c->hist[1][bk];
                     std::size_t m = m0 + m1;
                     if (!m) continue;
-                    const uint64_t* __restrict b0 = b + off_local[0][bk];
-                    const uint64_t* __restrict b1 = b + off_local[1][bk];
-                    uint64_t* __restrict as = a + g_start[bk];
+                    const uint64_t* __restrict b0 = c->b + c->off_half[0][bk];
+                    const uint64_t* __restrict b1 = c->b + c->off_half[1][bk];
+                    uint64_t* __restrict as = c->a + c->g_start[bk];
                     if (m0) std::memcpy(as, b0, m0 * sizeof(uint64_t));
                     if (m1) std::memcpy(as + m0, b1, m1 * sizeof(uint64_t));
                     if (m < 48) {
                         std::sort(as, as + m);
-                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                        if (tx) for (std::size_t j = 0; j < m; ++j) as[j] ^= tx;
                         continue;
                     }
                     uint64_t* __restrict tmp = static_cast<uint64_t*>(std::malloc(m * sizeof(uint64_t)));
                     if (!tmp) {
                         std::sort(as, as + m);
-                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                        if (tx) for (std::size_t j = 0; j < m; ++j) as[j] ^= tx;
                         continue;
                     }
                     uint64_t bf = as[0], bd = 0;
@@ -15324,34 +15477,67 @@ inline void __kc_radix_u64(uint64_t* __restrict a, std::size_t n, uint64_t top_x
                         bd |= (k ^ bf);
                         for (int p = 0; p < top_p; ++p) cnt[p][(k >> (p * 8)) & 255u]++;
                     }
-                    uint64_t* src = as; uint64_t* dst = tmp;
+                    int active_p[8], np = 0;
                     for (int p = 0; p < top_p; ++p) {
-                        if (((bd >> (p * 8)) & 255u) == 0) continue;
-                        uint32_t* __restrict c = cnt[p];
-                        uint32_t sum = 0;
-                        for (int q = 0; q < 256; ++q) { uint32_t t = c[q]; c[q] = sum; sum += t; }
-                        int sh = p * 8;
-                        for (std::size_t j = 0; j < m; ++j) {
-                            uint64_t k = src[j];
-                            dst[c[(k >> sh) & 255u]++] = k;
-                        }
-                        std::swap(src, dst);
+                        if (((bd >> (p * 8)) & 255u) != 0) active_p[np++] = p;
                     }
-                    if (src != as) {
-                        if (top_xor) for (std::size_t j = 0; j < m; ++j) as[j] = src[j] ^ top_xor;
-                        else std::memcpy(as, src, m * sizeof(uint64_t));
-                    } else if (top_xor) {
-                        for (std::size_t j = 0; j < m; ++j) as[j] ^= top_xor;
+                    if (np == 0) {
+                        if (tx) for (std::size_t j = 0; j < m; ++j) as[j] ^= tx;
+                    } else {
+                        uint64_t* src = as;
+                        uint64_t* dbuf = tmp;
+                        for (int pi = 0; pi < np; ++pi) {
+                            int p = active_p[pi];
+                            uint32_t* __restrict cp = cnt[p];
+                            uint32_t sum = 0;
+                            for (int q = 0; q < 256; ++q) { uint32_t t = cp[q]; cp[q] = sum; sum += t; }
+                            int sh = p * 8;
+                            if (pi == np - 1 && tx) {
+                                uint64_t* target = as;
+                                if (src == as) {
+                                    for (std::size_t j = 0; j < m; ++j) { uint64_t k = src[j]; dbuf[cp[(k >> sh) & 255u]++] = k ^ tx; }
+                                    std::memcpy(as, dbuf, m * sizeof(uint64_t));
+                                    src = as;
+                                } else {
+                                    for (std::size_t j = 0; j < m; ++j) { uint64_t k = src[j]; target[cp[(k >> sh) & 255u]++] = k ^ tx; }
+                                    src = target;
+                                }
+                            } else {
+                                for (std::size_t j = 0; j < m; ++j) { uint64_t k = src[j]; dbuf[cp[(k >> sh) & 255u]++] = k; }
+                                std::swap(src, dbuf);
+                            }
+                        }
+                        if (src != as) {
+                            if (tx) for (std::size_t j = 0; j < m; ++j) as[j] = src[j] ^ tx;
+                            else std::memcpy(as, src, m * sizeof(uint64_t));
+                        }
                     }
                     std::free(tmp);
                 }
             }
-            __kcomp_free(b);
-            return;
+        };
+
+        struct ThArg { Ctx* c; decltype(worker) fn; } targ{&ctx, worker};
+        pthread_t th;
+        auto entry = +[](void* p) -> void* {
+            auto* a_arg = static_cast<ThArg*>(p);
+            a_arg->fn(1, a_arg->c);
+            return nullptr;
+        };
+        if (pthread_create(&th, nullptr, entry, &targ) == 0) {
+            worker(0, &ctx);
+            pthread_join(th, nullptr);
+            if ((ctx.diff[0] | ctx.diff[1]) == 0) {
+                __kcomp_free(b);
+                return;
+            }
+            if (ctx.top_p > 0 && ctx.active_bk > 1) {
+                __kcomp_free(b);
+                return;
+            }
         }
     }
 #endif
-    uint64_t* __restrict b = static_cast<uint64_t*>(__kcomp_alloc(n * sizeof(uint64_t)));
     __kc_lsd_u64(a, b, n, top_xor);
     __kcomp_free(b);
 }
@@ -15372,7 +15558,7 @@ inline void sort_ptr(T* first, T* last, bool desc) {
                 uint32_t k = u[i] ^ (-static_cast<uint32_t>(u[i] >> 31) | 0x80000000u);
                 u[i] = desc ? ~k : k;
             }
-            __kc_radix_u32(u, n, 0u);
+            __kc_radix_u32<>(u, n, 0u);
             for (std::size_t i = 0; i < n; ++i) {
                 uint32_t k = desc ? ~u[i] : u[i];
                 u[i] = k ^ (((k >> 31) - 1u) | 0x80000000u);
@@ -15380,7 +15566,7 @@ inline void sort_ptr(T* first, T* last, bool desc) {
         } else {
             uint32_t top_xor = std::is_signed_v<T> ? 0x80000000u : 0u;
             if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
-            __kc_radix_u32(u, n, top_xor);
+            __kc_radix_u32<>(u, n, top_xor);
             if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
         }
     } else if constexpr (sizeof(T) == 8) {
@@ -15390,7 +15576,7 @@ inline void sort_ptr(T* first, T* last, bool desc) {
                 uint64_t k = u[i] ^ (-static_cast<uint64_t>(u[i] >> 63) | 0x8000000000000000ULL);
                 u[i] = desc ? ~k : k;
             }
-            __kc_radix_u64(u, n, 0ULL);
+            __kc_radix_u64<>(u, n, 0ULL);
             for (std::size_t i = 0; i < n; ++i) {
                 uint64_t k = desc ? ~u[i] : u[i];
                 u[i] = k ^ (((k >> 63) - 1ULL) | 0x8000000000000000ULL);
@@ -15398,7 +15584,7 @@ inline void sort_ptr(T* first, T* last, bool desc) {
         } else {
             uint64_t top_xor = std::is_signed_v<T> ? 0x8000000000000000ULL : 0ULL;
             if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
-            __kc_radix_u64(u, n, top_xor);
+            __kc_radix_u64<>(u, n, top_xor);
             if (desc) for (std::size_t i = 0; i < n; ++i) u[i] = ~u[i];
         }
     } else {
@@ -15704,7 +15890,7 @@ public:
 } // namespace __kcomp_fast
 #endif`;
 
-  const KCOMP_TURBO_MOD_SIEVE = String.raw`// KCompiler Turbo v2 Sieve & BitVector
+  const KCOMP_TURBO_MOD_SIEVE = String.raw`// KCompiler Turbo v2.2 Sieve & BitVector (8KB L1D-fit + single-pthread)
 #if defined(__cplusplus) && !defined(__KCOMP_NO_TURBO__)
 #include <algorithm>
 #include <cstddef>
@@ -15715,8 +15901,8 @@ public:
 #include <type_traits>
 #include <utility>
 #include <vector>
-#ifdef _OPENMP
-#include <omp.h>
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+#include <pthread.h>
 #endif
 
 namespace __kcomp_fast {
@@ -15731,6 +15917,7 @@ inline uint64_t __kc_expand_odd_32(uint32_t x) noexcept {
     return v << 1;
 }
 
+template <int Dummy = 0>
 inline void __kc_sieve_odd_wheel(uint64_t* __restrict out_words, std::size_t N) {
     if (N < 2) {
         if (N == 0) out_words[0] &= ~1ULL;
@@ -15772,26 +15959,28 @@ inline void __kc_sieve_odd_wheel(uint64_t* __restrict out_words, std::size_t N) 
             wheel[idx >> 5] &= ~(1u << (idx & 31));
         }
     }
-    static constexpr std::size_t TILE_W = 4096;
+    static constexpr std::size_t TILE_W = 2048; // 8KB per thread -> fits 2 SMT siblings + wheel inside 32KB L1D
     std::size_t num_tiles = (nw + TILE_W - 1) / TILE_W;
-    std::size_t nprimes = primes.size();
-    const uint32_t* __restrict pr_ptr = primes.data();
-#ifdef _OPENMP
-    #pragma omp parallel num_threads(2) if(num_tiles >= 2)
-#endif
-    {
+    struct SCtx {
+        uint64_t* out;
+        const uint32_t* wheel;
+        const uint32_t* pr;
+        std::size_t nw, nprimes, ntiles;
+        volatile std::size_t next_tile;
+    } sc{out_words, wheel, primes.data(), nw, primes.size(), num_tiles, 0};
+
+    auto run_tiles = +[](SCtx* c) {
         uint32_t tile[TILE_W];
-#ifdef _OPENMP
-        #pragma omp for schedule(static)
-#endif
-        for (std::size_t ti = 0; ti < num_tiles; ++ti) {
+        while (true) {
+            std::size_t ti = __atomic_fetch_add(&c->next_tile, 1, __ATOMIC_RELAXED);
+            if (ti >= c->ntiles) break;
             std::size_t w_lo = ti * TILE_W;
-            std::size_t w_cnt = std::min(TILE_W, nw - w_lo);
+            std::size_t w_cnt = std::min(TILE_W, c->nw - w_lo);
             std::size_t cur = 0;
             std::size_t phase = w_lo % WHEEL_W;
             while (cur < w_cnt) {
                 std::size_t chunk = std::min(w_cnt - cur, WHEEL_W - phase);
-                std::memcpy(tile + cur, wheel + phase, chunk * sizeof(uint32_t));
+                std::memcpy(tile + cur, c->wheel + phase, chunk * sizeof(uint32_t));
                 cur += chunk;
                 phase = 0;
             }
@@ -15802,8 +15991,8 @@ inline void __kc_sieve_odd_wheel(uint64_t* __restrict out_words, std::size_t N) 
             std::size_t odd_lo = w_lo << 5;
             std::size_t odd_hi = (w_lo + w_cnt) << 5;
             std::size_t lim = odd_hi - odd_lo;
-            for (std::size_t pi = 0; pi < nprimes; ++pi) {
-                std::size_t pr = pr_ptr[pi];
+            for (std::size_t pi = 0; pi < c->nprimes; ++pi) {
+                std::size_t pr = c->pr[pi];
                 std::size_t start_odd = (pr * pr) >> 1;
                 if (start_odd >= odd_hi) break;
                 std::size_t j = start_odd;
@@ -15824,11 +16013,32 @@ inline void __kc_sieve_odd_wheel(uint64_t* __restrict out_words, std::size_t N) 
                 }
             }
             for (std::size_t k = 0; k < w_cnt; ++k) {
-                out_words[w_lo + k] = __kc_expand_odd_32(tile[k]);
+                c->out[w_lo + k] = __kc_expand_odd_32(tile[k]);
             }
-            if (w_lo == 0) out_words[0] |= 4ULL;
+            if (w_lo == 0) c->out[0] |= 4ULL;
         }
+    };
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+    if (num_tiles >= 4) {
+        struct SArg { SCtx* c; decltype(run_tiles) fn; } sa{&sc, run_tiles};
+        pthread_t th;
+        auto entry = +[](void* p) -> void* {
+            auto* a_arg = static_cast<SArg*>(p);
+            a_arg->fn(a_arg->c);
+            return nullptr;
+        };
+        if (pthread_create(&th, nullptr, entry, &sa) == 0) {
+            run_tiles(&sc);
+            pthread_join(th, nullptr);
+        } else {
+            run_tiles(&sc);
+        }
+    } else {
+        run_tiles(&sc);
     }
+#else
+    run_tiles(&sc);
+#endif
     if (rem_bits) out_words[nw - 1] = (out_words[nw - 1] & ((1ULL << rem_bits) - 1ULL)) | tail_keep;
 }
 
@@ -16061,7 +16271,7 @@ public:
         if (limit_incl < 0 || n_ == 0) return;
         std::size_t N = static_cast<std::size_t>(limit_incl);
         if (N >= n_) N = n_ - 1;
-        __kc_sieve_odd_wheel(words_, N);
+        __kc_sieve_odd_wheel<>(words_, N);
     }
 
     std::size_t __count_ones(long long l, long long r_incl) const noexcept {
@@ -16105,25 +16315,52 @@ inline void sieve_eratosthenes_any(std::vector<T>& arr, long long limit_incl) {
     if (base > N) return;
     static constexpr std::size_t SEG = 32768;
     std::size_t num_segs = (N - base + 1 + SEG - 1) / SEG;
-    std::size_t nprimes = primes.size();
-    const uint32_t* __restrict pr_ptr = primes.data();
-#ifdef _OPENMP
-    #pragma omp parallel for schedule(static) num_threads(2) if(num_segs >= 4)
-#endif
-    for (std::size_t si = 0; si < num_segs; ++si) {
-        std::size_t lo = base + si * SEG;
-        std::size_t hi = lo + SEG - 1;
-        if (hi > N) hi = N;
-        for (std::size_t pi = 0; pi < nprimes; ++pi) {
-            std::size_t step = pr_ptr[pi];
-            std::size_t j = step * step;
-            if (j < lo) {
-                std::size_t rem = (lo - j) % step;
-                j = rem == 0 ? lo : (lo + step - rem);
+    struct SegCtx {
+        T* p;
+        const uint32_t* pr;
+        std::size_t base, N, nprimes, num_segs;
+        volatile std::size_t next_seg;
+    } sc{p, primes.data(), base, N, primes.size(), num_segs, 0};
+
+    auto run_segs = +[](SegCtx* c) {
+        while (true) {
+            std::size_t si = __atomic_fetch_add(&c->next_seg, 1, __ATOMIC_RELAXED);
+            if (si >= c->num_segs) break;
+            std::size_t lo = c->base + si * SEG;
+            std::size_t hi = lo + SEG - 1;
+            if (hi > c->N) hi = c->N;
+            for (std::size_t pi = 0; pi < c->nprimes; ++pi) {
+                std::size_t step = c->pr[pi];
+                std::size_t j = step * step;
+                if (j < lo) {
+                    std::size_t rem = (lo - j) % step;
+                    j = rem == 0 ? lo : (lo + step - rem);
+                }
+                for (; j <= hi; j += step) c->p[j] = 0;
             }
-            for (; j <= hi; j += step) p[j] = 0;
         }
+    };
+#if defined(__linux__) && !defined(__KCOMP_NO_PTHREAD__)
+    if (num_segs >= 4) {
+        struct SArg { SegCtx* c; decltype(run_segs) fn; } sa{&sc, run_segs};
+        pthread_t th;
+        auto entry = +[](void* arg) -> void* {
+            auto* a_arg = static_cast<SArg*>(arg);
+            a_arg->fn(a_arg->c);
+            return nullptr;
+        };
+        if (pthread_create(&th, nullptr, entry, &sa) == 0) {
+            run_segs(&sc);
+            pthread_join(th, nullptr);
+        } else {
+            run_segs(&sc);
+        }
+    } else {
+        run_segs(&sc);
     }
+#else
+    run_segs(&sc);
+#endif
 }
 
 template <class Container>
@@ -16679,10 +16916,10 @@ _LIBCPP_END_NAMESPACE_STD
   function prepareTurboCxxSource(code, lang, optFlag, sanitize, turboEnabled, opts = {}) {
     const raw = String(code ?? "");
     if (!isTurboEligible(lang, optFlag, sanitize, turboEnabled)) {
-      return { source: raw, applied: false, usedSmartStdc: false, usesOpenMp: false, modules: [] };
+      return { source: raw, applied: false, usedSmartStdc: false, usesThreads: false, usesOpenMp: false, modules: [] };
     }
     if (/\b__KCOMP_NO_TURBO__\b/.test(raw)) {
-      return { source: raw, applied: false, usedSmartStdc: false, usesOpenMp: false, modules: [] };
+      return { source: raw, applied: false, usedSmartStdc: false, usesThreads: false, usesOpenMp: false, modules: [] };
     }
     const cleanRaw = stripCommentsAndStringsKeepNewlines(raw);
     const allowSmartStdc = opts.allowSmartStdc !== false;
@@ -16693,8 +16930,10 @@ _LIBCPP_END_NAMESPACE_STD
     const rewritten = vbSieve.code;
     const needsSort = /\bsort\s*\(/.test(cleanRaw);
     const needsSieve = vbSieve.vecBoolRewritten || vbSieve.sieveRewritten || /\bsieve_eratosthenes_any\b/.test(rewritten) || /\bfast_vector_bool\b/.test(rewritten);
-    const needsPrewarm = /\b(?:chrono|clock|high_resolution_clock|steady_clock)\b/.test(cleanRaw) || needsSort || needsUmap || needsSieve;
-    const usesOpenMp = Boolean(needsSort || needsSieve || /#\s*pragma\s+omp\b/.test(cleanRaw));
+    const hasTimer = /\b(?:chrono|clock|high_resolution_clock|steady_clock)\b/.test(cleanRaw);
+    const needsPrewarm = Boolean(hasTimer && (needsSort || needsUmap));
+    const usesThreads = Boolean(needsSort || needsSieve);
+    const usesOpenMp = Boolean(/#\s*pragma\s+omp\b/.test(cleanRaw));
 
     const noHuge = /\boperator\s+(?:new|delete)\b/.test(cleanRaw) ? "#define __KCOMP_NO_HUGE_NEW__\n" : "";
     const prewarmDef = needsPrewarm ? "#define __KCOMP_PREWARM_ARENA__ 1\n" : "";
@@ -16708,6 +16947,7 @@ _LIBCPP_END_NAMESPACE_STD
       source: noHuge + prewarmDef + preludeParts.join("\n") + '\n#line 1 "main.cpp"\n' + rewritten,
       applied: true,
       usedSmartStdc: sliced.used,
+      usesThreads,
       usesOpenMp,
       modules
     };
@@ -16755,12 +16995,8 @@ _LIBCPP_END_NAMESPACE_STD
       "-DONLINE_JUDGE"
     ];
     if (useTurboFlags) {
-      extraFlags.push(
-        "-march=x86-64-v3",
-        "-funroll-loops",
-        "-fvariable-expansion-in-unroller",
-        "--param=max-variable-expansions-in-unroller=4"
-      );
+      extraFlags.push("-march=x86-64-v3");
+      if (turbo.usesThreads) extraFlags.push("-pthread");
       if (turbo.usesOpenMp) extraFlags.push("-fopenmp");
     }
     if (dlocal) extraFlags.push("-DLOCAL");
@@ -16781,6 +17017,7 @@ _LIBCPP_END_NAMESPACE_STD
         allowStoreCodeDebug: false
       },
       usedSmartStdc: Boolean(turbo.usedSmartStdc),
+      usesThreads: Boolean(turbo.usesThreads),
       usesOpenMp: Boolean(turbo.usesOpenMp),
       modules: turbo.modules || []
     };
