@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KCompiler - Super fast</title>
-  <meta name="theme-color" content="#040907">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%2303fca9%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%2306b6d4%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23040907%22/%3E%3Cpath d=%22M18 18v28M18 32l14-14M24 32l14 14M44 22l6 10-6 10%22 stroke=%22url(%23g)%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 fill=%22none%22/%3E%3C/svg%3E">
-  <link rel="manifest" id="appManifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22KCompiler%20-%20Super%20fast%22%2C%22short_name%22%3A%22KCompiler%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23040907%22%7D">
+  <meta name="theme-color" content="#0B0E11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%2310b981%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%2306b6d4%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230B0E11%22/%3E%3Cpath d=%22M18 18v28M18 32l14-14M24 32l14 14M44 22l6 10-6 10%22 stroke=%22url(%23g)%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 fill=%22none%22/%3E%3C/svg%3E">
+  <link rel="manifest" id="appManifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22KCompiler%20-%20Super%20fast%22%2C%22short_name%22%3A%22KCompiler%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230B0E11%22%2C%22theme_color%22%3A%22%230B0E11%22%7D">
   <link rel="preconnect" href="https://godbolt.org" crossorigin>
   <link rel="dns-prefetch" href="https://godbolt.org">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
 :root {
   --page-zoom: 1;
@@ -19,17 +19,18 @@
 
 :root,
 body[data-page-theme="dark"] {
-  --bg-canvas: #000000;
-  --bg-surface: #040907;
-  --bg-elev: #0a1610;
-  --bg-tabbar: #030806;
-  --bg-card: #060f0b;
-  --border: #133627;
-  --text: #ecfff6;
-  --text-dim: #70f0ba;
-  --cyan: #03fca9;
-  --accent-soft: rgba(3, 252, 169, 0.16);
-  --accent-border: #03fca9;
+  --bg-canvas: #0b0e11;
+  --bg-surface: #0b0e11;
+  --bg-elev: #171c24;
+  --bg-tabbar: #0b0e11;
+  --bg-card: #11151b;
+  --border: #222831;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --text: #e6edf3;
+  --text-dim: #8b949e;
+  --cyan: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-border: #10b981;
   --brand-bg: #047857;
   --btn-run-bg: #047857;
   --brand-fg: #ffffff;
@@ -41,12 +42,14 @@ body[data-page-theme="dark"] {
   --purple: #a855f7;
   --red: #ef4444;
   --rose: #f43f5e;
-  --neon-start: #03fca9;
+  --neon-start: #10b981;
   --neon-mid: #06b6d4;
-  --neon-end: #10b981;
-  --neon-glow: rgba(3, 252, 169, 0.22);
+  --neon-end: #34d399;
+  --neon-glow: rgba(16, 185, 129, 0.22);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
   --mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
-  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  --ui-font: "Inter", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --ui-display-font: var(--ui-font);
 }
 
@@ -77,6 +80,9 @@ body[data-page-theme="light"] {
   --neon-mid: #38bdf8;
   --neon-end: #6366f1;
   --neon-glow: rgba(3, 105, 161, 0.18);
+  --hairline: rgba(15, 23, 42, 0.09);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.16);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.30);
 }
 
 body[data-page-theme="neon"] {
@@ -365,13 +371,13 @@ body[data-page-theme="iris"] {
 /* Source Code Editor Themes (applied only to .editor-wrap) */
 .editor-wrap,
 .editor-wrap[data-editor-theme="dark-plus"] {
-  --bg-editor: #1f1f1f;
-  --bg-gutter: #1f1f1f;
-  --gutter-border: #2b2b2b;
-  --text-editor: #d4d4d4;
-  --text-gutter: #6e7681;
-  --editor-sel: rgba(38, 120, 210, 0.36);
-  --indent-guide: #404040;
+  --bg-editor: #0e1217;
+  --bg-gutter: #0e1217;
+  --gutter-border: #1e242d;
+  --text-editor: #e6edf3;
+  --text-gutter: #5c6570;
+  --editor-sel: rgba(38, 120, 210, 0.34);
+  --indent-guide: #21262d;
   --syn-kw: #569cd6;
   --syn-ctrl: #c586c0;
   --syn-type: #4ec9b0;
@@ -638,16 +644,16 @@ body {
   min-height: 0;
 }
 
-/* Top Bar */
+/* Top Bar (3-zone Linear/Cursor-inspired layout) */
 .topbar {
-  height: 52px;
+  height: 48px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
   position: relative;
   z-index: 35;
@@ -657,7 +663,7 @@ body {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
@@ -666,9 +672,13 @@ body {
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 6px;
   overflow: hidden;
+}
+
+.topbar-main > .ovf-slot.zone-push-left {
+  margin-left: auto;
 }
 
 .brand {
@@ -679,23 +689,49 @@ body {
 }
 
 .brand-mark {
-  width: 25px;
-  height: 25px;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   background: var(--brand-bg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--brand-fg, #ffffff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .brand-name {
-  font-weight: 700;
-  font-size: 14.5px;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+  color: var(--text);
   white-space: nowrap;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.brand-badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
 }
 
 .brand-sub {
@@ -760,15 +796,15 @@ select:focus, input[type="number"]:focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 999px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--green);
-  max-width: 230px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+  max-width: 210px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -861,9 +897,37 @@ select:focus, input[type="number"]:focus {
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-ghost { background: transparent; border-color: var(--border); color: var(--text-dim); box-shadow: none; }
 .btn-ghost.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--cyan); }
-.btn-run { background: var(--btn-run-bg); border-color: transparent; color: var(--btn-run-fg, #ffffff); padding: 6px 13px; }
-.btn-submit { background: #047857; border-color: #059669; color: #ffffff; }
-.btn-mini { padding: 3px 9px; font-size: 11.5px; border-radius: 7px; }
+.btn-run {
+  background: var(--btn-run-bg);
+  border-color: transparent;
+  color: var(--btn-run-fg, #ffffff);
+  padding: 5px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+.btn-run:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.btn-submit {
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.30);
+  color: #34d399;
+  box-shadow: none;
+}
+.btn-submit:hover:not(:disabled) {
+  filter: none;
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.48);
+}
+body[data-page-theme="light"] .btn-submit {
+  background: rgba(3, 105, 161, 0.09);
+  border-color: rgba(3, 105, 161, 0.28);
+  color: #0369a1;
+}
+body[data-page-theme="light"] .btn-submit:hover:not(:disabled) {
+  background: rgba(3, 105, 161, 0.16);
+  border-color: rgba(3, 105, 161, 0.45);
+}
+.btn-mini { padding: 3px 9px; font-size: 11.5px; border-radius: 6px; }
 
 .topbar-action-btn {
   height: 30px;
@@ -1528,7 +1592,7 @@ select:focus, input[type="number"]:focus {
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(3, 252, 169, 0.12);
+  background: var(--accent-soft);
   color: var(--cyan);
   font-weight: 700;
   font-size: 14px;
@@ -1638,7 +1702,7 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
   border-radius: 2px;
 }
 #findHighlight mark.find-mark.current {
-  background: rgba(3, 252, 169, 0.38);
+  background: color-mix(in srgb, var(--cyan) 34%, transparent);
   outline: 1px solid var(--cyan);
   color: transparent;
 }
@@ -1891,13 +1955,13 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
 
 .dock-header {
   min-height: 36px;
-  height: auto;
-  background: var(--bg-card);
+  height: 36px;
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px 0 8px;
+  padding: 0 10px 0 6px;
   gap: 8px;
   flex-shrink: 0;
 }
@@ -1934,21 +1998,27 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--text-dim);
-  padding: 0 10px;
+  padding: 0 11px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.dock-tab:hover {
+  color: var(--text);
 }
 
 .dock-tab.active {
   color: var(--text);
+  font-weight: 600;
   border-bottom-color: var(--cyan);
-  background: var(--bg-surface);
+  background: transparent;
 }
 
 .dock-metrics {
@@ -1978,8 +2048,8 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
   row-gap: 5px;
   column-gap: 8px;
   padding: 5px 10px;
-  background: var(--bg-tabbar);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   flex-shrink: 0;
   overflow-x: visible;
   scrollbar-width: none;
@@ -2014,14 +2084,15 @@ body[data-page-theme="light"] .gutter-line.gutter-warn { color: #b45309; }
   align-items: center;
   gap: 5px;
   padding: 2px 7px 2px 9px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid var(--border);
-  background: var(--bg-surface);
+  background: var(--bg-elev);
   color: var(--text-dim);
   font-family: var(--mono);
   font-size: 11.5px;
   cursor: pointer;
   white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 .case-pill:hover {
   border-color: var(--text-dim);
@@ -2532,9 +2603,9 @@ mark.diff-act {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(4, 8, 16, 0.56);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(5, 8, 12, 0.66);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: none;
   align-items: center;
   justify-content: center;
@@ -2558,21 +2629,38 @@ mark.diff-act {
 }
 
 .settings-modal {
-  max-width: 540px;
-  max-height: calc((100vh - 32px) / var(--page-zoom, 1));
+  width: min(920px, calc(100vw - 32px));
+  max-width: 920px;
+  height: min(680px, calc(85vh / var(--page-zoom, 1)));
+  max-height: calc(85vh / var(--page-zoom, 1));
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--text) 10%, var(--border));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.60);
   display: flex;
   flex-direction: column;
 }
 
-.settings-modal .save-modal-head,
+.settings-modal .save-modal-head {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+
 .settings-modal .save-modal-actions {
   flex-shrink: 0;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
 }
 
 .settings-modal .save-modal-body {
   flex: 1 1 auto;
-  overflow-y: auto;
+  overflow: hidden;
   min-height: 0;
+  padding: 0;
+  display: flex;
 }
 
 .template-modal {
@@ -2609,11 +2697,11 @@ mark.diff-act {
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--bg-elev);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
   border-bottom-width: 2px;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--cyan);
+  color: var(--text);
   margin-right: 4px;
 }
 
@@ -2697,10 +2785,11 @@ mark.diff-act {
 
 .settings-section-title {
   font-size: 11px;
-  font-weight: 700;
-  color: var(--cyan);
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
 }
 
 .setting-row {
@@ -2984,7 +3073,8 @@ body[data-lang-mode="html"] #optSelect,
 body[data-lang-mode="html"] #dlocalToggleBtn,
 body[data-lang-mode="html"] #sanitizeToggleBtn,
 body[data-lang-mode="html"] .limit-pill,
-body[data-lang-mode="html"] .ovf-slot[data-cpp-only="true"] {
+body[data-lang-mode="html"] .ovf-slot[data-cpp-only="true"],
+body[data-lang-mode="html"] .compiler-popover [data-cpp-only="true"] {
   display: none !important;
 }
 
@@ -3056,9 +3146,9 @@ body.html-preview-fullscreen .html-preview-pane {
 }
 
 .layout-toggle-btn.active {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent-border) 50%, transparent);
-  color: var(--cyan);
+  background: var(--bg-elev);
+  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
 }
 
 #toggleHtmlPreviewBtn {
@@ -3552,6 +3642,7 @@ body[data-page-theme="light"] .html-console-entry.con-error { color: #b91c1c; }
 @media (max-width: 760px) {
   .shortcut-hint { display: none; }
   .brand-sub { display: none; }
+  .brand-badge { display: none; }
   body[data-lang-mode="html"] .editor-stage-split { flex-direction: column; }
   body[data-lang-mode="html"] .html-preview-pane { width: 100% !important; max-width: none; height: 50%; }
   body[data-lang-mode="html"] .preview-resize-handle { display: none; }
@@ -4005,7 +4096,7 @@ body[data-page-theme="neon"] .overflow-popover {
     0 2px 6px rgba(0, 0, 0, 0.55);
   transform: translate(-50%, -50%);
   pointer-events: none;
-  background: #03fca9;
+  background: var(--cyan);
 }
 
 .ui-cp-sliders {
@@ -4593,7 +4684,17 @@ body[data-page-theme="neon"] .overflow-popover {
 .cmd-kbd,
 .hist-table td,
 .hist-metric,
-.stress-progress-meta {
+.stress-progress-meta,
+#codeEditor,
+#codeHighlight,
+#lineNumbers,
+.compiler-pill-btn,
+.zoom-select,
+.overflow-count-badge,
+.kbd-cap,
+.shortcut-grid,
+.dock-metrics,
+.case-pill {
   font-variant-numeric: tabular-nums;
 }
 
@@ -5460,57 +5561,38 @@ body.zen-mode #exitZenBtn {
   max-width: 112px;
 }
 
-@container bottomdock (max-width: 920px) {
+@container bottomdock (max-width: 820px) {
   .dock-header {
     flex-wrap: wrap;
     height: auto;
-    padding: 5px 8px 3px;
-    row-gap: 4px;
+    padding: 4px 8px 2px;
+    row-gap: 2px;
     column-gap: 6px;
   }
-  .dock-run-group {
+  .dock-tabs {
     order: 1;
+    flex: 1 1 100%;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .dock-tabs .dock-tab {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11.5px;
   }
   .dock-header-right {
     order: 2;
     margin-left: auto;
     max-width: none;
-  }
-  .dock-tabs {
-    order: 3;
-    flex: 0 0 100%;
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    flex-wrap: wrap;
-    overflow-x: visible;
-    overflow-y: visible;
-    row-gap: 2px;
-    column-gap: 2px;
-    padding-top: 3px;
-    border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  }
-  .dock-tabs .dock-tab {
-    height: 26px;
-    padding: 0 8px;
-    font-size: 11.5px;
-  }
-  body[data-ui-style="iris"] .dock-tab {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-  body[data-ui-style="iris"] .btn-run,
-  body[data-ui-style="iris"] .btn-submit {
-    padding-left: 11px;
-    padding-right: 11px;
+    padding-bottom: 2px;
   }
 }
 
 @container bottomdock (max-width: 520px) {
-  .dock-run-btn {
-    padding: 3px 8px;
-    font-size: 11.5px;
-  }
   #dockMetrics {
     max-width: 88px;
   }
@@ -5755,8 +5837,8 @@ body.zen-mode #exitZenBtn {
 }
 
 .breadcrumb-icon-btn:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-color: transparent;
   color: var(--text);
 }
 
@@ -5821,8 +5903,8 @@ body.heatmap-off #editorHeatmap {
 
 .ui-style-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
   margin-top: 8px;
 }
 
@@ -5864,21 +5946,20 @@ body.heatmap-off #editorHeatmap {
 
 .page-theme-swatch {
   width: 100%;
-  height: 38px;
-  border-radius: 7px;
+  height: 54px;
+  border-radius: 8px;
   position: relative;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  gap: 4px;
+  box-sizing: border-box;
 }
 
 .page-theme-swatch-dark {
-  background:
-    linear-gradient(90deg, rgba(3, 252, 169, 0.92) 0%, rgba(6, 182, 212, 0.85) 100%) 0 0 / 100% 5px no-repeat,
-    linear-gradient(90deg, rgba(112, 240, 186, 0.35) 0 46%, transparent 46%) 10px 14px / 70% 3px no-repeat,
-    linear-gradient(90deg, rgba(236, 255, 246, 0.24) 0 68%, transparent 68%) 10px 21px / 76% 3px no-repeat,
-    linear-gradient(90deg, rgba(3, 252, 169, 0.22) 0 34%, transparent 34%) 10px 28px / 62% 3px no-repeat,
-    linear-gradient(135deg, #040907 0%, #0a1610 100%);
-  box-shadow: inset 0 0 12px rgba(3, 252, 169, 0.14);
+  background: linear-gradient(145deg, #0b0e11 0%, #11151b 60%, #171c24 100%);
 }
 
 .page-theme-swatch-light {
@@ -5893,11 +5974,16 @@ body.heatmap-off #editorHeatmap {
 
 .ui-style-swatch {
   width: 100%;
-  height: 26px;
-  border-radius: 5px;
-  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  height: 76px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   overflow: hidden;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  gap: 4px;
+  box-sizing: border-box;
 }
 
 .ui-style-swatch-default {
@@ -6925,6 +7011,811 @@ body[data-page-theme="neon"] .hist-compare-card {
   box-shadow: 0 0 18px color-mix(in srgb, var(--neon-glow, rgba(168,85,247,0.4)) 45%, transparent);
 }
 
+/* =========================================================================
+   Session 55: Pro-Grade Dark Slate Hierarchy, Popover, Ghost Actions,
+   2-Column Settings Modal, Mini IDE Wireframe Previews & Custom Scrollbars
+   ========================================================================= */
+
+/* Pillar 5: Global sleek custom scrollbars (6–8px, transparent track) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, rgba(255, 255, 255, 0.14)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover, rgba(255, 255, 255, 0.28));
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.file-tabs-strip,
+.dock-tabs,
+.editor-status-bar,
+.case-bar {
+  scrollbar-width: none;
+}
+.file-tabs-strip::-webkit-scrollbar,
+.dock-tabs::-webkit-scrollbar,
+.editor-status-bar::-webkit-scrollbar,
+.case-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keycaps (<kbd class="kbd-cap">) */
+.kbd-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-dim);
+  background: var(--bg-elev);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+  border-bottom-width: 2px;
+  white-space: nowrap;
+}
+
+/* Center Compiler/Mode Pill Button & Floating Popover */
+.compiler-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  max-width: 340px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, var(--border));
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.compiler-pill-btn:hover {
+  background: var(--bg-elev);
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+}
+.compiler-pill-btn[aria-expanded="true"],
+.compiler-pill-btn:focus-visible {
+  outline: none;
+  background: var(--bg-elev);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.compiler-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  flex-shrink: 0;
+}
+.compiler-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.compiler-pill-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.compiler-flag-chip {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--cyan);
+  border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
+  line-height: 1.3;
+}
+.compiler-pill-chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+.compiler-pill-btn[aria-expanded="true"] .compiler-pill-chevron {
+  transform: rotate(180deg);
+}
+
+.topbar-run-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 7px;
+  gap: 6px;
+}
+.run-btn-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  opacity: 0.9;
+  line-height: 1.3;
+}
+.topbar-run-all-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+
+.topbar-cmd-btn {
+  height: 30px;
+  padding: 0 7px 0 10px;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--text) 10%, var(--border));
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 500;
+  gap: 8px;
+  box-shadow: none;
+}
+.topbar-cmd-btn:hover:not(:disabled) {
+  filter: none;
+  background: var(--bg-elev);
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+  color: var(--text);
+}
+.topbar-cmd-label {
+  color: inherit;
+  white-space: nowrap;
+}
+.topbar-ghost-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  box-shadow: none;
+  padding: 0 9px;
+}
+.topbar-ghost-btn:hover:not(:disabled) {
+  filter: none;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-color: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.topbar-ghost-btn.active {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* Floating Compiler Popover (direct child of #topbar, never clipped) */
+@keyframes kcPopoverIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes kcModalIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-backdrop.open > .save-modal,
+.modal-backdrop.open > .cmd-palette-box {
+  animation: kcModalIn 0.16s var(--ease-snappy);
+}
+.overflow-popover.open {
+  animation: kcPopoverIn 0.14s var(--ease-snappy);
+}
+
+.compiler-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 12px;
+  z-index: 98;
+  width: min(440px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-card) 96%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+body[data-page-theme="light"] .compiler-popover {
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+}
+.compiler-popover.open {
+  display: flex;
+  animation: kcPopoverIn 0.14s var(--ease-snappy);
+}
+.compiler-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.compiler-popover-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.compiler-popover-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.compiler-pop-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.compiler-pop-field.span-2 {
+  grid-column: 1 / -1;
+}
+.compiler-pop-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+.compiler-pop-field select {
+  width: 100%;
+  max-width: none;
+}
+.compiler-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.compiler-pop-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 980px) {
+  .run-btn-kbd { display: none; }
+}
+@media (max-width: 720px) {
+  .topbar-cmd-label { display: none; }
+}
+@media (max-width: 560px) {
+  .compiler-pill-btn { max-width: 168px; padding: 0 9px; font-size: 11px; }
+  .compiler-pill-flags { display: none; }
+  .run-all-label { display: none; }
+  .compiler-popover-grid { grid-template-columns: 1fr; }
+}
+
+/* Editor Top Bar Ghost Buttons & Restrained Secondary Submit Copy */
+.editor-actions .btn-editor-ghost,
+.case-bar .btn-editor-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  box-shadow: none;
+  font-weight: 500;
+}
+.editor-actions .btn-editor-ghost:hover:not(:disabled),
+.case-bar .btn-editor-ghost:hover:not(:disabled) {
+  filter: none;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-color: transparent;
+  color: var(--text);
+}
+.editor-actions .btn-editor-secondary {
+  background: var(--bg-elev);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+  color: var(--text);
+  box-shadow: none;
+  font-weight: 600;
+}
+.editor-actions .btn-editor-secondary:hover:not(:disabled) {
+  filter: none;
+  background: color-mix(in srgb, var(--bg-elev) 82%, var(--accent-soft));
+  border-color: color-mix(in srgb, var(--accent-border) 55%, var(--border));
+  color: var(--text);
+}
+.case-add-btn {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--text) 18%, var(--border));
+  color: var(--text-dim);
+  box-shadow: none;
+  border-radius: 6px;
+}
+.case-add-btn:hover:not(:disabled) {
+  filter: none;
+  border-style: solid;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Empty State Keycap Row */
+.empty-state-kbd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+.empty-state-kbd-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 2-Column Modern Settings Modal */
+.settings-layout {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.settings-nav {
+  width: 200px;
+  flex: 0 0 200px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+}
+.settings-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.settings-nav-btn:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--text);
+}
+.settings-nav-btn.active {
+  background: var(--bg-elev);
+  color: var(--text);
+  font-weight: 600;
+  border-color: color-mix(in srgb, var(--text) 8%, var(--border));
+  box-shadow: inset 2px 0 0 var(--cyan);
+}
+.settings-nav-btn svg {
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+.settings-nav-btn.active svg {
+  color: var(--cyan);
+  opacity: 1;
+}
+.settings-nav-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.settings-nav-footer .settings-uicolor-nav-btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.settings-nav-footer .settings-uicolor-nav-btn:hover:not(:disabled) {
+  filter: none;
+  background: var(--bg-elev);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 16%, var(--border));
+}
+.settings-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-panel {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-panel.active {
+  display: flex;
+}
+.settings-panel-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.settings-panel-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.settings-panel-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.settings-modal .settings-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 15px;
+}
+.settings-modal .setting-row {
+  border-bottom-color: color-mix(in srgb, var(--border) 68%, transparent);
+  gap: 16px;
+}
+.settings-modal .setting-desc {
+  color: var(--text-dim);
+}
+.settings-modal .ui-switch {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.neon-theme-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.neon-theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+  background: var(--bg-card);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.neon-theme-chip:hover {
+  color: var(--text);
+  border-color: #ec4899;
+}
+.neon-theme-chip.active {
+  color: var(--text);
+  border-color: #ec4899;
+  box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.22);
+}
+.neon-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed, #ec4899, #ff7a3d);
+  flex-shrink: 0;
+}
+
+@media (max-width: 680px) {
+  .settings-modal {
+    width: calc(100vw - 16px);
+    height: min(740px, calc(90vh / var(--page-zoom, 1)));
+    max-height: calc(90vh / var(--page-zoom, 1));
+  }
+  .settings-layout {
+    flex-direction: column;
+  }
+  .settings-nav {
+    width: 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 8px;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .settings-nav-btn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .settings-nav-btn.active {
+    box-shadow: inset 0 -2px 0 var(--cyan);
+  }
+  .settings-nav-footer {
+    margin-top: 0;
+    margin-left: auto;
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+  .settings-nav-footer .settings-uicolor-nav-btn {
+    width: auto;
+    white-space: nowrap;
+  }
+  .settings-content {
+    padding: 12px;
+  }
+}
+
+/* Mini IDE Wireframe Thumbnails inside Theme & UI Style Cards */
+.mini-ide-bar {
+  height: 7px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+.mini-ide-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  opacity: 0.7;
+}
+.mini-ide-pill {
+  height: 3px;
+  width: 18px;
+  border-radius: 999px;
+  margin-left: auto;
+}
+.mini-ide-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 4px;
+}
+.mini-ide-side {
+  border-radius: 3px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mini-ide-main {
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+}
+.mini-ide-code {
+  flex: 1;
+  border-radius: 3px;
+  padding: 4px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+}
+.mini-ide-dock {
+  height: 11px;
+  border-radius: 3px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.mini-line {
+  display: block;
+  height: 2.5px;
+  border-radius: 2px;
+}
+.mini-line.w35 { width: 35%; }
+.mini-line.w55 { width: 55%; }
+.mini-line.w70 { width: 70%; }
+.mini-line.w85 { width: 85%; }
+.mini-line.w45 { width: 45%; }
+
+/* Dark Slate base swatch */
+.page-theme-swatch-dark .mini-ide-bar { background: #11151b; border: 1px solid rgba(255,255,255,0.08); }
+.page-theme-swatch-dark .mini-ide-dot { background: #8b949e; }
+.page-theme-swatch-dark .mini-ide-pill { background: #10b981; }
+.page-theme-swatch-dark .mini-ide-side { background: #11151b; border: 1px solid rgba(255,255,255,0.07); }
+.page-theme-swatch-dark .mini-ide-code { background: #0e1217; border: 1px solid rgba(255,255,255,0.07); }
+.page-theme-swatch-dark .mini-line { background: rgba(230,237,243,0.28); }
+.page-theme-swatch-dark .mini-line.accent { background: rgba(16,185,129,0.72); }
+
+/* Light base swatch */
+.page-theme-swatch-light .mini-ide-bar { background: #ffffff; border: 1px solid rgba(15,23,42,0.12); }
+.page-theme-swatch-light .mini-ide-dot { background: #64748b; }
+.page-theme-swatch-light .mini-ide-pill { background: #0369a1; }
+.page-theme-swatch-light .mini-ide-side { background: #f8fafc; border: 1px solid rgba(15,23,42,0.10); }
+.page-theme-swatch-light .mini-ide-code { background: #ffffff; border: 1px solid rgba(15,23,42,0.10); }
+.page-theme-swatch-light .mini-line { background: rgba(15,23,42,0.22); }
+.page-theme-swatch-light .mini-line.accent { background: rgba(3,105,161,0.70); }
+
+/* 5 UI Style Wireframe Thumbnails */
+.ui-style-swatch-default {
+  background: #0b0e11;
+  border-color: rgba(255,255,255,0.10);
+  border-radius: 8px;
+}
+.ui-style-swatch-default .mini-ide-bar { background: #11151b; border: 1px solid rgba(255,255,255,0.08); }
+.ui-style-swatch-default .mini-ide-dot { background: #8b949e; }
+.ui-style-swatch-default .mini-ide-pill { background: #10b981; }
+.ui-style-swatch-default .mini-ide-side { background: #11151b; border: 1px solid rgba(255,255,255,0.08); }
+.ui-style-swatch-default .mini-ide-code { background: #0e1217; border: 1px solid rgba(255,255,255,0.08); }
+.ui-style-swatch-default .mini-ide-dock { background: #11151b; border: 1px solid rgba(255,255,255,0.08); }
+.ui-style-swatch-default .mini-line { background: rgba(230,237,243,0.28); }
+.ui-style-swatch-default .mini-line.accent { background: #10b981; }
+
+.ui-style-swatch-astral {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(234,200,122,0.26), transparent 52%),
+    radial-gradient(circle at 88% 85%, rgba(126,182,255,0.20), transparent 55%),
+    #0d1224;
+  border-color: rgba(234,200,122,0.38);
+  border-radius: 12px;
+}
+.ui-style-swatch-astral .mini-ide-bar { background: rgba(21,28,54,0.85); border: 1px solid rgba(234,200,122,0.42); border-radius: 999px; }
+.ui-style-swatch-astral .mini-ide-dot { background: #eac87a; }
+.ui-style-swatch-astral .mini-ide-pill { background: #eac87a; }
+.ui-style-swatch-astral .mini-ide-side { background: rgba(21,28,54,0.78); border: 1px solid rgba(234,200,122,0.28); border-radius: 7px; }
+.ui-style-swatch-astral .mini-ide-code { background: rgba(16,22,43,0.82); border: 1px solid rgba(234,200,122,0.26); border-radius: 7px; }
+.ui-style-swatch-astral .mini-ide-dock { background: rgba(21,28,54,0.78); border: 1px solid rgba(234,200,122,0.28); border-radius: 7px; }
+.ui-style-swatch-astral .mini-line { background: rgba(251,246,233,0.34); }
+.ui-style-swatch-astral .mini-line.accent { background: #eac87a; }
+
+.ui-style-swatch-monolith {
+  background:
+    linear-gradient(rgba(238,246,250,0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238,246,250,0.08) 1px, transparent 1px),
+    #080b10;
+  background-size: 9px 9px, 9px 9px, 100% 100%;
+  border-color: rgba(79,209,197,0.42);
+  border-radius: 1px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.ui-style-swatch-monolith .mini-ide-bar { background: #0e131b; border: 1px solid rgba(238,246,250,0.18); border-bottom: 1.5px solid #4fd1c5; border-radius: 0; }
+.ui-style-swatch-monolith .mini-ide-dot { background: #4fd1c5; border-radius: 0; }
+.ui-style-swatch-monolith .mini-ide-pill { background: #4fd1c5; border-radius: 0; }
+.ui-style-swatch-monolith .mini-ide-side { background: #0e131b; border: 1px solid rgba(238,246,250,0.16); border-radius: 0; }
+.ui-style-swatch-monolith .mini-ide-code { background: #0b0f16; border: 1px solid rgba(238,246,250,0.16); border-radius: 0; }
+.ui-style-swatch-monolith .mini-ide-dock { background: #0e131b; border: 1px solid rgba(238,246,250,0.16); border-radius: 0; }
+.ui-style-swatch-monolith .mini-line { background: rgba(238,246,250,0.32); border-radius: 0; }
+.ui-style-swatch-monolith .mini-line.accent { background: #4fd1c5; }
+
+.ui-style-swatch-industrial {
+  background:
+    repeating-linear-gradient(-45deg, #17181c 0 7px, rgba(250,204,21,0.08) 7px 11px);
+  border: 2px solid rgba(244,244,240,0.22);
+  border-left: 3px solid #facc15;
+  border-radius: 2px;
+}
+.ui-style-swatch-industrial .mini-ide-bar {
+  background: repeating-linear-gradient(-45deg, #1f2127 0 5px, rgba(250,204,21,0.34) 5px 8px);
+  border: 1px solid rgba(250,204,21,0.55);
+  border-radius: 1px;
+}
+.ui-style-swatch-industrial .mini-ide-dot { background: #facc15; border-radius: 1px; }
+.ui-style-swatch-industrial .mini-ide-pill { background: #facc15; border-radius: 1px; }
+.ui-style-swatch-industrial .mini-ide-side { background: #1d1f24; border: 1.5px solid rgba(244,244,240,0.18); border-radius: 1px; }
+.ui-style-swatch-industrial .mini-ide-code { background: #131417; border: 1.5px solid rgba(244,244,240,0.18); border-left: 2px solid #facc15; border-radius: 1px; }
+.ui-style-swatch-industrial .mini-ide-dock { background: #1d1f24; border: 1.5px solid rgba(244,244,240,0.18); border-radius: 1px; }
+.ui-style-swatch-industrial .mini-line { background: rgba(244,244,240,0.34); border-radius: 0; }
+.ui-style-swatch-industrial .mini-line.accent { background: #facc15; }
+
+.ui-style-swatch-iris {
+  background:
+    radial-gradient(circle at 86% 24%, transparent 18px, rgba(255,140,58,0.52) 19px, transparent 21px),
+    radial-gradient(circle at 86% 24%, transparent 28px, rgba(255,123,36,0.28) 29px, transparent 31px),
+    #090b10;
+  border-color: rgba(255,123,36,0.52);
+  border-radius: 10px 3px 10px 3px;
+  box-shadow: inset 0 0 12px rgba(255,123,36,0.20);
+}
+.ui-style-swatch-iris .mini-ide-bar {
+  background: rgba(17,20,29,0.88);
+  border: 1px solid rgba(255,140,58,0.55);
+  border-radius: 6px 2px 6px 2px;
+  box-shadow: 0 0 6px rgba(255,123,36,0.28);
+}
+.ui-style-swatch-iris .mini-ide-dot { background: #ffffff; box-shadow: 0 0 4px #ff7b24; }
+.ui-style-swatch-iris .mini-ide-pill { background: #ff7b24; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); border-radius: 0; }
+.ui-style-swatch-iris .mini-ide-side { background: rgba(17,20,29,0.82); border: 1px solid rgba(255,123,36,0.34); border-radius: 6px 2px 6px 2px; }
+.ui-style-swatch-iris .mini-ide-code { background: rgba(13,16,23,0.86); border: 1px solid rgba(255,123,36,0.34); border-radius: 6px 2px 6px 2px; }
+.ui-style-swatch-iris .mini-ide-dock { background: rgba(17,20,29,0.82); border: 1px solid rgba(255,123,36,0.34); border-radius: 6px 2px 6px 2px; }
+.ui-style-swatch-iris .mini-line { background: #ffffff; box-shadow: 0 0 4px rgba(255,123,36,0.85); }
+.ui-style-swatch-iris .mini-line.accent { background: #ff7b24; box-shadow: 0 0 5px rgba(255,123,36,0.9); }
+
+/* Iris compatibility polish for new controls */
+body[data-ui-style="iris"] .compiler-pill-btn,
+body[data-ui-style="iris"] .topbar-cmd-btn {
+  border-radius: 8px 2px 8px 2px;
+  border-color: color-mix(in srgb, var(--cyan) 36%, var(--border));
+  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  color: var(--text);
+  text-shadow: var(--iris-text-glow);
+}
+body[data-ui-style="iris"] .compiler-popover {
+  border-radius: 14px 4px 14px 4px;
+  border-color: color-mix(in srgb, var(--cyan) 42%, var(--border));
+}
+body[data-ui-style="astral"] .compiler-pill-btn,
+body[data-ui-style="astral"] .topbar-cmd-btn {
+  border-radius: 999px;
+}
+body[data-ui-style="monolith"] .compiler-pill-btn,
+body[data-ui-style="monolith"] .topbar-cmd-btn,
+body[data-ui-style="monolith"] .compiler-popover {
+  border-radius: 0;
+}
+body[data-ui-style="industrial"] .compiler-pill-btn,
+body[data-ui-style="industrial"] .topbar-cmd-btn,
+body[data-ui-style="industrial"] .compiler-popover {
+  border-radius: 2px;
+  border-width: 1.5px;
+}
+body[data-page-theme="neon"] .compiler-pill-btn,
+body[data-page-theme="neon"] .topbar-cmd-btn {
+  border-color: color-mix(in srgb, var(--neon-start) 38%, var(--border));
+}
+body[data-page-theme="neon"] .compiler-popover {
+  border-color: color-mix(in srgb, var(--neon-mid) 36%, var(--border));
+  box-shadow: 0 18px 46px rgba(7, 2, 16, 0.62), 0 0 22px color-mix(in srgb, var(--neon-start) 22%, transparent);
+}
+
   </style>
 </head>
 <body>
@@ -6964,161 +7855,123 @@ body[data-page-theme="neon"] .hist-compare-card {
 
       <div class="brand" title="KCompiler - Super fast">
         <span class="brand-mark">K</span>
-        <span class="brand-name">KCompiler<span class="brand-sub"> - Super fast</span></span>
+        <span class="brand-name">KCompiler</span>
+        <span class="brand-badge" aria-hidden="true">fast</span>
       </div>
     </div>
 
     <div id="topbarMain" class="topbar-main">
-      <div class="ovf-slot ovf-slot-status" data-ovf-id="health" data-ovf-priority="1">
-        <span class="ovf-slot-label">実行状態</span>
-        <div class="sandbox-status" id="healthPill" title="コンパイル・実行エンジン状態">
-          <span class="status-dot"></span>
-          <span id="healthText">Cloud GCC 15 (自動)</span>
-        </div>
+      <div class="ovf-slot" data-ovf-id="compiler" data-ovf-priority="9" data-ovf-zone="center">
+        <span class="ovf-slot-label">コンパイル設定</span>
+        <button type="button" id="compilerPillBtn" class="compiler-pill-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="compilerPopover" title="言語・コンパイラ・モード・制限値の詳細設定">
+          <span class="compiler-pill-dot" id="compilerPillDot" aria-hidden="true"></span>
+          <span class="compiler-pill-text" id="compilerPillText">C++20 (GCC) · -O2 · 競プロ</span>
+          <span class="compiler-pill-flags" id="compilerPillFlags"></span>
+          <svg class="compiler-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
       </div>
 
-      <div class="ovf-slot" data-ovf-id="engine" data-ovf-priority="4" data-cpp-only="true">
-        <span class="ovf-slot-label">実行エンジン</span>
-        <select id="engineSelect" class="lang-select" aria-label="実行エンジン" title="コンパイル・実行エンジンの切替">
-          <option value="auto">自動 (高速GCC)</option>
-          <option value="cloud">クラウド (GCC 15)</option>
-          <option value="wasm">ブラウザ (Clang 21)</option>
-        </select>
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="run" data-ovf-priority="10" data-ovf-zone="center">
+        <button type="button" id="runCustomBtn" class="btn btn-run topbar-run-btn" title="選択中ケースを実行 (Ctrl+Enter)">
+          <span>▶</span>
+          <span class="run-btn-label">実行</span>
+          <kbd class="run-btn-kbd">Ctrl+Enter</kbd>
+        </button>
       </div>
 
-      <div class="ovf-slot" data-ovf-id="workmode" data-ovf-priority="8.5">
-        <span class="ovf-slot-label">作業モード</span>
-        <select id="workModeSelect" class="lang-select" aria-label="作業モード" title="競技プログラミングモード (TL 2秒・TLEはWA扱い) / 通常開発モード (TL 10秒・開発向け)">
-          <option value="cp">モード: 競プロ</option>
-          <option value="dev">モード: 通常開発</option>
-        </select>
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="run-all" data-ovf-priority="7.5" data-ovf-zone="center">
+        <button type="button" id="runAllCasesBtn" class="btn btn-submit topbar-run-all-btn" title="全テストケースを一括実行 (Ctrl+Shift+Enter)">
+          <span>▶▶</span>
+          <span class="run-all-label">全ケース実行</span>
+        </button>
       </div>
 
-      <div class="ovf-slot" data-ovf-id="lang" data-ovf-priority="9">
-        <span class="ovf-slot-label">言語選択</span>
-        <select id="langSelect" class="lang-select" aria-label="言語選択">
-          <option value="gnu++20">言語: C++20 (gnu++20)</option>
-          <option value="gnu++23">言語: C++23 (gnu++23)</option>
-          <option value="cpp20">言語: C++20 (c++20)</option>
-          <option value="cpp17">言語: C++17 (c++17)</option>
-          <option value="c17">言語: C17</option>
-          <option value="html">言語: HTML (Web プレビュー)</option>
-        </select>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="opt" data-ovf-priority="3" data-cpp-only="true">
-        <span class="ovf-slot-label">最適化レベル</span>
-        <select id="optSelect" class="lang-select" aria-label="最適化レベル" title="コンパイル最適化レベル">
-          <option value="-O3">-O3 (最大)</option>
-          <option value="-O2" selected>-O2 (高速)</option>
-          <option value="-O1">-O1</option>
-          <option value="-O0">-O0 (最速)</option>
-        </select>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="profile" data-ovf-priority="3.5" data-cpp-only="true">
-        <span class="ovf-slot-label">プロファイル</span>
-        <select id="profileSelect" class="lang-select" aria-label="実行プロファイル" title="コンパイル・実行プロファイル">
-          <option value="custom">カスタム</option>
-          <option value="atcoder">AtCoder (C++23 / -O2)</option>
-          <option value="debug">デバッグ (-O0 / ASan / LOCAL)</option>
-          <option value="fast">定数倍計測 (-O3)</option>
-        </select>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="dlocal" data-ovf-priority="2" data-cpp-only="true">
-        <span class="ovf-slot-label">デバッグマクロ</span>
-        <button type="button" id="dlocalToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-DLOCAL マクロを付与してコンパイル">-DLOCAL</button>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="sanitize" data-ovf-priority="2.5" data-cpp-only="true">
-        <span class="ovf-slot-label">メモリ検査</span>
-        <button type="button" id="sanitizeToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-fsanitize=address,undefined -fno-omit-frame-pointer を付与して配列外参照やオーバーフローを検出">Sanitizer</button>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="limits" data-ovf-priority="1.5" data-cpp-only="true">
-        <span class="ovf-slot-label">制限値</span>
-        <div class="limit-pill" title="実行の制限値">
-          <span>TL</span><input type="number" id="timeLimitInput" value="2000" min="100" max="30000" step="100"><span>ms</span>
-          <span class="sep">|</span>
-          <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
-        </div>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="uistyle" data-ovf-priority="5.5">
-        <span class="ovf-slot-label">UIスタイル</span>
-        <select id="topbarUiStyleSelect" class="lang-select" aria-label="UIスタイル" title="UIスタイル切替（標準 / アストラル / モノリス / インダストリアル / アイリス）">
-          <option value="default">UI: 標準</option>
-          <option value="astral">UI: アストラル</option>
-          <option value="monolith">UI: モノリス</option>
-          <option value="industrial">UI: インダストリアル</option>
-          <option value="iris">UI: アイリス</option>
-        </select>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="theme" data-ovf-priority="6.6">
-        <span class="ovf-slot-label">テーマ</span>
-        <select id="topbarThemeSelect" class="lang-select" aria-label="テーマ切替" title="ページテーマ切替（ダーク / ライト / ネオン / 各スタイル）">
-          <option value="dark">テーマ: ダーク</option>
-          <option value="light">テーマ: ライト</option>
-          <option value="neon">テーマ: ネオン</option>
-          <option value="astral">テーマ: アストラル</option>
-          <option value="monolith">テーマ: モノリス</option>
-          <option value="industrial">テーマ: インダストリアル</option>
-          <option value="iris">テーマ: アイリス</option>
-        </select>
-      </div>
-
-      <div class="ovf-slot" data-ovf-id="zoom" data-ovf-priority="6.4">
-        <span class="ovf-slot-label">倍率</span>
-        <div class="topbar-zoom-group" role="group" aria-label="表示倍率">
-          <button type="button" id="topbarZoomOutBtn" class="btn btn-mini zoom-btn topbar-zoom-btn" title="縮小 (-5%)" aria-label="縮小">－</button>
-          <select id="topbarZoomSelect" class="lang-select topbar-zoom-select" aria-label="表示倍率" title="表示倍率・コード文字サイズ (70%〜150%)">
-            <option value="75">75%</option>
-            <option value="80">80%</option>
-            <option value="90">90%</option>
-            <option value="100" selected>100%</option>
-            <option value="110">110%</option>
-            <option value="125">125%</option>
-            <option value="140">140%</option>
-            <option value="150">150%</option>
-          </select>
-          <button type="button" id="topbarZoomInBtn" class="btn btn-mini zoom-btn topbar-zoom-btn" title="拡大 (+5%)" aria-label="拡大">＋</button>
-        </div>
-      </div>
-
-      <div class="ovf-slot ovf-slot-action" data-ovf-id="cmdpalette" data-ovf-priority="5">
-        <button type="button" id="openCmdPaletteBtn" class="btn topbar-action-btn" title="コマンドパレット (Ctrl+K / Ctrl+Shift+P)" aria-label="コマンドパレット">
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="cmdpalette" data-ovf-priority="6" data-ovf-zone="right">
+        <button type="button" id="openCmdPaletteBtn" class="btn topbar-cmd-btn" title="コマンドパレット (Ctrl+K / Ctrl+Shift+P)" aria-label="コマンドパレット">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <line x1="20" y1="20" x2="16.2" y2="16.2" />
           </svg>
-          <span>コマンド</span>
+          <span class="topbar-cmd-label">コマンド</span>
+          <kbd class="kbd-cap">⌘K</kbd>
         </button>
       </div>
 
-      <div class="ovf-slot ovf-slot-action" data-ovf-id="uicolor" data-ovf-priority="6">
-        <button type="button" id="openUiColorBtn" class="btn topbar-action-btn" title="UIカラーを細かく調整（ドラッグ・数値指定）" aria-label="UIカラー設定" aria-expanded="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-          </svg>
-          <span>UIカラー</span>
-          <span id="uiColorActiveDot" class="ui-color-active-dot" aria-hidden="true"></span>
-        </button>
-      </div>
-
-      <div class="ovf-slot ovf-slot-action" data-ovf-id="settings" data-ovf-priority="7">
-        <button type="button" id="openSettingsBtn" class="btn topbar-action-btn" title="ページ全体の設定（テーマ・拡大倍率など）" aria-label="設定" aria-expanded="false">
+      <div class="ovf-slot ovf-slot-action" data-ovf-id="settings" data-ovf-priority="8" data-ovf-zone="right">
+        <button type="button" id="openSettingsBtn" class="btn topbar-action-btn topbar-ghost-btn" title="ページ全体の設定（外観・レイアウト・エディタ・ショートカット）" aria-label="設定" aria-expanded="false">
           <svg class="settings-gear-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
           <span>設定</span>
         </button>
+      </div>
+    </div>
+
+    <div id="compilerPopover" class="compiler-popover" role="dialog" aria-label="コンパイル・実行設定" aria-hidden="true">
+      <div class="compiler-popover-head">
+        <span class="compiler-popover-title">実行・コンパイラ設定</span>
+        <div class="sandbox-status" id="healthPill" title="コンパイル・実行エンジン状態">
+          <span class="status-dot"></span>
+          <span id="healthText">Cloud GCC 15 (自動)</span>
+        </div>
+      </div>
+      <div class="compiler-popover-grid">
+        <label class="compiler-pop-field" for="workModeSelect">
+          <span class="compiler-pop-label">作業モード</span>
+          <select id="workModeSelect" class="lang-select" aria-label="作業モード" title="競技プログラミングモード (TL 2秒・TLEはWA扱い) / 通常開発モード (TL 10秒・開発向け)">
+            <option value="cp">モード: 競プロ</option>
+            <option value="dev">モード: 通常開発</option>
+          </select>
+        </label>
+        <label class="compiler-pop-field" for="langSelect">
+          <span class="compiler-pop-label">言語</span>
+          <select id="langSelect" class="lang-select" aria-label="言語選択">
+            <option value="gnu++20">言語: C++20 (gnu++20)</option>
+            <option value="gnu++23">言語: C++23 (gnu++23)</option>
+            <option value="cpp20">言語: C++20 (c++20)</option>
+            <option value="cpp17">言語: C++17 (c++17)</option>
+            <option value="c17">言語: C17</option>
+            <option value="html">言語: HTML (Web プレビュー)</option>
+          </select>
+        </label>
+        <label class="compiler-pop-field" for="engineSelect" data-cpp-only="true">
+          <span class="compiler-pop-label">実行エンジン</span>
+          <select id="engineSelect" class="lang-select" aria-label="実行エンジン" title="コンパイル・実行エンジンの切替">
+            <option value="auto">自動 (高速GCC)</option>
+            <option value="cloud">クラウド (GCC 15)</option>
+            <option value="wasm">ブラウザ (Clang 21)</option>
+          </select>
+        </label>
+        <label class="compiler-pop-field" for="optSelect" data-cpp-only="true">
+          <span class="compiler-pop-label">最適化レベル</span>
+          <select id="optSelect" class="lang-select" aria-label="最適化レベル" title="コンパイル最適化レベル">
+            <option value="-O3">-O3 (最大)</option>
+            <option value="-O2" selected>-O2 (高速)</option>
+            <option value="-O1">-O1</option>
+            <option value="-O0">-O0 (最速)</option>
+          </select>
+        </label>
+        <label class="compiler-pop-field span-2" for="profileSelect" data-cpp-only="true">
+          <span class="compiler-pop-label">プロファイル</span>
+          <select id="profileSelect" class="lang-select" aria-label="実行プロファイル" title="コンパイル・実行プロファイル">
+            <option value="custom">カスタム</option>
+            <option value="atcoder">AtCoder (C++23 / -O2)</option>
+            <option value="debug">デバッグ (-O0 / ASan / LOCAL)</option>
+            <option value="fast">定数倍計測 (-O3)</option>
+          </select>
+        </label>
+      </div>
+      <div class="compiler-pop-row" data-cpp-only="true">
+        <div class="compiler-pop-flags">
+          <button type="button" id="dlocalToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-DLOCAL マクロを付与してコンパイル">-DLOCAL</button>
+          <button type="button" id="sanitizeToggleBtn" class="btn btn-mini flag-toggle" aria-pressed="false" title="-fsanitize=address,undefined -fno-omit-frame-pointer を付与して配列外参照やオーバーフローを検出">Sanitizer</button>
+        </div>
+        <div class="limit-pill" title="実行の制限値">
+          <span>TL</span><input type="number" id="timeLimitInput" value="2000" min="100" max="30000" step="100"><span>ms</span>
+          <span class="sep">|</span>
+          <span>ML</span><input type="number" id="memLimitInput" value="256" min="16" max="512" step="16"><span>MB</span>
+        </div>
       </div>
     </div>
 
@@ -7230,7 +8083,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             </select>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="find" data-ovf-priority="5">
-            <button type="button" id="openFindBtn" class="btn btn-mini" title="検索と置換 (Ctrl+F)">
+            <button type="button" id="openFindBtn" class="btn btn-mini btn-editor-ghost" title="検索と置換 (Ctrl+F)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <line x1="20" y1="20" x2="16.2" y2="16.2" />
@@ -7239,7 +8092,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             </button>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="open-file" data-ovf-priority="3">
-            <button type="button" id="openFileBtn" class="btn btn-mini" title="ローカルの .cpp / .c / .html / .txt ファイルを開く（ドラッグ＆ドロップも可）">
+            <button type="button" id="openFileBtn" class="btn btn-mini btn-editor-ghost" title="ローカルの .cpp / .c / .html / .txt ファイルを開く（ドラッグ＆ドロップも可）">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 20h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7.5l-2-2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2z" />
               </svg>
@@ -7247,7 +8100,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             </button>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="save-file" data-ovf-priority="4">
-            <button type="button" id="saveFileBtn" class="btn btn-mini" title="名前をつけて PC に保存 (Ctrl+S)">
+            <button type="button" id="saveFileBtn" class="btn btn-mini btn-editor-ghost" title="名前をつけて PC に保存 (Ctrl+S)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                 <polyline points="17 21 17 13 7 13 7 21" />
@@ -7257,7 +8110,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             </button>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="format-code" data-ovf-priority="4">
-            <button type="button" id="formatCodeBtn" class="btn btn-mini" title="コードを自動整形 (Shift+Alt+F)">
+            <button type="button" id="formatCodeBtn" class="btn btn-mini btn-editor-ghost" title="コードを自動整形 (Shift+Alt+F)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="4" y1="6" x2="20" y2="6" />
                 <line x1="8" y1="12" x2="20" y2="12" />
@@ -7267,7 +8120,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             </button>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="share-link" data-ovf-priority="3">
-            <button type="button" id="shareLinkBtn" class="btn btn-mini" title="現在のコードを URL ハッシュ共有リンクとしてコピー">
+            <button type="button" id="shareLinkBtn" class="btn btn-mini btn-editor-ghost" title="現在のコードを URL ハッシュ共有リンクとしてコピー">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
                 <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
@@ -7276,7 +8129,7 @@ body[data-page-theme="neon"] .hist-compare-card {
             </button>
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="copy-submit" data-ovf-priority="6">
-            <button type="button" id="copySubmitBtn" class="btn btn-mini" title="コメント除去・連続空行圧縮済みの提出用コードをコピー">
+            <button type="button" id="copySubmitBtn" class="btn btn-mini btn-editor-secondary" title="コメント除去・連続空行圧縮済みの提出用コードをコピー">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -7286,14 +8139,14 @@ body[data-page-theme="neon"] .hist-compare-card {
           </div>
           <div class="ovf-slot ovf-slot-action" data-ovf-id="template" data-ovf-priority="1">
             <div class="tpl-group">
-              <button type="button" id="loadTemplateBtn" class="btn btn-mini" title="保存済みテンプレートを現在のタブに読み込み">
+              <button type="button" id="loadTemplateBtn" class="btn btn-mini btn-editor-ghost" title="保存済みテンプレートを現在のタブに読み込み">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="16 18 22 12 16 6" />
                   <polyline points="8 6 2 12 8 18" />
                 </svg>
                 <span class="btn-label">テンプレ読込</span>
               </button>
-              <button type="button" id="tplMenuBtn" class="btn btn-mini" title="テンプレート管理メニュー" aria-haspopup="true" aria-expanded="false">▾</button>
+              <button type="button" id="tplMenuBtn" class="btn btn-mini btn-editor-ghost" title="テンプレート管理メニュー" aria-haspopup="true" aria-expanded="false">▾</button>
               <div id="tplMenu" class="tpl-menu" role="menu">
                 <button type="button" id="saveTemplateBtn" class="tpl-menu-item" role="menuitem">現在のコードをテンプレ保存</button>
                 <button type="button" id="openTemplateModalBtn" class="tpl-menu-item" role="menuitem">テンプレを確認・編集...</button>
@@ -7337,7 +8190,6 @@ body[data-page-theme="neon"] .hist-compare-card {
         </div>
         <div class="breadcrumb-actions">
           <button type="button" id="bcOutlineBtn" class="breadcrumb-icon-btn" title="アウトライン (Ctrl+Shift+O)">@ シンボル</button>
-          <button type="button" id="bcFormatBtn" class="breadcrumb-icon-btn" title="自動整形 (Shift+Alt+F)">整形</button>
           <button type="button" id="bcPreCheckBtn" class="breadcrumb-icon-btn" title="提出前チェック">チェック</button>
           <button type="button" id="bcHeatmapBtn" class="breadcrumb-icon-btn" title="ミニマップ表示切替">マップ</button>
         </div>
@@ -7485,10 +8337,6 @@ body[data-page-theme="neon"] .hist-compare-card {
 
       <section id="bottomDock" class="bottom-dock">
         <div class="dock-header">
-          <div class="dock-run-group">
-            <button id="runCustomBtn" class="btn btn-run dock-run-btn" title="選択中ケースを実行 (Ctrl+Enter)">▶ 実行</button>
-            <button id="runAllCasesBtn" class="btn btn-submit dock-run-btn" title="全テストケースを一括実行 (Ctrl+Shift+Enter)">▶▶ 全ケース実行</button>
-          </div>
           <div class="dock-tabs">
             <button class="dock-tab active" data-dock-tab="stdinPane">入力 / 出力 <span id="verdictTabBadge"></span></button>
             <button class="dock-tab" data-dock-tab="expectedPane">期待出力</button>
@@ -7513,10 +8361,19 @@ body[data-page-theme="neon"] .hist-compare-card {
           <div id="caseBar" class="case-bar">
             <div class="case-bar-left">
               <div id="casePillsWrap" class="case-pills-wrap"></div>
-              <button type="button" id="addCaseBtn" class="btn btn-mini">+ ケース追加</button>
-              <button type="button" id="batchCaseBtn" class="btn btn-mini" title="テストケースを一括登録 / JSON入出力">一括登録</button>
-              <button type="button" id="randomBuilderBtn" class="btn btn-mini" title="GUIでランダム入力を生成">入力生成</button>
-              <button type="button" id="resetCasesBtn" class="btn btn-mini btn-ghost" title="テストケースを初期状態 (Case 1) に戻す">クリア</button>
+              <button type="button" id="addCaseBtn" class="btn btn-mini case-add-btn">+ ケース追加</button>
+              <button type="button" id="batchCaseBtn" class="btn btn-mini btn-editor-ghost" title="テストケースを一括登録 / JSON入出力">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                <span>一括登録</span>
+              </button>
+              <button type="button" id="randomBuilderBtn" class="btn btn-mini btn-editor-ghost" title="GUIでランダム入力を生成">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+                <span>入力生成</span>
+              </button>
+              <button type="button" id="resetCasesBtn" class="btn btn-mini btn-editor-ghost" title="テストケースを初期状態 (Case 1) に戻す">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                <span>クリア</span>
+              </button>
             </div>
             <div class="case-bar-right">
               <label class="eps-wrap" for="epsSelect" title="浮動小数点数の誤差許容設定">
@@ -7543,12 +8400,13 @@ body[data-page-theme="neon"] .hist-compare-card {
                 <div class="io-label">出力結果</div>
                 <div id="outputContainer" class="empty-msg">
                   <div class="empty-state-rich">
-                    <div class="empty-state-icon">▶</div>
-                    <div class="empty-state-title">まだ実行されていません</div>
-                    <div class="empty-state-desc">「▶ 実行」または <span class="cmd-kbd">Ctrl+Enter</span> で実行、<span class="cmd-kbd">Ctrl+K</span> で全コマンドを検索できます。</div>
-                    <div class="empty-state-actions">
-                      <button type="button" class="btn btn-mini btn-run" data-quick-cmd="run-single">▶ 実行する</button>
-                      <button type="button" class="btn btn-mini" data-quick-cmd="open-palette">⌘ コマンド</button>
+                    <div class="empty-state-icon" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    </div>
+                    <div class="empty-state-title">実行結果はここに表示されます</div>
+                    <div class="empty-state-kbd-row">
+                      <span class="empty-state-kbd-item"><kbd class="kbd-cap">Ctrl</kbd>+<kbd class="kbd-cap">Enter</kbd> で実行</span>
+                      <span class="empty-state-kbd-item"><kbd class="kbd-cap">Ctrl</kbd>+<kbd class="kbd-cap">K</kbd> でコマンド</span>
                     </div>
                   </div>
                 </div>
@@ -7572,12 +8430,12 @@ body[data-page-theme="neon"] .hist-compare-card {
           <div id="judgePane" class="dock-pane">
             <div id="judgeContainer" class="empty-msg">
               <div class="empty-state-rich">
-                <div class="empty-state-icon">✓</div>
+                <div class="empty-state-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
                 <div class="empty-state-title">テストケース結果がまだありません</div>
-                <div class="empty-state-desc"><span class="cmd-kbd">Ctrl+Shift+Enter</span> で全ケースを一括実行し、AC/WA/TLE/RE・実行時間・Diff を確認できます。</div>
-                <div class="empty-state-actions">
-                  <button type="button" class="btn btn-mini btn-run" data-quick-cmd="run-all">▶▶ 全ケース実行</button>
-                  <button type="button" class="btn btn-mini" data-quick-cmd="add-case">+ ケース追加</button>
+                <div class="empty-state-kbd-row">
+                  <span class="empty-state-kbd-item"><kbd class="kbd-cap">Ctrl</kbd>+<kbd class="kbd-cap">Shift</kbd>+<kbd class="kbd-cap">Enter</kbd> で全ケース実行</span>
                 </div>
               </div>
             </div>
@@ -7586,9 +8444,13 @@ body[data-page-theme="neon"] .hist-compare-card {
           <div id="compilerPane" class="dock-pane">
             <div id="compilerContainer" class="empty-msg">
               <div class="empty-state-rich">
-                <div class="empty-state-icon">⌘</div>
+                <div class="empty-state-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
                 <div class="empty-state-title">診断・セキュリティ違反はありません</div>
-                <div class="empty-state-desc">コンパイル時の Error / Warning / Note がここへ一覧表示され、<span class="cmd-kbd">F8</span> / <span class="cmd-kbd">Shift+F8</span> で該当行へジャンプできます。</div>
+                <div class="empty-state-kbd-row">
+                  <span class="empty-state-kbd-item"><kbd class="kbd-cap">F8</kbd> / <kbd class="kbd-cap">Shift</kbd>+<kbd class="kbd-cap">F8</kbd> で診断へジャンプ</span>
+                </div>
               </div>
             </div>
           </div>
@@ -7740,331 +8602,419 @@ body[data-page-theme="neon"] .hist-compare-card {
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </span>
-          <span id="settingsModalTitle">設定（ページ全体）</span>
+          <span id="settingsModalTitle">設定</span>
         </span>
         <button type="button" id="closeSettingsModalBtn" class="drawer-close" title="閉じる" aria-label="閉じる">✕</button>
       </div>
       <div class="save-modal-body">
-        <div class="settings-section">
-          <div class="settings-section-title">表示・外観</div>
+        <div class="settings-layout">
+          <nav id="settingsNav" class="settings-nav" role="tablist" aria-label="設定カテゴリ">
+            <button type="button" class="settings-nav-btn active" data-settings-cat="appearance" role="tab" aria-selected="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+              <span>外観・テーマ</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-settings-cat="layout" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+              <span>レイアウト</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-settings-cat="editor" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              <span>エディタ</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-settings-cat="shortcuts" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6.01" y2="8"/><line x1="10" y1="8" x2="10.01" y2="8"/><line x1="14" y1="8" x2="14.01" y2="8"/><line x1="18" y1="8" x2="18.01" y2="8"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
+              <span>ショートカット</span>
+            </button>
+            <div class="settings-nav-footer">
+              <button type="button" id="openUiColorBtn" class="btn settings-uicolor-nav-btn" title="UIカラーを細かく調整（ドラッグ・数値指定）" aria-label="UIカラー設定" aria-expanded="false">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                  <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                </svg>
+                <span>UI カラー詳細</span>
+                <span id="uiColorActiveDot" class="ui-color-active-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+          </nav>
 
-          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
-            <div class="theme-row-head">
-              <div class="setting-info">
-                <label class="setting-name" for="pageThemeSelect">ベーステーマ（ダーク / ライト）</label>
-                <span class="setting-desc">明暗のベースを選択（UI スタイルを変えても現在のベースを維持します）</span>
+          <div class="settings-content">
+            <div class="settings-panel active" data-settings-panel="appearance" role="tabpanel">
+              <div class="settings-panel-header">
+                <div class="settings-panel-title">外観・テーマ</div>
+                <div class="settings-panel-desc">明暗ベース、UI スタイル、表示倍率、細かな UI カラーを設定します</div>
               </div>
-              <select id="pageThemeSelect" class="theme-more-select" aria-label="ページテーマ">
-                <option value="dark">ダーク（標準・黒 × 水翠色）</option>
-                <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
-                <option value="light">ライト</option>
-                <option value="astral">アストラル（夜紺 × 星光ゴールド）</option>
-                <option value="monolith">モノリス（黒灰 × 銀翠）</option>
-                <option value="industrial">インダストリアル（炭灰 × シグナル黄）</option>
-                <option value="iris">アイリス（漆黒 × 白文字・橙発光）</option>
-              </select>
-            </div>
-            <div id="pageThemeCards" class="page-theme-cards" role="radiogroup" aria-label="ダーク・ライトテーマ選択">
-              <button type="button" class="ui-style-card page-theme-card active" data-page-theme-card="dark" role="radio" aria-checked="true">
-                <span class="page-theme-swatch page-theme-swatch-dark" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">ダーク</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">黒ベース × 水翠色（標準）</span>
-              </button>
-              <button type="button" class="ui-style-card page-theme-card" data-page-theme-card="light" role="radio" aria-checked="false">
-                <span class="page-theme-swatch page-theme-swatch-light" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">ライト</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">白ベース × 高コントラスト</span>
-              </button>
-            </div>
-          </div>
 
-          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-              <div class="setting-info">
-                <label class="setting-name" for="uiStyleSelect">UI スタイル（デザイン種類）</label>
-                <span class="setting-desc">パネル形状・質感・フォントを切替（ダーク／ライトのベースを維持したまま適用）</span>
+              <div class="settings-section">
+                <div class="settings-section-title">ベーステーマ</div>
+                <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+                  <div class="theme-row-head">
+                    <div class="setting-info">
+                      <span class="setting-name">ダーク / ライト</span>
+                      <span class="setting-desc">UI スタイルを変更しても選択した明暗ベースを維持します</span>
+                    </div>
+                    <select id="pageThemeSelect" class="theme-more-select" aria-label="ページテーマ" hidden aria-hidden="true" tabindex="-1">
+                      <option value="dark">ダーク（標準・スレート × エメラルド）</option>
+                      <option value="neon">ネオン（パープル × ピンク × オレンジ）</option>
+                      <option value="light">ライト</option>
+                      <option value="astral">アストラル（夜紺 × 星光ゴールド）</option>
+                      <option value="monolith">モノリス（黒灰 × 銀翠）</option>
+                      <option value="industrial">インダストリアル（炭灰 × シグナル黄）</option>
+                      <option value="iris">アイリス（漆黒 × 白文字・橙発光）</option>
+                    </select>
+                  </div>
+                  <div id="pageThemeCards" class="page-theme-cards" role="radiogroup" aria-label="ダーク・ライトテーマ選択">
+                    <button type="button" class="ui-style-card page-theme-card active" data-page-theme-card="dark" role="radio" aria-checked="true">
+                      <span class="page-theme-swatch page-theme-swatch-dark" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55 accent"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">ダーク</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">多層スレート (#0B0E11 / #11151B)</span>
+                    </button>
+                    <button type="button" class="ui-style-card page-theme-card" data-page-theme-card="light" role="radio" aria-checked="false">
+                      <span class="page-theme-swatch page-theme-swatch-light" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55 accent"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">ライト</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">クリーン白ベース × 高コントラスト</span>
+                    </button>
+                  </div>
+                  <div class="neon-theme-row">
+                    <button type="button" id="neonThemePillBtn" class="neon-theme-chip" aria-pressed="false" title="ネオングラデーションテーマを適用">
+                      <span class="neon-chip-dot" aria-hidden="true"></span>
+                      <span>ネオンテーマを適用</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <select id="uiStyleSelect" aria-label="UI スタイル" hidden aria-hidden="true" tabindex="-1">
-                <option value="default" selected>標準 (Default)</option>
-                <option value="astral">アストラル (星光ガラス)</option>
-                <option value="monolith">モノリス (面取り・幾何学)</option>
-                <option value="industrial">インダストリアル (端末・ストライプ)</option>
-                <option value="iris">アイリス (環状HUD・斜めカット)</option>
-              </select>
-            </div>
-            <div id="uiStyleCards" class="ui-style-cards" role="radiogroup" aria-label="UI スタイル選択">
-              <button type="button" class="ui-style-card active" data-ui-style-card="default" role="radio" aria-checked="true">
-                <span class="ui-style-swatch ui-style-swatch-default" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">標準</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">シンプル＆高視認</span>
-              </button>
-              <button type="button" class="ui-style-card" data-ui-style-card="astral" role="radio" aria-checked="false">
-                <span class="ui-style-swatch ui-style-swatch-astral" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">アストラル</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">丸みガラス×装飾ライン</span>
-              </button>
-              <button type="button" class="ui-style-card" data-ui-style-card="monolith" role="radio" aria-checked="false">
-                <span class="ui-style-swatch ui-style-swatch-monolith" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">モノリス</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">面取りエッジ×方眼</span>
-              </button>
-              <button type="button" class="ui-style-card" data-ui-style-card="industrial" role="radio" aria-checked="false">
-                <span class="ui-style-swatch ui-style-swatch-industrial" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">インダストリアル</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">太枠フレーム×斜線帯</span>
-              </button>
-              <button type="button" class="ui-style-card ui-style-card-wide" data-ui-style-card="iris" role="radio" aria-checked="false">
-                <span class="ui-style-swatch ui-style-swatch-iris" aria-hidden="true"></span>
-                <span class="ui-card-head">
-                  <span class="ui-style-card-title">アイリス</span>
-                  <span class="ui-card-active-pill">選択中</span>
-                </span>
-                <span class="ui-style-card-desc">白文字×橙発光グロー・環状HUD・斜めカットタブ</span>
-              </button>
-            </div>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <span class="setting-name">UIカラーの細かい設定</span>
-              <span class="setting-desc">背景・文字・アクセント・透明度を 4軸ピッカーで個別調整します</span>
-            </div>
-            <div class="settings-color-actions">
-              <div id="settingsColorPreviewDots" class="settings-color-dots" aria-hidden="true"></div>
-              <button type="button" id="openUiColorFromSettingsBtn" class="btn btn-mini">カラーパレットを開く</button>
-            </div>
-          </div>
+              <div class="settings-section">
+                <div class="settings-section-title">UI スタイル</div>
+                <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <div class="setting-info">
+                      <span class="setting-name">デザインスキン（5種類）</span>
+                      <span class="setting-desc">パネル形状・質感・フォントを切り替えます</span>
+                    </div>
+                    <select id="uiStyleSelect" aria-label="UI スタイル" hidden aria-hidden="true" tabindex="-1">
+                      <option value="default" selected>標準 (Default)</option>
+                      <option value="astral">アストラル (星光ガラス)</option>
+                      <option value="monolith">モノリス (面取り・幾何学)</option>
+                      <option value="industrial">インダストリアル (端末・ストライプ)</option>
+                      <option value="iris">アイリス (環状HUD・斜めカット)</option>
+                    </select>
+                  </div>
+                  <div id="uiStyleCards" class="ui-style-cards" role="radiogroup" aria-label="UI スタイル選択">
+                    <button type="button" class="ui-style-card active" data-ui-style-card="default" role="radio" aria-checked="true">
+                      <span class="ui-style-swatch ui-style-swatch-default" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55"></span><span class="mini-line w85 accent"></span><span class="mini-line w45"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w70"></span><span class="mini-line w35"></span></span><span class="mini-ide-dock"><span class="mini-line w35 accent"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">標準</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">高視認スレート × ヘアライン境界</span>
+                    </button>
+                    <button type="button" class="ui-style-card" data-ui-style-card="astral" role="radio" aria-checked="false">
+                      <span class="ui-style-swatch ui-style-swatch-astral" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55"></span><span class="mini-line w85 accent"></span><span class="mini-line w45"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w70"></span><span class="mini-line w35"></span></span><span class="mini-ide-dock"><span class="mini-line w35 accent"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">アストラル</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">丸みガラス × 星光装飾ライン</span>
+                    </button>
+                    <button type="button" class="ui-style-card" data-ui-style-card="monolith" role="radio" aria-checked="false">
+                      <span class="ui-style-swatch ui-style-swatch-monolith" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55"></span><span class="mini-line w85 accent"></span><span class="mini-line w45"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w70"></span><span class="mini-line w35"></span></span><span class="mini-ide-dock"><span class="mini-line w35 accent"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">モノリス</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">面取りエッジ × 建築方眼グリッド</span>
+                    </button>
+                    <button type="button" class="ui-style-card" data-ui-style-card="industrial" role="radio" aria-checked="false">
+                      <span class="ui-style-swatch ui-style-swatch-industrial" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55"></span><span class="mini-line w85 accent"></span><span class="mini-line w45"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w70"></span><span class="mini-line w35"></span></span><span class="mini-ide-dock"><span class="mini-line w35 accent"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">インダストリアル</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">太枠フレーム × 斜線ハザード帯</span>
+                    </button>
+                    <button type="button" class="ui-style-card" data-ui-style-card="iris" role="radio" aria-checked="false">
+                      <span class="ui-style-swatch ui-style-swatch-iris" aria-hidden="true"><span class="mini-ide-bar"><span class="mini-ide-dot"></span><span class="mini-ide-dot"></span><span class="mini-ide-pill"></span></span><span class="mini-ide-body"><span class="mini-ide-side"><span class="mini-line w70"></span><span class="mini-line w55"></span><span class="mini-line w85 accent"></span><span class="mini-line w45"></span></span><span class="mini-ide-main"><span class="mini-ide-code"><span class="mini-line w55 accent"></span><span class="mini-line w85"></span><span class="mini-line w70"></span><span class="mini-line w35"></span></span><span class="mini-ide-dock"><span class="mini-line w35 accent"></span><span class="mini-line w45"></span></span></span></span></span>
+                      <span class="ui-card-head">
+                        <span class="ui-style-card-title">アイリス</span>
+                        <span class="ui-card-active-pill">選択中</span>
+                      </span>
+                      <span class="ui-style-card-desc">白文字 × 橙発光グロー・環状 HUD</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="pageZoomSelect">ページの拡大倍率</label>
-              <span class="setting-desc">UI 全体の表示サイズを 70%〜150% で調整します</span>
-            </div>
-            <div class="zoom-control">
-              <button type="button" id="zoomOutBtn" class="btn btn-mini zoom-btn" title="縮小 (-5%)" aria-label="縮小">－</button>
-              <select id="pageZoomSelect" class="zoom-select" aria-label="ページの拡大倍率">
-                <option value="75">75%</option>
-                <option value="80">80%</option>
-                <option value="90">90%</option>
-                <option value="100">100% (標準)</option>
-                <option value="110">110%</option>
-                <option value="125">125%</option>
-                <option value="140">140%</option>
-                <option value="150">150%</option>
-              </select>
-              <button type="button" id="zoomInBtn" class="btn btn-mini zoom-btn" title="拡大 (+5%)" aria-label="拡大">＋</button>
-              <button type="button" id="zoomResetBtn" class="btn btn-mini btn-ghost" title="100% に戻す">100%</button>
-            </div>
-          </div>
+              <div class="settings-section">
+                <div class="settings-section-title">カラー・表示サイズ</div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">UIカラーの細かい設定</span>
+                    <span class="setting-desc">背景・文字・アクセント・透明度を 4軸ピッカーで個別調整します</span>
+                  </div>
+                  <div class="settings-color-actions">
+                    <div id="settingsColorPreviewDots" class="settings-color-dots" aria-hidden="true"></div>
+                    <button type="button" id="openUiColorFromSettingsBtn" class="btn btn-mini">カラーパレットを開く</button>
+                  </div>
+                </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="topbarVisibleSetting">上のバーを表示</label>
-              <span class="setting-desc">上部ツールバー（エンジン・言語・設定ボタン等）の表示切替</span>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="pageZoomSelect">ページの拡大倍率</label>
+                    <span class="setting-desc">UI 全体とコード文字サイズを 70%〜150% で調整します</span>
+                  </div>
+                  <div class="zoom-control">
+                    <button type="button" id="zoomOutBtn" class="btn btn-mini zoom-btn" title="縮小 (-5%)" aria-label="縮小">－</button>
+                    <select id="pageZoomSelect" class="zoom-select" aria-label="ページの拡大倍率">
+                      <option value="75">75%</option>
+                      <option value="80">80%</option>
+                      <option value="90">90%</option>
+                      <option value="100">100% (標準)</option>
+                      <option value="110">110%</option>
+                      <option value="125">125%</option>
+                      <option value="140">140%</option>
+                      <option value="150">150%</option>
+                    </select>
+                    <button type="button" id="zoomInBtn" class="btn btn-mini zoom-btn" title="拡大 (+5%)" aria-label="拡大">＋</button>
+                    <button type="button" id="zoomResetBtn" class="btn btn-mini btn-ghost" title="100% に戻す">100%</button>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="uiDensitySelect">UI 表示密度</label>
+                    <span class="setting-desc">余白・タブ高さ・情報密度を切り替えます</span>
+                  </div>
+                  <select id="uiDensitySelect" aria-label="UI 表示密度">
+                    <option value="compact">Compact (コンパクト)</option>
+                    <option value="default" selected>Default (標準)</option>
+                    <option value="comfortable">Comfortable (ゆったり)</option>
+                  </select>
+                </div>
+              </div>
             </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="topbarVisibleSetting" checked aria-label="上のバーを表示">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="drawerVisibleSetting">左サイドバーを表示</label>
-              <span class="setting-desc">問題文メモ・監査ログドロワーの開閉</span>
+            <div class="settings-panel" data-settings-panel="layout" role="tabpanel">
+              <div class="settings-panel-header">
+                <div class="settings-panel-title">レイアウト</div>
+                <div class="settings-panel-desc">上部バー・サイドバー・下部パネル・プレビューの表示を切り替えます</div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-title">パネル表示</div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="topbarVisibleSetting">上のバーを表示</label>
+                    <span class="setting-desc">上部ツールバー（モード・実行・コマンド・設定）の表示切替</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="topbarVisibleSetting" checked aria-label="上のバーを表示">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="drawerVisibleSetting">左サイドバーを表示</label>
+                    <span class="setting-desc">問題文メモ・スニペット・監査ログドロワーの開閉</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="drawerVisibleSetting" checked aria-label="左サイドバーを表示">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="bottomDockVisibleSetting">下の入出力バーを表示</label>
+                    <span class="setting-desc">標準入力・出力結果・テストケース欄の表示切替（C/C++ モード）</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="bottomDockVisibleSetting" checked aria-label="下の入出力バーを表示">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="htmlPreviewVisibleSetting">HTML プレビューを表示</label>
+                    <span class="setting-desc">HTML モード時の右側ライブプレビュー・テスト欄の表示切替</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="htmlPreviewVisibleSetting" checked aria-label="HTML プレビューを表示">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
             </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="drawerVisibleSetting" checked aria-label="左サイドバーを表示">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="bottomDockVisibleSetting">下の入出力バーを表示</label>
-              <span class="setting-desc">標準入力・出力結果・テストケース欄の表示切替（C/C++ モード）</span>
+            <div class="settings-panel" data-settings-panel="editor" role="tabpanel">
+              <div class="settings-panel-header">
+                <div class="settings-panel-title">エディタ・ジャッジ</div>
+                <div class="settings-panel-desc">補完・高速最適化・判定ルール・提出用整形の動作を調整します</div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-title">エディタ動作</div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="autoSuggestSetting">入力中のコード補完</label>
+                    <span class="setting-desc">OFF 時も Ctrl+Space で手動呼び出し可能です</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="autoSuggestSetting" checked aria-label="入力中のコード補完">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="autoCloseSetting">自動括弧・クォート補完</label>
+                    <span class="setting-desc">() [] {} &quot;&quot; &apos;&apos; テンプレート &lt;&gt; の自動閉じ</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="autoCloseSetting" checked aria-label="自動括弧・クォート補完">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="wordWrapSetting">コードの自動折り返し</label>
+                    <span class="setting-desc">右端より長い行を自動で折り返して表示します</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="wordWrapSetting" aria-label="コードの自動折り返し">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="keybindModeSelect">キーバインドモード</label>
+                    <span class="setting-desc">Default または Vim 基本モーション（Normal / Insert）を選択できます</span>
+                  </div>
+                  <select id="keybindModeSelect" aria-label="キーバインドモード">
+                    <option value="default" selected>Default (標準)</option>
+                    <option value="vim">Vim (基本モーション)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-title">実行・ジャッジ・提出</div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="turboOptToggle">⚡ 超高速最適化 (Turbo)</label>
+                    <span class="setting-desc">GCC 15 / Clang 21 で -O3 -march=x86-64-v3 と Radix sort・高速 HashMap を自動適用（Sanitizer 時・-O0 時は自動OFF）</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="turboOptToggle" checked aria-label="超高速最適化 (Turbo)">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="epsSettingSelect">浮動小数点誤差許容</label>
+                    <span class="setting-desc">絶対誤差・相対誤差での AC 判定閾値</span>
+                  </div>
+                  <select id="epsSettingSelect" aria-label="誤差許容設定">
+                    <option value="exact">厳密一致</option>
+                    <option value="1e-6">1e-6</option>
+                    <option value="1e-9">1e-9</option>
+                    <option value="1e-12">1e-12</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="submitStripCommentsToggle">提出用コピー: コメント除去</label>
+                    <span class="setting-desc">提出用コピー時に // と /* */ コメントを取り除きます</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="submitStripCommentsToggle" checked aria-label="提出用コピーでコメント除去">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="submitStripLocalToggle">提出用コピー: #ifdef LOCAL 除去</label>
+                    <span class="setting-desc">デバッグ用の #ifdef LOCAL ブロックを自動で削除してコピーします</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="submitStripLocalToggle" aria-label="提出用コピーでLOCAL除去">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="submitPreCheckToggle">提出用コピー: 提出前チェック警告</label>
+                    <span class="setting-desc">debug( 残り・endl 多用・オーバーフロー危険等を非破壊で通知します</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="submitPreCheckToggle" checked aria-label="提出前チェック警告">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-name" for="autoExtractSettingToggle">問題文からのサンプル自動反映</label>
+                    <span class="setting-desc">問題文メモに入出力例がある場合、自動で期待出力・標準入力へ登録します</span>
+                  </div>
+                  <label class="ui-switch">
+                    <input type="checkbox" id="autoExtractSettingToggle" checked aria-label="問題文からのサンプル自動反映">
+                    <span class="ui-switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
             </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="bottomDockVisibleSetting" checked aria-label="下の入出力バーを表示">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="htmlPreviewVisibleSetting">HTML プレビューを表示</label>
-              <span class="setting-desc">HTML モード時の右側ライブプレビュー・テスト欄の表示切替</span>
+            <div class="settings-panel" data-settings-panel="shortcuts" role="tabpanel">
+              <div class="settings-panel-header">
+                <div class="settings-panel-title">ショートカットキー</div>
+                <div class="settings-panel-desc">キーボードだけで実行・検索・編集・モード切替を高速に行えます</div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-title">実行・ナビゲーション</div>
+                <div class="shortcut-grid">
+                  <div><kbd class="kbd-cap">Ctrl+Enter</kbd> 実行 / プレビュー更新</div>
+                  <div><kbd class="kbd-cap">Ctrl+Shift+Enter</kbd> 全ケース / HTMLテスト</div>
+                  <div><kbd class="kbd-cap">Ctrl+K</kbd> コマンドパレット</div>
+                  <div><kbd class="kbd-cap">Ctrl+Shift+O</kbd> アウトライン移動</div>
+                  <div><kbd class="kbd-cap">F8</kbd> / <kbd class="kbd-cap">Shift+F8</kbd> 次/前の診断</div>
+                  <div><kbd class="kbd-cap">Alt+Z</kbd> Zen (集中) モード</div>
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section-title">エディタ・タブ操作</div>
+                <div class="shortcut-grid">
+                  <div><kbd class="kbd-cap">Ctrl+/</kbd> 行コメント切替</div>
+                  <div><kbd class="kbd-cap">Shift+Tab</kbd> インデント解除</div>
+                  <div><kbd class="kbd-cap">Ctrl+D</kbd> 行/選択の複製</div>
+                  <div><kbd class="kbd-cap">Ctrl+F</kbd> 検索と置換</div>
+                  <div><kbd class="kbd-cap">Shift+Alt+F</kbd> 自動整形</div>
+                  <div><kbd class="kbd-cap">Ctrl+Space</kbd> コード補完</div>
+                  <div><kbd class="kbd-cap">F2</kbd> タブ名変更</div>
+                  <div><kbd class="kbd-cap">Ctrl+S</kbd> PC に保存</div>
+                  <div><kbd class="kbd-cap">タブ右クリック</kbd> プログラムメニュー</div>
+                  <div><kbd class="kbd-cap">Alt+↑/↓</kbd> 行の上下移動</div>
+                </div>
+              </div>
             </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="htmlPreviewVisibleSetting" checked aria-label="HTML プレビューを表示">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <div class="settings-section-title">エディタ動作・ジャッジ</div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="autoSuggestSetting">入力中のコード補完</label>
-              <span class="setting-desc">OFF 時も Ctrl+Space で手動呼び出し可能です</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="autoSuggestSetting" checked aria-label="入力中のコード補完">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="autoCloseSetting">自動括弧・クォート補完</label>
-              <span class="setting-desc">() [] {} &quot;&quot; &apos;&apos; テンプレート &lt;&gt; の自動閉じ</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="autoCloseSetting" checked aria-label="自動括弧・クォート補完">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="wordWrapSetting">コードの自動折り返し</label>
-              <span class="setting-desc">右端より長い行を自動で折り返して表示します</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="wordWrapSetting" aria-label="コードの自動折り返し">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="turboOptToggle">⚡ 超高速最適化 (Turbo)</label>
-              <span class="setting-desc">GCC 15 / Clang 21 で -O3 -march=x86-64-v3 と Radix sort・高速 HashMap・HugePage を自動適用（Sanitizer 時・-O0 時は自動OFF）</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="turboOptToggle" checked aria-label="超高速最適化 (Turbo)">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="epsSettingSelect">浮動小数点誤差許容</label>
-              <span class="setting-desc">絶対誤差・相対誤差での AC 判定閾値</span>
-            </div>
-            <select id="epsSettingSelect" aria-label="誤差許容設定">
-              <option value="exact">厳密一致</option>
-              <option value="1e-6">1e-6</option>
-              <option value="1e-9">1e-9</option>
-              <option value="1e-12">1e-12</option>
-            </select>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="keybindModeSelect">キーバインドモード</label>
-              <span class="setting-desc">Default または Vim 基本モーション（Normal / Insert）を選択できます</span>
-            </div>
-            <select id="keybindModeSelect" aria-label="キーバインドモード">
-              <option value="default" selected>Default (標準)</option>
-              <option value="vim">Vim (基本モーション)</option>
-            </select>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="uiDensitySelect">UI 表示密度</label>
-              <span class="setting-desc">余白・タブ高さ・情報密度を切り替えます</span>
-            </div>
-            <select id="uiDensitySelect" aria-label="UI 表示密度">
-              <option value="compact">Compact (コンパクト)</option>
-              <option value="default" selected>Default (標準)</option>
-              <option value="comfortable">Comfortable (ゆったり)</option>
-            </select>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="submitStripCommentsToggle">提出用コピー: コメント除去</label>
-              <span class="setting-desc">提出用コピー時に // と /* */ コメントを取り除きます</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="submitStripCommentsToggle" checked aria-label="提出用コピーでコメント除去">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="submitStripLocalToggle">提出用コピー: #ifdef LOCAL 除去</label>
-              <span class="setting-desc">デバッグ用の #ifdef LOCAL ブロックを自動で削除してコピーします</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="submitStripLocalToggle" aria-label="提出用コピーでLOCAL除去">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="submitPreCheckToggle">提出用コピー: 提出前チェック警告</label>
-              <span class="setting-desc">debug( 残り・endl 多用・オーバーフロー危険等を非破壊で通知します</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="submitPreCheckToggle" checked aria-label="提出前チェック警告">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-name" for="autoExtractSettingToggle">問題文からのサンプル自動反映</label>
-              <span class="setting-desc">問題文メモに入出力例がある場合、自動で期待出力・標準入力へ登録します</span>
-            </div>
-            <label class="ui-switch">
-              <input type="checkbox" id="autoExtractSettingToggle" checked aria-label="問題文からのサンプル自動反映">
-              <span class="ui-switch-track" aria-hidden="true"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <div class="settings-section-title">ショートカットキー</div>
-          <div class="shortcut-grid">
-            <div><code>Ctrl+Enter</code> 実行 / プレビュー更新</div>
-            <div><code>Ctrl+Shift+Enter</code> 全ケース / HTMLテスト</div>
-            <div><code>Ctrl+/</code> 行コメント切替</div>
-            <div><code>Shift+Tab</code> インデント解除</div>
-            <div><code>Ctrl+D</code> 行/選択の複製</div>
-            <div><code>Ctrl+F</code> 検索と置換</div>
-            <div><code>F2</code> タブ名変更</div>
-            <div><code>Ctrl+Space</code> コード補完</div>
-            <div><code>Ctrl+S</code> PC に保存</div>
-            <div><code>Ctrl+K</code> / <code>Ctrl+Shift+P</code> コマンドパレット</div>
-            <div><code>Alt+Z</code> Zen (集中) モード</div>
-            <div><code>F8</code> / <code>Shift+F8</code> 次/前のエラー・警告</div>
-            <div><code>Shift+Alt+F</code> 自動整形</div>
-            <div><code>タブ右クリック</code> プログラムメニュー</div>
           </div>
         </div>
       </div>
@@ -10889,15 +11839,16 @@ int main() {
     resizeHandle: document.getElementById("resizeHandle"),
     drawerResizeHandle: document.getElementById("drawerResizeHandle"),
     pageThemeSelect: document.getElementById("pageThemeSelect"),
-    topbarThemeSelect: document.getElementById("topbarThemeSelect"),
+    compilerPillBtn: document.getElementById("compilerPillBtn"),
+    compilerPillText: document.getElementById("compilerPillText"),
+    compilerPillFlags: document.getElementById("compilerPillFlags"),
+    compilerPopover: document.getElementById("compilerPopover"),
+    neonThemePillBtn: document.getElementById("neonThemePillBtn"),
     openSettingsBtn: document.getElementById("openSettingsBtn"),
     settingsModal: document.getElementById("settingsModal"),
     closeSettingsModalBtn: document.getElementById("closeSettingsModalBtn"),
     doneSettingsModalBtn: document.getElementById("doneSettingsModalBtn"),
     pageZoomSelect: document.getElementById("pageZoomSelect"),
-    topbarZoomSelect: document.getElementById("topbarZoomSelect"),
-    topbarZoomOutBtn: document.getElementById("topbarZoomOutBtn"),
-    topbarZoomInBtn: document.getElementById("topbarZoomInBtn"),
     zoomOutBtn: document.getElementById("zoomOutBtn"),
     zoomInBtn: document.getElementById("zoomInBtn"),
     zoomResetBtn: document.getElementById("zoomResetBtn"),
@@ -11263,6 +12214,7 @@ int main() {
   }
 
   function closeAllOverflowMenus(restoreFocus = false) {
+    if (typeof closeCompilerPopover === "function") closeCompilerPopover(false);
     const cfgs = getOverflowBarConfigs();
     const wasTopbarOpen = cfgs.topbar.overflowMenu && cfgs.topbar.overflowMenu.classList.contains("open");
     const wasEditorOpen = cfgs.editor.overflowMenu && cfgs.editor.overflowMenu.classList.contains("open");
@@ -11349,6 +12301,21 @@ int main() {
     cfg.overflowWrap.hidden = ovfCount === 0;
     if (cfg.badge) cfg.badge.textContent = String(ovfCount);
     if (cfg.meta) cfg.meta.textContent = `${ovfCount} 項目`;
+    if (cfg.name === "topbar") {
+      const seenZones = new Set();
+      for (const slot of allSlots) {
+        slot.classList.remove("zone-push-left");
+      }
+      for (const id of inlineIds) {
+        const slot = el.topbarMain.querySelector(`.ovf-slot[data-ovf-id="${id}"]`);
+        if (!slot) continue;
+        const zone = slot.dataset.ovfZone || "";
+        if ((zone === "center" || zone === "right") && !seenZones.has(zone)) {
+          slot.classList.add("zone-push-left");
+          seenZones.add(zone);
+        }
+      }
+    }
     if (ovfCount === 0 && cfg.overflowMenu && cfg.overflowMenu.classList.contains("open")) {
       closeOverflowBarMenu(cfg, false);
     }
@@ -13305,6 +14272,7 @@ int main() {
     const htmlMode = isHtmlLang(lang);
     document.body.setAttribute("data-lang-mode", htmlMode ? "html" : "cpp");
     refreshEngineStatusPill();
+    if (typeof updateCompilerPillSummary === "function") updateCompilerPillSummary();
     if (el.copySubmitBtn) {
       const copyLabelNode = el.copySubmitBtn.querySelector(".btn-label") || el.copySubmitBtn;
       copyLabelNode.textContent = htmlMode ? "HTMLコピー" : "提出用コピー";
@@ -19517,17 +20485,17 @@ _LIBCPP_END_NAMESPACE_STD
   // UI Color Customizer & Tweakpane-Inspired 4-Axis Color Picker
   const UI_THEME_DEFAULTS = {
     dark: {
-      "--bg-canvas": "#000000",
-      "--bg-surface": "#040907",
-      "--bg-elev": "#0a1610",
-      "--bg-tabbar": "#030806",
-      "--bg-card": "#060f0b",
-      "--border": "#133627",
-      "--text": "#ecfff6",
-      "--text-dim": "#70f0ba",
-      "--cyan": "#03fca9",
-      "--accent-soft": "rgba(3, 252, 169, 0.16)",
-      "--accent-border": "#03fca9",
+      "--bg-canvas": "#0b0e11",
+      "--bg-surface": "#0b0e11",
+      "--bg-elev": "#171c24",
+      "--bg-tabbar": "#0b0e11",
+      "--bg-card": "#11151b",
+      "--border": "#222831",
+      "--text": "#e6edf3",
+      "--text-dim": "#8b949e",
+      "--cyan": "#10b981",
+      "--accent-soft": "rgba(16, 185, 129, 0.14)",
+      "--accent-border": "#10b981",
       "--brand-bg": "#047857",
       "--btn-run-bg": "#047857",
       "--blue": "#06b6d4",
@@ -19535,10 +20503,10 @@ _LIBCPP_END_NAMESPACE_STD
       "--amber": "#f59e0b",
       "--purple": "#a855f7",
       "--red": "#ef4444",
-      "--neon-start": "#03fca9",
+      "--neon-start": "#10b981",
       "--neon-mid": "#06b6d4",
-      "--neon-end": "#10b981",
-      "--neon-glow": "rgba(3, 252, 169, 0.22)"
+      "--neon-end": "#34d399",
+      "--neon-glow": "rgba(16, 185, 129, 0.22)"
     },
     light: {
       "--bg-canvas": "#f8fafc",
@@ -19688,12 +20656,12 @@ _LIBCPP_END_NAMESPACE_STD
 
   const UI_EDITOR_FALLBACK_DEFAULTS = {
     dark: {
-      "--bg-editor": "#1f1f1f",
-      "--bg-gutter": "#1f1f1f",
-      "--gutter-border": "#2b2b2b",
-      "--text-editor": "#d4d4d4",
-      "--text-gutter": "#6e7681",
-      "--editor-sel": "rgba(38, 120, 210, 0.36)"
+      "--bg-editor": "#0e1217",
+      "--bg-gutter": "#0e1217",
+      "--gutter-border": "#1e242d",
+      "--text-editor": "#e6edf3",
+      "--text-gutter": "#5c6570",
+      "--editor-sel": "rgba(38, 120, 210, 0.34)"
     },
     light: {
       "--bg-editor": "#ffffff",
@@ -19747,7 +20715,7 @@ _LIBCPP_END_NAMESPACE_STD
   const UI_COLOR_TOKEN_MAP = new Map(UI_COLOR_TOKENS.map(t => [t.varName, t]));
 
   const UI_COLOR_PRESETS = [
-    { id: "default-dark", name: "初期ダーク", chip: "#03fca9", pageTheme: "dark", colors: {} },
+    { id: "default-dark", name: "初期ダーク", chip: "#10b981", pageTheme: "dark", colors: {} },
     { id: "default-light", name: "初期ライト", chip: "#0284c7", pageTheme: "light", colors: {} },
     {
       id: "default-neon",
@@ -21471,7 +22439,11 @@ _LIBCPP_END_NAMESPACE_STD
     if (pt !== "light") lastDarkPageTheme = pt;
     document.body.setAttribute("data-page-theme", pt);
     el.pageThemeSelect.value = pt;
-    if (el.topbarThemeSelect) el.topbarThemeSelect.value = pt;
+    if (el.neonThemePillBtn) {
+      const isNeon = pt === "neon";
+      el.neonThemePillBtn.classList.toggle("active", isNeon);
+      el.neonThemePillBtn.setAttribute("aria-pressed", isNeon ? "true" : "false");
+    }
     const activeBase = pt === "light" ? "light" : "dark";
     document.querySelectorAll("[data-page-theme-card]").forEach(btn => {
       const act = btn.dataset.pageThemeCard === activeBase;
@@ -21526,8 +22498,14 @@ _LIBCPP_END_NAMESPACE_STD
   }
 
   el.pageThemeSelect.addEventListener("change", () => applyPageTheme(el.pageThemeSelect.value, true));
-  if (el.topbarThemeSelect) {
-    el.topbarThemeSelect.addEventListener("change", () => applyPageTheme(el.topbarThemeSelect.value, true));
+  if (el.neonThemePillBtn) {
+    el.neonThemePillBtn.addEventListener("click", () => {
+      const isNeon = getCurrentPageTheme() === "neon";
+      applyPageTheme(isNeon ? "dark" : "neon", true);
+      if (typeof showToast === "function") {
+        showToast(isNeon ? "ダークテーマに戻しました" : "ネオンテーマを適用しました", "info", 1600);
+      }
+    });
   }
   document.querySelectorAll("[data-page-theme-card]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -21701,6 +22679,7 @@ _LIBCPP_END_NAMESPACE_STD
       el.dlocalToggleBtn.setAttribute("aria-pressed", dlocalEnabled ? "true" : "false");
     }
     updateOverflowActiveIndicators();
+    if (typeof updateCompilerPillSummary === "function") updateCompilerPillSummary();
     try { localStorage.setItem(DLOCAL_STORAGE_KEY, dlocalEnabled ? "1" : "0"); } catch {}
     if (!skipTabSave) { persistActiveTabExecSettings(); scheduleExecutionPrewarm(100, false); }
   }
@@ -21712,6 +22691,7 @@ _LIBCPP_END_NAMESPACE_STD
       el.sanitizeToggleBtn.setAttribute("aria-pressed", sanitizeEnabled ? "true" : "false");
     }
     updateOverflowActiveIndicators();
+    if (typeof updateCompilerPillSummary === "function") updateCompilerPillSummary();
     try { localStorage.setItem(SANITIZE_STORAGE_KEY, sanitizeEnabled ? "1" : "0"); } catch {}
     if (!skipTabSave) { persistActiveTabExecSettings(); scheduleExecutionPrewarm(100, false); }
   }
@@ -21746,6 +22726,7 @@ _LIBCPP_END_NAMESPACE_STD
       try { localStorage.setItem(WORK_MODE_STORAGE_KEY, currentWorkMode); } catch {}
     }
     if (typeof updateEditorStatusBar === "function") updateEditorStatusBar();
+    if (typeof updateCompilerPillSummary === "function") updateCompilerPillSummary();
     if (typeof scheduleToolbarOverflowSync === "function") scheduleToolbarOverflowSync(true);
     if (applyPreset && typeof scheduleExecutionPrewarm === "function") scheduleExecutionPrewarm(100, false);
     if (announce && typeof showToast === "function") {
@@ -21767,6 +22748,111 @@ _LIBCPP_END_NAMESPACE_STD
       applyWorkMode(currentWorkMode === "cp" ? "dev" : "cp", { applyPreset: true, persist: true, announce: true });
     });
   }
+
+
+  // --- Session 55: Unified Compiler Pill & Floating Popover ---
+  function closeCompilerPopover(restoreFocus = false) {
+    if (!el.compilerPopover || !el.compilerPillBtn) return;
+    if (!el.compilerPopover.classList.contains("open")) return;
+    el.compilerPopover.classList.remove("open");
+    el.compilerPopover.setAttribute("aria-hidden", "true");
+    el.compilerPillBtn.setAttribute("aria-expanded", "false");
+    if (restoreFocus) el.compilerPillBtn.focus();
+  }
+  function positionCompilerPopover() {
+    if (!el.compilerPopover || !el.compilerPillBtn || !el.topbar) return;
+    const tbRect = el.topbar.getBoundingClientRect();
+    const btnRect = el.compilerPillBtn.getBoundingClientRect();
+    const z = pageZoom || 1;
+    const popW = el.compilerPopover.offsetWidth || 420;
+    const tbW = el.topbar.clientWidth || (tbRect.width / z);
+    const btnCenter = ((btnRect.left + btnRect.width / 2) - tbRect.left) / z;
+    const left = Math.max(12, Math.min(tbW - popW - 12, btnCenter - popW / 2));
+    el.compilerPopover.style.left = `${Math.round(left)}px`;
+  }
+  function toggleCompilerPopover() {
+    if (!el.compilerPopover || !el.compilerPillBtn) return;
+    const willOpen = !el.compilerPopover.classList.contains("open");
+    if (willOpen) {
+      closeAllOverflowMenus(false);
+    }
+    if (typeof closeTplMenu === "function") closeTplMenu();
+    if (willOpen) {
+      el.compilerPopover.classList.add("open");
+      el.compilerPopover.setAttribute("aria-hidden", "false");
+      el.compilerPillBtn.setAttribute("aria-expanded", "true");
+      positionCompilerPopover();
+    } else {
+      closeCompilerPopover(false);
+    }
+  }
+  function updateCompilerPillSummary() {
+    if (!el.compilerPillText) return;
+    const langVal = el.langSelect ? el.langSelect.value : "gnu++20";
+    const isHtml = langVal === "html";
+    const langMap = {
+      "gnu++20": "C++20",
+      "gnu++23": "C++23",
+      "cpp20": "C++20",
+      "cpp17": "C++17",
+      "c17": "C17",
+      "html": "HTML"
+    };
+    const langShort = langMap[langVal] || langVal;
+    const engVal = el.engineSelect ? el.engineSelect.value : "auto";
+    const engShort = engVal === "wasm" ? "Clang" : "GCC";
+    const optVal = el.optSelect ? el.optSelect.value : "-O2";
+    const modeShort = (typeof getWorkModeConfig === "function")
+      ? getWorkModeConfig(currentWorkMode).shortLabel
+      : (currentWorkMode === "dev" ? "通常開発" : "競プロ");
+    if (isHtml) {
+      el.compilerPillText.textContent = "HTML · プレビュー";
+      if (el.compilerPillFlags) el.compilerPillFlags.innerHTML = "";
+    } else {
+      el.compilerPillText.textContent = `${langShort} (${engShort}) · ${optVal} · ${modeShort}`;
+      if (el.compilerPillFlags) {
+        const chips = [];
+        if (typeof dlocalEnabled !== "undefined" && dlocalEnabled) chips.push('<span class="compiler-flag-chip">LOCAL</span>');
+        if (typeof sanitizeEnabled !== "undefined" && sanitizeEnabled) chips.push('<span class="compiler-flag-chip">ASan</span>');
+        el.compilerPillFlags.innerHTML = chips.join("");
+      }
+    }
+    if (el.runCustomBtn) {
+      const lbl = el.runCustomBtn.querySelector(".run-btn-label");
+      if (lbl) lbl.textContent = isHtml ? "プレビュー" : "実行";
+      el.runCustomBtn.title = isHtml ? "HTML プレビューを更新 (Ctrl+Enter)" : "選択中ケースを実行 (Ctrl+Enter)";
+    }
+    if (el.runAllCasesBtn) {
+      const lbl = el.runAllCasesBtn.querySelector(".run-all-label");
+      if (lbl) lbl.textContent = isHtml ? "HTMLテスト" : "全ケース実行";
+      el.runAllCasesBtn.title = isHtml ? "HTML テストを実行 (Ctrl+Shift+Enter)" : "全テストケースを一括実行 (Ctrl+Shift+Enter)";
+    }
+    if (typeof scheduleToolbarOverflowSync === "function") {
+      scheduleToolbarOverflowSync(true);
+    }
+  }
+  if (el.compilerPillBtn) {
+    el.compilerPillBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleCompilerPopover();
+    });
+  }
+  document.addEventListener("mousedown", (e) => {
+    if (el.compilerPopover && el.compilerPopover.classList.contains("open")) {
+      if (!el.compilerPopover.contains(e.target) && !(el.compilerPillBtn && el.compilerPillBtn.contains(e.target))) {
+        closeCompilerPopover(false);
+      }
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (el.compilerPopover && el.compilerPopover.classList.contains("open")) {
+      positionCompilerPopover();
+    }
+  });
+  [el.langSelect, el.engineSelect, el.optSelect, el.workModeSelect].forEach(sel => {
+    if (sel) sel.addEventListener("change", updateCompilerPillSummary);
+  });
+  updateCompilerPillSummary();
 
   if (el.dlocalToggleBtn) {
     el.dlocalToggleBtn.addEventListener("click", () => applyDlocal(!dlocalEnabled));
@@ -22234,7 +23320,6 @@ _LIBCPP_END_NAMESPACE_STD
       sel.value = String(clamped);
     };
     syncZoomSelect(el.pageZoomSelect);
-    syncZoomSelect(el.topbarZoomSelect);
     if (suggestState) hideSuggest();
     if (el.uiColorPanel && el.uiColorPanel.classList.contains("open")) {
       clampUiColorPanelPosition();
@@ -22291,7 +23376,8 @@ _LIBCPP_END_NAMESPACE_STD
       el.openSettingsBtn.classList.add("active");
       el.openSettingsBtn.setAttribute("aria-expanded", "true");
     }
-    if (el.pageThemeSelect) el.pageThemeSelect.focus();
+    const activeCatBtn = document.querySelector("#settingsNav .settings-nav-btn.active");
+    if (activeCatBtn) activeCatBtn.focus();
   }
 
   function closeSettingsModal(restoreFocus = true) {
@@ -22341,6 +23427,21 @@ _LIBCPP_END_NAMESPACE_STD
   if (el.doneSettingsModalBtn) {
     el.doneSettingsModalBtn.addEventListener("click", () => closeSettingsModal(true));
   }
+  function switchSettingsCategory(cat) {
+    const valid = ["appearance", "layout", "editor", "shortcuts"];
+    const target = valid.includes(cat) ? cat : "appearance";
+    document.querySelectorAll("#settingsNav .settings-nav-btn").forEach(btn => {
+      const act = btn.dataset.settingsCat === target;
+      btn.classList.toggle("active", act);
+      btn.setAttribute("aria-selected", act ? "true" : "false");
+    });
+    document.querySelectorAll("#settingsModal .settings-panel").forEach(panel => {
+      panel.classList.toggle("active", panel.dataset.settingsPanel === target);
+    });
+  }
+  document.querySelectorAll("#settingsNav .settings-nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchSettingsCategory(btn.dataset.settingsCat));
+  });
   if (el.settingsModal) {
     el.settingsModal.addEventListener("mousedown", (e) => {
       if (e.target === el.settingsModal) closeSettingsModal(true);
@@ -22349,15 +23450,7 @@ _LIBCPP_END_NAMESPACE_STD
   if (el.pageZoomSelect) {
     el.pageZoomSelect.addEventListener("change", () => applyPageZoom(el.pageZoomSelect.value));
   }
-  if (el.topbarZoomSelect) {
-    el.topbarZoomSelect.addEventListener("change", () => applyPageZoom(el.topbarZoomSelect.value));
-  }
-  if (el.topbarZoomOutBtn) {
-    el.topbarZoomOutBtn.addEventListener("click", () => applyPageZoom(Math.round(pageZoom * 100) - 5));
-  }
-  if (el.topbarZoomInBtn) {
-    el.topbarZoomInBtn.addEventListener("click", () => applyPageZoom(Math.round(pageZoom * 100) + 5));
-  }
+
   if (el.zoomOutBtn) {
     el.zoomOutBtn.addEventListener("click", () => applyPageZoom(Math.round(pageZoom * 100) - 5));
   }
@@ -22463,6 +23556,11 @@ _LIBCPP_END_NAMESPACE_STD
       return;
     }
     if (e.key === "Escape") {
+      if (el.compilerPopover && el.compilerPopover.classList.contains("open")) {
+        e.preventDefault();
+        closeCompilerPopover(true);
+        return;
+      }
       if (
         (el.topbarOverflowMenu && el.topbarOverflowMenu.classList.contains("open")) ||
         (el.editorOverflowMenu && el.editorOverflowMenu.classList.contains("open"))
@@ -23952,13 +25050,11 @@ _LIBCPP_END_NAMESPACE_STD
     iris: "アイリス"
   };
   const uiStyleSelect = document.getElementById("uiStyleSelect");
-  const topbarUiStyleSelect = document.getElementById("topbarUiStyleSelect");
   function applyUiStyle(style, silent = false, applyDefaultTheme = !silent) {
     const valid = ["default", "astral", "monolith", "industrial", "iris"];
     const next = valid.includes(style) ? style : "default";
     document.body.setAttribute("data-ui-style", next);
     if (uiStyleSelect) uiStyleSelect.value = next;
-    if (topbarUiStyleSelect) topbarUiStyleSelect.value = next;
     document.querySelectorAll("[data-ui-style-card]").forEach(btn => {
       const act = btn.dataset.uiStyleCard === next;
       btn.classList.toggle("active", act);
@@ -23980,9 +25076,7 @@ _LIBCPP_END_NAMESPACE_STD
   if (uiStyleSelect) {
     uiStyleSelect.addEventListener("change", () => applyUiStyle(uiStyleSelect.value));
   }
-  if (topbarUiStyleSelect) {
-    topbarUiStyleSelect.addEventListener("change", () => applyUiStyle(topbarUiStyleSelect.value));
-  }
+
   document.querySelectorAll("[data-ui-style-card]").forEach(btn => {
     btn.addEventListener("click", () => applyUiStyle(btn.dataset.uiStyleCard));
   });
@@ -25386,7 +26480,6 @@ _LIBCPP_END_NAMESPACE_STD
   updateBreadcrumb();
   updateEditorHeatmap();
 
-  document.getElementById("bcFormatBtn")?.addEventListener("click", applyFormatActiveCode);
   document.getElementById("bcPreCheckBtn")?.addEventListener("click", openPreSubmitModal);
   document.getElementById("bcHeatmapBtn")?.addEventListener("click", () => {
     document.body.classList.toggle("heatmap-off");
