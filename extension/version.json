@@ -1,6 +1,6 @@
 {
   "version": "1.1.1",
-  "appBuild": "9f9b671",
+  "appBuild": "6aad08d",
   "releasedAt": "2027-01-02T08:31:50Z",
   "downloadUrl": "https://monado-bastaa.github.io/kcompiler/extension/kcompiler-extension.zip",
   "notes": "ドック初回起動時の postMessage オリジン不一致エラーを修正しました。"
