@@ -6803,31 +6803,48 @@ body[data-page-theme="light"] .ansi-bg-47 { background: rgba(100, 116, 139, 0.16
 .editor-wrap.dragging-code #codeEditor {
   cursor: grabbing !important;
 }
+@keyframes editorDropCaretBlink {
+  0%, 52% { opacity: 1; }
+  62%, 100% { opacity: 0.45; }
+}
 .editor-drop-caret {
   position: absolute;
-  z-index: 25;
+  z-index: 28;
   width: 2px;
   height: 22.4px;
-  background: var(--cyan);
-  box-shadow: 0 0 8px var(--cyan);
+  background: var(--text-editor, var(--cyan));
+  box-shadow: 0 0 0 0.5px var(--bg-editor), 0 0 7px color-mix(in srgb, var(--cyan) 78%, transparent);
   border-radius: 1px;
   pointer-events: none;
   display: none;
+  transform: translateX(-1px);
+  will-change: left, top, opacity;
 }
 .editor-drop-caret.show {
   display: block;
+  animation: editorDropCaretBlink 0.9s ease-in-out infinite;
 }
-.editor-drop-caret::before {
+.editor-drop-caret::before,
+.editor-drop-caret::after {
   content: "";
   position: absolute;
-  top: -3px;
   left: -3px;
   width: 8px;
-  height: 8px;
+  height: 2px;
   background: var(--cyan);
   border-radius: 1px;
-  transform: rotate(45deg);
-  box-shadow: 0 0 6px var(--cyan);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--cyan) 75%, transparent);
+}
+.editor-drop-caret::before {
+  top: -1px;
+}
+.editor-drop-caret::after {
+  bottom: -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-drop-caret.show {
+    animation: none;
+  }
 }
 .editor-drag-ghost {
   position: fixed;
@@ -25794,16 +25811,38 @@ _LIBCPP_END_NAMESPACE_STD
     const dragGhostEl = document.getElementById("editorDragGhost");
     if (!el.codeEditor || !el.caretMirror || !el.editorWrap || !dropCaretEl || !dragGhostEl) return;
 
+    let wrapMirrorEl = null;
+    let wrapLineProbeEl = null;
+    let wrapRowsCache = null;
+    let fullMirrorCache = null;
+
     const getEditorMetrics = () => {
       const cs = window.getComputedStyle(el.codeEditor);
+      const rect = el.codeEditor.getBoundingClientRect();
+      const ow = el.codeEditor.offsetWidth;
+      const z = (ow > 0 && rect.width > 0) ? (rect.width / ow) : (pageZoom || 1);
       return {
-        z: pageZoom || 1,
+        z,
+        rect,
+        clientWidth: el.codeEditor.clientWidth,
+        clientHeight: el.codeEditor.clientHeight,
         padLeft: parseFloat(cs.paddingLeft) || 16,
+        padRight: parseFloat(cs.paddingRight) || 16,
         padTop: parseFloat(cs.paddingTop) || 14,
+        padBottom: parseFloat(cs.paddingBottom) || 14,
         lineH: parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.6) || 22.4,
         scrollLeft: wordWrapEnabled ? 0 : el.codeEditor.scrollLeft,
-        scrollTop: el.codeEditor.scrollTop
+        scrollTop: el.codeEditor.scrollTop,
+        cs
       };
+    };
+
+    const syncCaretMirrorFont = (m) => {
+      el.caretMirror.style.fontFamily = m.cs.fontFamily;
+      el.caretMirror.style.fontSize = m.cs.fontSize;
+      el.caretMirror.style.lineHeight = m.cs.lineHeight;
+      el.caretMirror.style.letterSpacing = m.cs.letterSpacing;
+      el.caretMirror.style.tabSize = m.cs.tabSize;
     };
 
     const measurePrefixWidth = (text) => {
@@ -25811,15 +25850,167 @@ _LIBCPP_END_NAMESPACE_STD
       return el.caretMirror.offsetWidth;
     };
 
+    const ensureMirrorEls = () => {
+      const host = el.codeEditor.parentElement;
+      if (!host) return null;
+      if (!wrapMirrorEl) {
+        wrapMirrorEl = document.createElement("div");
+        wrapMirrorEl.setAttribute("aria-hidden", "true");
+        wrapMirrorEl.style.cssText =
+          "position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;z-index:-1;" +
+          "box-sizing:border-box;margin:0;border:none;overflow:hidden;";
+        host.appendChild(wrapMirrorEl);
+      }
+      if (!wrapLineProbeEl) {
+        wrapLineProbeEl = document.createElement("div");
+        wrapLineProbeEl.setAttribute("aria-hidden", "true");
+        wrapLineProbeEl.style.cssText =
+          "position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;z-index:-1;" +
+          "box-sizing:border-box;margin:0;border:none;overflow:hidden;";
+        host.appendChild(wrapLineProbeEl);
+      }
+      return { wrapMirrorEl, wrapLineProbeEl };
+    };
+
+    const syncBoxMirrorStyle = (node, m, includeVertPad) => {
+      node.style.width = `${Math.max(1, m.clientWidth)}px`;
+      node.style.paddingLeft = m.cs.paddingLeft;
+      node.style.paddingRight = m.cs.paddingRight;
+      node.style.paddingTop = includeVertPad ? m.cs.paddingTop : "0px";
+      node.style.paddingBottom = includeVertPad ? m.cs.paddingBottom : "0px";
+      node.style.fontFamily = m.cs.fontFamily;
+      node.style.fontSize = m.cs.fontSize;
+      node.style.lineHeight = m.cs.lineHeight;
+      node.style.letterSpacing = m.cs.letterSpacing;
+      node.style.tabSize = m.cs.tabSize;
+      node.style.whiteSpace = wordWrapEnabled ? "pre-wrap" : "pre";
+      node.style.overflowWrap = wordWrapEnabled ? "break-word" : "normal";
+      node.style.wordBreak = wordWrapEnabled ? "break-word" : "normal";
+    };
+
+    const getWrapLineLayout = (code, m) => {
+      const key = `${m.clientWidth}|${m.cs.fontFamily}|${m.cs.fontSize}|${m.cs.lineHeight}|${code.length}|${code}`;
+      if (wrapRowsCache && wrapRowsCache.key === key) return wrapRowsCache;
+      const els = ensureMirrorEls();
+      const lines = code.split("\n");
+      const lineStarts = new Array(lines.length);
+      const rowStarts = new Array(lines.length);
+      const rowCounts = new Array(lines.length);
+      let off = 0;
+      let curRow = 0;
+      if (els) syncBoxMirrorStyle(els.wrapLineProbeEl, m, false);
+      for (let i = 0; i < lines.length; i++) {
+        lineStarts[i] = off;
+        rowStarts[i] = curRow;
+        const txt = lines[i];
+        let rows = 1;
+        if (els && txt.length > 0 && m.clientWidth > 0) {
+          els.wrapLineProbeEl.textContent = txt;
+          const h = els.wrapLineProbeEl.getBoundingClientRect().height / m.z;
+          rows = Math.max(1, Math.round(h / m.lineH));
+        }
+        rowCounts[i] = rows;
+        curRow += rows;
+        off += txt.length + 1;
+      }
+      wrapRowsCache = { key, lines, lineStarts, rowStarts, rowCounts, totalRows: curRow };
+      return wrapRowsCache;
+    };
+
+    const measureCharInWrappedLine = (probeEl, tn, lineText, col, m) => {
+      const mr = probeEl.getBoundingClientRect();
+      const r = document.createRange();
+      const len = lineText.length;
+      const safeCol = Math.max(0, Math.min(len, col));
+      if (safeCol === len && len > 0) {
+        r.setStart(tn, len - 1);
+        r.setEnd(tn, len);
+        const rects = r.getClientRects();
+        const cr = rects[rects.length - 1] || r.getBoundingClientRect();
+        const x = (cr.right - mr.left) / m.z;
+        const subRow = Math.max(0, Math.floor(((cr.top - mr.top) / m.z + 2) / m.lineH));
+        return { x, subRow };
+      }
+      r.setStart(tn, safeCol);
+      r.setEnd(tn, Math.min(safeCol + 1, tn.length));
+      const rects = r.getClientRects();
+      const cr = rects[0] || r.getBoundingClientRect();
+      const x = (cr.left - mr.left) / m.z;
+      const subRow = Math.max(0, Math.floor(((cr.top - mr.top) / m.z + 2) / m.lineH));
+      return { x, subRow };
+    };
+
     const getEditorOffsetFromPoint = (clientX, clientY) => {
-      const rect = el.codeEditor.getBoundingClientRect();
       const m = getEditorMetrics();
-      const localX = (clientX - rect.left) / m.z;
-      const localY = (clientY - rect.top) / m.z;
+      syncCaretMirrorFont(m);
+      const localX = (clientX - m.rect.left) / m.z;
+      const localY = (clientY - m.rect.top) / m.z;
       const contentX = Math.max(0, localX - m.padLeft + m.scrollLeft);
       const contentY = Math.max(0, localY - m.padTop + m.scrollTop);
-
       const code = el.codeEditor.value || "";
+
+      if (wordWrapEnabled && m.clientWidth > 0) {
+        const els = ensureMirrorEls();
+        const layout = getWrapLineLayout(code, m);
+        const targetVisualRow = Math.max(0, Math.min(Math.max(0, layout.totalRows - 1), Math.floor(contentY / m.lineH)));
+
+        // Binary search logical line containing targetVisualRow
+        let loL = 0;
+        let hiL = layout.lines.length - 1;
+        while (loL < hiL) {
+          const mid = (loL + hiL + 1) >> 1;
+          if (layout.rowStarts[mid] <= targetVisualRow) loL = mid;
+          else hiL = mid - 1;
+        }
+        const lineIdx = loL;
+        const lineStart = layout.lineStarts[lineIdx];
+        const lineText = layout.lines[lineIdx];
+        const targetSubRow = Math.max(0, Math.min(layout.rowCounts[lineIdx] - 1, targetVisualRow - layout.rowStarts[lineIdx]));
+        const targetX = Math.max(0, localX);
+
+        let col = 0;
+        if (els && lineText.length > 0) {
+          syncBoxMirrorStyle(els.wrapLineProbeEl, m, false);
+          els.wrapLineProbeEl.textContent = lineText + " ";
+          const tn = els.wrapLineProbeEl.firstChild;
+          if (tn) {
+            let lo = 0;
+            let hi = lineText.length;
+            while (lo < hi) {
+              const mid = (lo + hi + 1) >> 1;
+              const pos = measureCharInWrappedLine(els.wrapLineProbeEl, tn, lineText, mid, m);
+              if (pos.subRow < targetSubRow || (pos.subRow === targetSubRow && pos.x <= targetX)) {
+                lo = mid;
+              } else {
+                hi = mid - 1;
+              }
+            }
+            col = lo;
+            if (col < lineText.length) {
+              const pL = measureCharInWrappedLine(els.wrapLineProbeEl, tn, lineText, col, m);
+              const pR = measureCharInWrappedLine(els.wrapLineProbeEl, tn, lineText, col + 1, m);
+              if (pL.subRow === targetSubRow && pR.subRow === targetSubRow && (targetX - pL.x > pR.x - targetX)) {
+                col++;
+              } else if (pL.subRow < targetSubRow && pR.subRow === targetSubRow) {
+                col++;
+              }
+            }
+          }
+        }
+        return {
+          offset: lineStart + col,
+          lineIdx,
+          col,
+          localX,
+          localY,
+          contentX,
+          contentY,
+          lineText,
+          lineStart,
+          metrics: m
+        };
+      }
+
       const lines = code.split("\n");
       const rawLineIdx = Math.floor(contentY / m.lineH);
       const lineIdx = Math.max(0, Math.min(lines.length - 1, rawLineIdx));
@@ -25859,11 +26050,34 @@ _LIBCPP_END_NAMESPACE_STD
     const getPointFromEditorOffset = (offset) => {
       const code = el.codeEditor.value || "";
       const clamped = Math.max(0, Math.min(code.length, Number(offset) || 0));
+      const m = getEditorMetrics();
+      syncCaretMirrorFont(m);
       const before = code.slice(0, clamped);
       const lineIdx = before.split("\n").length - 1;
       const lineStart = before.lastIndexOf("\n") + 1;
+      const col = clamped - lineStart;
+
+      if (wordWrapEnabled && m.clientWidth > 0) {
+        const els = ensureMirrorEls();
+        const layout = getWrapLineLayout(code, m);
+        const lineText = layout.lines[lineIdx] || "";
+        let x = m.padLeft;
+        let subRow = 0;
+        if (els && lineText.length > 0) {
+          syncBoxMirrorStyle(els.wrapLineProbeEl, m, false);
+          els.wrapLineProbeEl.textContent = lineText + " ";
+          const tn = els.wrapLineProbeEl.firstChild;
+          if (tn) {
+            const pos = measureCharInWrappedLine(els.wrapLineProbeEl, tn, lineText, col, m);
+            x = pos.x;
+            subRow = pos.subRow;
+          }
+        }
+        const y = m.padTop + (layout.rowStarts[lineIdx] + subRow) * m.lineH - m.scrollTop;
+        return { x, y, lineH: m.lineH };
+      }
+
       const prefix = code.slice(lineStart, clamped);
-      const m = getEditorMetrics();
       const x = m.padLeft + measurePrefixWidth(prefix) - m.scrollLeft;
       const y = m.padTop + lineIdx * m.lineH - m.scrollTop;
       return { x, y, lineH: m.lineH };
@@ -25871,17 +26085,48 @@ _LIBCPP_END_NAMESPACE_STD
 
     const isPointInsideSelection = (clientX, clientY, selStart, selEnd) => {
       if (selStart >= selEnd) return false;
-      const rect = el.codeEditor.getBoundingClientRect();
       const m = getEditorMetrics();
-      const localX = (clientX - rect.left) / m.z;
-      const localY = (clientY - rect.top) / m.z;
-      if (localX < 0 || localY < 0 || localX > rect.width / m.z || localY > rect.height / m.z) return false;
+      syncCaretMirrorFont(m);
+      const localX = (clientX - m.rect.left) / m.z;
+      const localY = (clientY - m.rect.top) / m.z;
+      if (localX < 0 || localY < 0 || localX > m.clientWidth || localY > m.clientHeight) return false;
+
+      const code = el.codeEditor.value || "";
+      if (wordWrapEnabled && m.clientWidth > 0) {
+        const els = ensureMirrorEls();
+        if (els) {
+          const cacheKey = `${m.clientWidth}|${m.cs.fontFamily}|${m.cs.fontSize}|${m.cs.lineHeight}|${code.length}|${code}`;
+          if (!fullMirrorCache || fullMirrorCache.key !== cacheKey) {
+            syncBoxMirrorStyle(els.wrapMirrorEl, m, true);
+            els.wrapMirrorEl.textContent = code + " ";
+            fullMirrorCache = { key: cacheKey };
+          }
+          const tn = els.wrapMirrorEl.firstChild;
+          if (tn) {
+            const r = document.createRange();
+            const s = Math.max(0, Math.min(code.length, selStart));
+            const e = Math.max(s, Math.min(code.length, selEnd));
+            r.setStart(tn, s);
+            r.setEnd(tn, e);
+            const rects = r.getClientRects();
+            const testX = clientX + m.scrollLeft * m.z;
+            const testY = clientY + m.scrollTop * m.z;
+            for (let i = 0; i < rects.length; i++) {
+              const rc = rects[i];
+              const rightPad = Math.max(rc.right + 8 * m.z, rc.left + 24 * m.z);
+              if (testX >= rc.left - 6 * m.z && testX <= rightPad && testY >= rc.top - 3 * m.z && testY <= rc.bottom + 3 * m.z) {
+                return true;
+              }
+            }
+            return false;
+          }
+        }
+      }
 
       const contentX = localX - m.padLeft + m.scrollLeft;
       const contentY = localY - m.padTop + m.scrollTop;
       if (contentY < -4) return false;
 
-      const code = el.codeEditor.value || "";
       const lines = code.split("\n");
       const startBefore = code.slice(0, selStart);
       const startLine = startBefore.split("\n").length - 1;
@@ -25898,26 +26143,34 @@ _LIBCPP_END_NAMESPACE_STD
         const lineText = lines[startLine] || "";
         const x1 = measurePrefixWidth(lineText.slice(0, startCol));
         const x2 = measurePrefixWidth(lineText.slice(0, endCol));
-        return contentX >= x1 - 3 && contentX <= x2 + 3;
+        return contentX >= x1 - 5 && contentX <= x2 + 6;
       }
       if (lineIdx === startLine) {
         const lineText = lines[startLine] || "";
         const x1 = measurePrefixWidth(lineText.slice(0, startCol));
-        const x2 = Math.max(x1 + 12, measurePrefixWidth(lineText) + 12);
-        return contentX >= x1 - 3 && contentX <= x2;
+        const x2 = Math.max(x1 + 20, measurePrefixWidth(lineText) + 20);
+        return contentX >= x1 - 5 && contentX <= x2;
       }
       if (lineIdx === endLine) {
         const lineText = lines[endLine] || "";
         const x2 = measurePrefixWidth(lineText.slice(0, endCol));
-        return contentX >= -2 && contentX <= x2 + 3;
+        return contentX >= -4 && contentX <= x2 + 6;
       }
       const midText = lines[lineIdx] || "";
-      const xEnd = Math.max(24, measurePrefixWidth(midText) + 12);
-      return contentX >= -2 && contentX <= xEnd;
+      const xEnd = Math.max(48, measurePrefixWidth(midText) + 24);
+      return contentX >= -4 && contentX <= xEnd;
     };
 
-    let codeDrag = null; // { startX, startY, selStart, selEnd, selected, dropOffset, active, copyMode }
+    let codeDrag = null; // { startX, startY, lastX, lastY, selStart, selEnd, selected, dropOffset, active, copyMode, pointerId }
+    let nativeDrag = null; // { internal, selStart, selEnd, selected, dropOffset, lastX, lastY }
+    let lastPointerId = null;
     let autoScrollTimer = null;
+
+    const isFileDragEvent = (e) => {
+      if (!e || !e.dataTransfer) return false;
+      const types = Array.from(e.dataTransfer.types || []);
+      return types.includes("Files");
+    };
 
     const stopAutoScroll = () => {
       if (autoScrollTimer) {
@@ -25926,16 +26179,12 @@ _LIBCPP_END_NAMESPACE_STD
       }
     };
 
-    const renderDragVisuals = (clientX, clientY, copyMode) => {
-      if (!codeDrag || !codeDrag.active) return;
-      const hit = getEditorOffsetFromPoint(clientX, clientY);
-      codeDrag.dropOffset = hit.offset;
-      codeDrag.copyMode = copyMode;
-
-      const pt = getPointFromEditorOffset(hit.offset);
+    const showDropCaretAtOffset = (offset) => {
+      const pt = getPointFromEditorOffset(offset);
       const surf = dropCaretEl.parentElement;
       const maxH = surf ? surf.clientHeight : 600;
-      if (pt.y + pt.lineH < 0 || pt.y > maxH) {
+      const maxW = surf ? surf.clientWidth : 800;
+      if (pt.y + pt.lineH < 0 || pt.y > maxH || pt.x < -2 || pt.x > maxW + 2) {
         dropCaretEl.classList.remove("show");
       } else {
         dropCaretEl.style.left = `${pt.x}px`;
@@ -25943,6 +26192,19 @@ _LIBCPP_END_NAMESPACE_STD
         dropCaretEl.style.height = `${pt.lineH}px`;
         dropCaretEl.classList.add("show");
       }
+    };
+
+    const hideDropCaret = () => {
+      dropCaretEl.classList.remove("show");
+    };
+
+    const renderDragVisuals = (clientX, clientY, copyMode) => {
+      if (!codeDrag || !codeDrag.active) return;
+      const hit = getEditorOffsetFromPoint(clientX, clientY);
+      codeDrag.dropOffset = hit.offset;
+      codeDrag.copyMode = copyMode;
+
+      showDropCaretAtOffset(hit.offset);
 
       const rawLines = codeDrag.selected.split("\n");
       const snippet = (rawLines.find(l => l.trim().length > 0) || rawLines[0] || "").trim().slice(0, 32) || "空白";
@@ -25958,8 +26220,7 @@ _LIBCPP_END_NAMESPACE_STD
       dragGhostEl.classList.add("show");
     };
 
-    const updateAutoScroll = (clientX, clientY) => {
-      if (!codeDrag || !codeDrag.active) { stopAutoScroll(); return; }
+    const updateAutoScroll = (clientX, clientY, onScrollTick) => {
       const rect = el.codeEditor.getBoundingClientRect();
       let dy = 0;
       let dx = 0;
@@ -25975,25 +26236,42 @@ _LIBCPP_END_NAMESPACE_STD
       }
       if (!autoScrollTimer) {
         autoScrollTimer = setInterval(() => {
-          if (!codeDrag || !codeDrag.active) { stopAutoScroll(); return; }
           el.codeEditor.scrollTop += dy;
           if (!wordWrapEnabled) el.codeEditor.scrollLeft += dx;
           syncEditorScroll();
-          renderDragVisuals(codeDrag.lastX, codeDrag.lastY, codeDrag.copyMode);
+          if (typeof onScrollTick === "function") onScrollTick();
         }, 28);
       }
     };
 
     const cleanupCodeDrag = () => {
       stopAutoScroll();
+      const pid = codeDrag ? codeDrag.pointerId : null;
       codeDrag = null;
-      dropCaretEl.classList.remove("show");
+      wrapRowsCache = null;
+      fullMirrorCache = null;
+      hideDropCaret();
       dragGhostEl.classList.remove("show");
       el.editorWrap.classList.remove("dragging-code");
       el.codeEditor.classList.remove("cursor-grab-sel");
+      if (pid !== null && typeof el.codeEditor.releasePointerCapture === "function") {
+        try {
+          if (el.codeEditor.hasPointerCapture(pid)) el.codeEditor.releasePointerCapture(pid);
+        } catch {}
+      }
       window.removeEventListener("mousemove", onWindowMouseMove);
       window.removeEventListener("mouseup", onWindowMouseUp);
       window.removeEventListener("keydown", onDragKeyDown, true);
+      window.removeEventListener("keyup", onDragKeyUp, true);
+      window.removeEventListener("blur", cleanupCodeDrag);
+    };
+
+    const cleanupNativeDrag = () => {
+      stopAutoScroll();
+      nativeDrag = null;
+      wrapRowsCache = null;
+      fullMirrorCache = null;
+      hideDropCaret();
     };
 
     const applyMovedCode = (newCode, newStart, newEnd) => {
@@ -26022,14 +26300,17 @@ _LIBCPP_END_NAMESPACE_STD
       codeDrag.lastX = e.clientX;
       codeDrag.lastY = e.clientY;
       const dist = Math.hypot(e.clientX - codeDrag.startX, e.clientY - codeDrag.startY);
-      if (!codeDrag.active && dist >= 4) {
+      if (!codeDrag.active && dist >= 3) {
         codeDrag.active = true;
         el.editorWrap.classList.add("dragging-code");
         hideSuggest();
       }
       if (codeDrag.active) {
         renderDragVisuals(e.clientX, e.clientY, !!(e.ctrlKey || e.altKey));
-        updateAutoScroll(e.clientX, e.clientY);
+        updateAutoScroll(e.clientX, e.clientY, () => {
+          if (!codeDrag || !codeDrag.active) { stopAutoScroll(); return; }
+          renderDragVisuals(codeDrag.lastX, codeDrag.lastY, codeDrag.copyMode);
+        });
       }
     };
 
@@ -26057,14 +26338,31 @@ _LIBCPP_END_NAMESPACE_STD
     };
 
     const onDragKeyDown = (e) => {
-      if (!codeDrag || e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      const { selStart, selEnd } = codeDrag;
-      cleanupCodeDrag();
-      el.codeEditor.focus();
-      el.codeEditor.setSelectionRange(selStart, selEnd);
+      if (!codeDrag) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        const { selStart, selEnd } = codeDrag;
+        cleanupCodeDrag();
+        el.codeEditor.focus();
+        el.codeEditor.setSelectionRange(selStart, selEnd);
+        return;
+      }
+      if (codeDrag.active && (e.key === "Control" || e.key === "Alt")) {
+        renderDragVisuals(codeDrag.lastX, codeDrag.lastY, !!(e.ctrlKey || e.altKey));
+      }
     };
+
+    const onDragKeyUp = (e) => {
+      if (!codeDrag || !codeDrag.active) return;
+      if (e.key === "Control" || e.key === "Alt") {
+        renderDragVisuals(codeDrag.lastX, codeDrag.lastY, !!(e.ctrlKey || e.altKey));
+      }
+    };
+
+    el.codeEditor.addEventListener("pointerdown", (e) => {
+      lastPointerId = e.pointerId;
+    });
 
     el.codeEditor.addEventListener("mousemove", (e) => {
       if (codeDrag) return;
@@ -26086,6 +26384,12 @@ _LIBCPP_END_NAMESPACE_STD
       if (!isPointInsideSelection(e.clientX, e.clientY, s, end)) return;
 
       e.preventDefault();
+      wrapRowsCache = null;
+      fullMirrorCache = null;
+      const capturedPid = lastPointerId;
+      if (capturedPid !== null && typeof el.codeEditor.setPointerCapture === "function") {
+        try { el.codeEditor.setPointerCapture(capturedPid); } catch {}
+      }
       codeDrag = {
         startX: e.clientX,
         startY: e.clientY,
@@ -26096,12 +26400,102 @@ _LIBCPP_END_NAMESPACE_STD
         selected: el.codeEditor.value.slice(s, end),
         dropOffset: s,
         active: false,
-        copyMode: !!(e.ctrlKey || e.altKey)
+        copyMode: !!(e.ctrlKey || e.altKey),
+        pointerId: capturedPid
       };
       window.addEventListener("mousemove", onWindowMouseMove);
       window.addEventListener("mouseup", onWindowMouseUp);
       window.addEventListener("keydown", onDragKeyDown, true);
+      window.addEventListener("keyup", onDragKeyUp, true);
+      window.addEventListener("blur", cleanupCodeDrag);
     });
+
+    // Native HTML5 Drag-and-Drop fallback: guarantees '|' insertion caret even if browser native text drag runs
+    // (e.g., dragging selected text natively or dragging code snippets from a problem page into the extension editor)
+    el.codeEditor.addEventListener("dragstart", () => {
+      if (codeDrag) return;
+      const s = el.codeEditor.selectionStart || 0;
+      const end = el.codeEditor.selectionEnd || 0;
+      if (s < end) {
+        wrapRowsCache = null;
+        fullMirrorCache = null;
+        nativeDrag = {
+          internal: true,
+          selStart: s,
+          selEnd: end,
+          selected: el.codeEditor.value.slice(s, end),
+          dropOffset: s,
+          lastX: 0,
+          lastY: 0
+        };
+      }
+    });
+
+    let lastDragOverPos = null;
+
+    el.codeEditor.addEventListener("dragover", (e) => {
+      if (isFileDragEvent(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) {
+        const isInternal = Boolean(nativeDrag && nativeDrag.internal);
+        e.dataTransfer.dropEffect = (!isInternal || e.ctrlKey || e.altKey) ? "copy" : "move";
+      }
+      const hit = getEditorOffsetFromPoint(e.clientX, e.clientY);
+      lastDragOverPos = { x: e.clientX, y: e.clientY };
+      if (nativeDrag) {
+        nativeDrag.dropOffset = hit.offset;
+        nativeDrag.lastX = e.clientX;
+        nativeDrag.lastY = e.clientY;
+      }
+      showDropCaretAtOffset(hit.offset);
+      updateAutoScroll(e.clientX, e.clientY, () => {
+        if (!dropCaretEl.classList.contains("show") || !lastDragOverPos) { stopAutoScroll(); return; }
+        const nextHit = getEditorOffsetFromPoint(lastDragOverPos.x, lastDragOverPos.y);
+        if (nativeDrag) nativeDrag.dropOffset = nextHit.offset;
+        showDropCaretAtOffset(nextHit.offset);
+      });
+    });
+
+    el.codeEditor.addEventListener("dragleave", (e) => {
+      if (isFileDragEvent(e)) return;
+      const r = el.codeEditor.getBoundingClientRect();
+      if (e.clientX <= r.left || e.clientX >= r.right || e.clientY <= r.top || e.clientY >= r.bottom) {
+        stopAutoScroll();
+        hideDropCaret();
+      }
+    });
+
+    el.codeEditor.addEventListener("drop", (e) => {
+      if (isFileDragEvent(e)) {
+        cleanupNativeDrag();
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const state = nativeDrag;
+      const copyMode = !!(e.ctrlKey || e.altKey);
+      const hit = getEditorOffsetFromPoint(e.clientX, e.clientY);
+      cleanupNativeDrag();
+
+      if (state && state.internal) {
+        const res = moveSelectedTextRange(el.codeEditor.value, state.selStart, state.selEnd, hit.offset, copyMode);
+        if (!res.changed) return;
+        applyMovedCode(res.code, res.newStart, res.newEnd);
+        showToast(copyMode ? "✓ 選択コードを複製しました" : "✓ 選択コードを移動しました", "success", 1800);
+        return;
+      }
+
+      const droppedText = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+      if (droppedText) {
+        const cur = el.codeEditor.value || "";
+        const pos = Math.max(0, Math.min(cur.length, hit.offset));
+        const next = cur.slice(0, pos) + droppedText + cur.slice(pos);
+        applyMovedCode(next, pos, pos + droppedText.length);
+      }
+    });
+
+    el.codeEditor.addEventListener("dragend", cleanupNativeDrag);
+    window.addEventListener("dragend", cleanupNativeDrag);
   })();
 
   // START EXT BRIDGE HELPERS
