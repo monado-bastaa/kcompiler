@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "KCompiler - Super fast",
   "short_name": "KCompiler",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "デベロッパーモード風にページの右側・左側へドッキング表示できる KCompiler 拡張機能。問題ページから入出力例だけを自動取得してテストケースへ登録します。",
   "icons": {
     "16": "icons/icon16.png",

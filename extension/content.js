@@ -20,7 +20,9 @@
 
   let settings = { ...DEFAULTS };
   let isOpen = false;
+  let dockFrameLoaded = false;
   let dockReady = false;
+  const pendingToDock = [];
   let lastAutoImportKey = "";
   let hostEl = null;
   let shadowRoot = null;
@@ -345,6 +347,10 @@
   function ensureHost() {
     if (hostEl && document.documentElement.contains(hostEl)) return;
 
+    dockFrameLoaded = false;
+    dockReady = false;
+    pendingToDock.length = 0;
+
     hostEl = document.createElement("div");
     hostEl.id = HOST_ID;
     shadowRoot = hostEl.attachShadow({ mode: "open" });
@@ -533,10 +539,29 @@
     });
   }
 
+  function flushPendingToDock() {
+    if (!dockFrameLoaded || !ui || !ui.iframe || !ui.iframe.contentWindow) return;
+    while (pendingToDock.length > 0) {
+      const queued = pendingToDock.shift();
+      postToDock(queued);
+    }
+  }
+
   function postToDock(msg) {
     if (!ui || !ui.iframe || !ui.iframe.contentWindow) return;
+    const dockOrigin = getDockOrigin();
+    if (!dockOrigin) return;
+    if (!dockFrameLoaded) {
+      if (msg && msg.type === "kcompiler:ext:ping") return;
+      if (msg && msg.type === "kcompiler:ext:importSamples") {
+        const idx = pendingToDock.findIndex((m) => m && m.type === "kcompiler:ext:importSamples");
+        if (idx >= 0) pendingToDock.splice(idx, 1);
+      }
+      pendingToDock.push(msg);
+      return;
+    }
     try {
-      ui.iframe.contentWindow.postMessage(msg, getDockOrigin() || "*");
+      ui.iframe.contentWindow.postMessage(msg, dockOrigin);
     } catch {}
   }
 
@@ -652,6 +677,17 @@
     if (dockOrigin && event.origin !== dockOrigin) return;
     const msg = event.data;
     if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
+
+    if (!dockFrameLoaded) {
+      dockFrameLoaded = true;
+      flushPendingToDock();
+    }
+    if (msg.type === "kcompiler:ext:dockLoaded") {
+      if (isOpen && !dockReady) {
+        postToDock({ type: "kcompiler:ext:ping" });
+      }
+      return;
+    }
 
     if (msg.type === "kcompiler:ext:ready") {
       dockReady = true;

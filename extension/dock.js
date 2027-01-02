@@ -17,8 +17,10 @@
   let currentBaseUrl = DEFAULT_APP_URL;
   let currentAppBuild = "";
   let appReady = false;
+  let frameLoaded = false;
   let loadTimer = null;
   let pingTimer = null;
+  let pingDelayTimer = null;
   const pendingToApp = [];
 
   function normalizeAppUrl(raw) {
@@ -50,6 +52,7 @@
   }
 
   function postToApp(msg) {
+    if (!frameLoaded && !appReady) return;
     try {
       if (frame && frame.contentWindow) {
         frame.contentWindow.postMessage(msg, appOrigin);
@@ -81,6 +84,7 @@
   function hideOverlay() {
     clearTimeout(loadTimer);
     clearInterval(pingTimer);
+    clearTimeout(pingDelayTimer);
     overlay.classList.add("hidden");
     overlay.classList.remove("error");
   }
@@ -92,10 +96,12 @@
     }
     appOrigin = new URL(currentBaseUrl).origin;
     if (openTabLink) openTabLink.href = currentBaseUrl;
+    frameLoaded = false;
     appReady = false;
     showLoading();
     clearTimeout(loadTimer);
     clearInterval(pingTimer);
+    clearTimeout(pingDelayTimer);
 
     const embedUrl = buildEmbedUrl(currentBaseUrl, currentAppBuild);
     frame.src = embedUrl;
@@ -108,17 +114,23 @@
   }
 
   frame.addEventListener("load", () => {
-    postToApp({ type: "kcompiler:ext:ping" });
-    let tries = 0;
+    frameLoaded = true;
+    if (appReady) return;
+    clearTimeout(pingDelayTimer);
     clearInterval(pingTimer);
-    pingTimer = setInterval(() => {
-      if (appReady || tries >= 12) {
-        clearInterval(pingTimer);
-        return;
-      }
-      tries++;
+    pingDelayTimer = setTimeout(() => {
+      if (appReady || !frameLoaded) return;
       postToApp({ type: "kcompiler:ext:ping" });
-    }, 450);
+      let tries = 0;
+      pingTimer = setInterval(() => {
+        if (appReady || !frameLoaded || tries >= 12) {
+          clearInterval(pingTimer);
+          return;
+        }
+        tries++;
+        postToApp({ type: "kcompiler:ext:ping" });
+      }, 450);
+    }, 250);
   });
 
   if (retryBtn) {
@@ -132,6 +144,7 @@
     // Messages from embedded KCompiler app -> relay up to content.js
     if (frame.contentWindow && event.source === frame.contentWindow && event.origin === appOrigin) {
       if (msg.type === "kcompiler:ext:ready") {
+        frameLoaded = true;
         appReady = true;
         hideOverlay();
         flushPending();
@@ -151,7 +164,7 @@
       if (msg.type === "kcompiler:ext:ping") {
         if (appReady) {
           postToParent({ type: "kcompiler:ext:ready", version: 1 });
-        } else {
+        } else if (frameLoaded) {
           postToApp({ type: "kcompiler:ext:ping" });
         }
         return;
@@ -170,8 +183,9 @@
     }
   });
 
-  // Boot: read configured appUrl from chrome.storage.local (supports harness mock too)
+  // Boot: announce dockLoaded to parent, then read configured appUrl from chrome.storage.local
   function boot() {
+    postToParent({ type: "kcompiler:ext:dockLoaded", version: 1 });
     const params = new URLSearchParams(window.location.search || "");
     const paramUrl = params.get("appUrl");
     if (paramUrl) {

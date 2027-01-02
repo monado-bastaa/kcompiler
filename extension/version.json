@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "appBuild": "0726ace",
-  "releasedAt": "2026-12-31T23:35:46Z",
+  "releasedAt": "2027-01-02T08:31:50Z",
   "downloadUrl": "https://monado-bastaa.github.io/kcompiler/extension/kcompiler-extension.zip",
-  "notes": "自動更新チェック（3時間ごと・バッジ通知）、KCompiler 本体のキャッシュ回避読み込み、Windows 自動更新スクリプトを追加しました。"
+  "notes": "ドック初回起動時の postMessage オリジン不一致エラーを修正しました。"
 }
