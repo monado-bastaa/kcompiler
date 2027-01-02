@@ -7816,6 +7816,31 @@ body[data-page-theme="neon"] .compiler-popover {
   box-shadow: 0 18px 46px rgba(7, 2, 16, 0.62), 0 0 22px color-mix(in srgb, var(--neon-start) 22%, transparent);
 }
 
+/* Keep full button labels and clean sizing inside overflow popover menu */
+.overflow-popover-list .run-all-label,
+.overflow-popover-list .topbar-cmd-label,
+.overflow-popover-list .run-btn-label {
+  display: inline !important;
+}
+.overflow-popover-list .compiler-pill-btn {
+  max-width: none;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.overflow-popover-list .topbar-cmd-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+.overflow-popover-list .topbar-cmd-btn .kbd-cap {
+  margin-left: auto;
+}
+.overflow-popover-list .topbar-run-all-btn {
+  justify-content: center;
+}
+.overflow-popover-list .ovf-slot-label {
+  flex-shrink: 0;
+}
+
   </style>
 </head>
 <body>
@@ -12368,7 +12393,7 @@ int main() {
         });
       }
       document.addEventListener("click", (e) => {
-        if (!e.target.closest(".overflow-menu-wrap")) {
+        if (!e.target.closest(".overflow-menu-wrap") && !e.target.closest("#compilerPopover") && !e.target.closest("#compilerPillBtn")) {
           closeAllOverflowMenus(false);
         }
       });
@@ -21958,6 +21983,9 @@ _LIBCPP_END_NAMESPACE_STD
   function openUiColorPanel() {
     if (!el.uiColorPanel) return;
     hideSuggest();
+    if (el.settingsModal && el.settingsModal.classList.contains("open") && typeof closeSettingsModal === "function") {
+      closeSettingsModal(false);
+    }
     closeAllOverflowMenus();
     renderUiColorPresets();
     refreshUiColorPanel();
